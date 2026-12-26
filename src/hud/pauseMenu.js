@@ -15,7 +15,7 @@ const CONTROLS = [
   [['B'], 'Golpe cuerpo a cuerpo · cargando pieza: cancelar · en torreta: bajar', 'Atrás / cerrar'],
   [['X'], 'Fabricador · toque sobre una defensa = menú (mejorar, mover, montar) · mantener = reparar', '—'],
   [['RB'], 'Recargar (toque de nuevo = recarga activa) · cargando pieza: girar', 'Pestaña →'],
-  [['LB'], 'Granada · cargando pieza: girar', 'Pestaña ←'],
+  [['LB'], 'Granada (mantener: ver trayectoria) · cargando pieza: girar', 'Pestaña ←'],
   [['LT'], 'Apuntar', '—'],
   [['RT'], 'Disparar · cargando pieza: colocar', '—'],
   [['Left', 'Right'], 'Rifle de asalto / arma comprada', 'Navegar'],

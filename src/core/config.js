@@ -26,7 +26,7 @@ const config = {
     stickDeadzone: 0.18,      // radial
     triggerThreshold: 0.35,   // LT/RT cuentan como "down" a partir de aquí
     doubleTapWindow: 0.28,    // s entre dos pulsaciones = doble toque
-    holdThreshold: 0.25,      // s para considerar "mantener" (LB Tac-Com, X revivir…)
+    holdThreshold: 0.25,      // s para considerar "mantener" (X revivir…)
     menuRepeatDelay: 0.4,     // s antes de autorepetir en menús
     menuRepeatRate: 0.12,     // s entre repeticiones
     mouseSensitivity: 0.0022, // rad por píxel
@@ -108,6 +108,8 @@ const config = {
     teleportProbeHeight: 20,  // debug teleport: altura desde la que se busca el suelo
     promptInterval: 0.1,      // s entre consultas de prompts contextuales
     emptySlotPromptTime: 1.2, // s que se muestra "Vacía"
+    blindFireHold: 0.35,      // s que se mantiene la pose de disparo a ciegas tras soltar RT
+    grenadeGesture: 0.6,      // s del gesto de lanzar la granada (sale en el instante 0)
     headSize: 0.14,           // semilado de la hitbox de cabeza
     rumble: {                 // [strong, weak, ms]
       fire: [0.0, 0.18, 45],
@@ -190,6 +192,7 @@ const config = {
   weapons: {
     assaultRifle: {
       hip: { range: 22, near: 1.6 * DEG, far: 4 * DEG },
+      kick: { up: 0.32 * DEG, side: 0.12 * DEG, keep: 0.3 },
       name: 'Rifle de asalto',
       damage: 20,
       fireRate: 10,           // disparos/s
@@ -207,6 +210,7 @@ const config = {
     },
     pistol: {
       hip: { range: 16, near: 1.5 * DEG, far: 4.2 * DEG },
+      kick: { up: 0.9 * DEG, side: 0.2 * DEG, keep: 0.15 },
       name: 'Pistola',
       damage: 35,
       fireRate: 4,            // semi: tope de cadencia (prov.)
@@ -225,6 +229,7 @@ const config = {
     // Armas de la tienda (ranura 1). pellets/falloff: escopeta; projectile: lanzacohetes; moveMult: peso.
     shotgun: {
       hip: { range: 11, near: 5 * DEG, far: 7 * DEG },
+      kick: { up: 2.6 * DEG, side: 0.5 * DEG, keep: 0.2 },
       name: 'Escopeta', damage: 16, pellets: 9, falloffStart: 8, falloffEnd: 20, falloffMin: 0.25,
       fireRate: 1.3, auto: true, magSize: 8, reserve: 48, reloadTime: 2.4,
       activeWindow: [0.48, 0.6], goodWindow: [0.36, 0.74], range: 40,
@@ -232,18 +237,21 @@ const config = {
     },
     sniper: {
       hip: { range: 9, near: 2.5 * DEG, far: 6 * DEG },
+      kick: { up: 2.2 * DEG, side: 0.4 * DEG, keep: 0.15 },
       name: 'Francotirador', short: 'Franco', damage: 170, fireRate: 0.9, auto: false, magSize: 5, reserve: 35, reloadTime: 2.6,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 160, pierce: 2,
       spread: 4 * DEG, spreadAim: 0.02 * DEG, headshotMult: 2.5, swapTime: 0.6, fovAim: 24,
     },
     hmg: {
       hip: { range: 18, near: 2.2 * DEG, far: 4.6 * DEG },
+      kick: { up: 0.26 * DEG, side: 0.22 * DEG, keep: 0.4 },
       name: 'Ametralladora pesada', short: 'Pesada', damage: 19, fireRate: 15, auto: true, magSize: 150, reserve: 450, reloadTime: 4.2,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 110,
       spread: 2.6 * DEG, spreadAim: 1.1 * DEG, headshotMult: 1.7, swapTime: 0.8, moveMult: 0.7,
     },
     launcher: {
       hip: { range: 16, near: 0.8 * DEG, far: 2.5 * DEG },
+      kick: { up: 3.0 * DEG, side: 0.6 * DEG, keep: 0.2 },
       name: 'Lanzacohetes', short: 'Cohetes', damage: 340, fireRate: 0.8, auto: false, magSize: 1, reserve: 8, reloadTime: 2.6,
       activeWindow: [0.5, 0.62], goodWindow: [0.38, 0.75], range: 160,
       spread: 0.6 * DEG, spreadAim: 0.1 * DEG, headshotMult: 1, swapTime: 0.8, moveMult: 0.85,
@@ -278,6 +286,17 @@ const config = {
     stickiness: 1.5,          // m de ventaja del objetivo actual frente a otro más cercano
   },
 
+  // ── recoil — cuánto empuja la mira cada disparo del jugador; fuerza por arma: weapons.<arma>.kick
+  //    { up: hacia arriba, side: a los lados (máx.), keep: fracción que NO vuelve sola y hay que corregir }
+  recoil: {
+    scale: 1,                 // todo el retroceso a la vez: 0 = sin retroceso
+    rise: 30,                 // 1/s: rapidez del golpe
+    recover: 7,               // 1/s: rapidez con la que la mira vuelve
+    hipMult: 0.25,            // sin apuntar: solo se nota, y vuelve entero
+    crouchMult: 0.8,          // agachado
+    coverMult: 0.7,           // asomado desde una cobertura
+  },
+
   // ── vaultKick (gameplay-programmer) — patada al pasar por encima de una cobertura
   vaultKick: {
     damage: 50, stun: 1.5, noStun: ['brute'],   // los jefes nunca se aturden
@@ -298,10 +317,17 @@ const config = {
     chestHeight: 1.2,         // m desde los pies (origen del golpe)
   },
 
-  // ── grenades (gameplay-programmer) — LB: fragmentación al punto de mira ──
+  // ── grenades (gameplay-programmer) — LB: mantener = ver la trayectoria, soltar = lanzar ──
   grenades: {
     start: 2, max: 4, cooldown: 0.9, speed: 17, up: 4.2, gravity: 18, fuse: 1.7,
     damage: 220, radius: 5, bounce: 0.35,
+    preview: {                // trayectoria (src/combat/grenadeArc.js)
+      delay: 0.15,            // s de LB mantenido hasta mostrarla (un toque rápido no la enseña)
+      color: 0xffa050,
+      spacing: 0.45, skip: 0.9, maxDots: 80,        // m entre puntos, m sin puntos junto a la mano
+      dotMin: 0.03, dotMax: 0.15, dotPerMeter: 0.006,
+      ringWidth: 0.12, wall: 0.5, spot: 0.7,        // m: borde del alcance, su altura y marca del centro
+    },
   },
 
   // ── targets (level-designer) — dianas de prueba de la Fase 1a ────────────

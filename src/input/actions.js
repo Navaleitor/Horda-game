@@ -21,17 +21,18 @@ export function createActionTable(names, cfg) {
 
   /**
    * Avanza un paso. sample(name) → bool (down crudo). repeatSet: acciones con autorepetición.
+   * lost: se ha perdido el mando o el foco en este paso; los botones se sueltan sin flanco `released`.
    */
-  function step(dt, sample, repeatSet) {
+  function step(dt, sample, repeatSet, lost = false) {
     clock += dt;
     const win = cfg.doubleTapWindow;
     for (const [name, a] of table) {
       const d = !!sample(name);
       const was = a.down;
       a.pressed = d && !was;
-      a.released = !d && was;
+      a.released = !d && was && !lost;
       a.doubleTap = false;
-      if (a.released) a.lastHeld = a.held;
+      if (!d && was) a.lastHeld = a.held;
       if (a.pressed) {
         if (clock - a.lastPress <= win) {
           a.doubleTap = true;

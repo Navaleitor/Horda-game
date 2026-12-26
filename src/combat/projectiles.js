@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { canDamage, dealDamage } from './damage.js';
 import { computeMuzzle, getAimRay } from './weapons.js';
+import { createGrenadeArc } from './grenadeArc.js';
 
 const MAX = 48;
 const _d = new THREE.Vector3();
@@ -130,50 +131,91 @@ export function createProjectiles(game) {
   }
 
   // ── Granada del jugador (LB) ────────────────────────────────────────────
+  // Pulsar LB la prepara y soltarlo la lanza. Mantenerlo enseña la trayectoria; B la guarda.
+  const arc = createGrenadeArc(game.scene, G);
+  const ghost = { pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), gravity: G.gravity, fuse: G.fuse, bounce: G.bounce, life: 6, t: 0, source: null, team: null };
+  const DOWN = new THREE.Vector3(0, -1, 0);
+  let aimCtx = null;
+
+  /** Punto de salida y velocidad del lanzamiento: iguales para la granada real y para la trayectoria. */
+  function throwFrom(e, ctx, pos, vel) {
+    const aim = getAimRay(game, e, ctx.camera);
+    computeMuzzle(game, e, aim.dir, pos);
+    vel.copy(aim.dir).multiplyScalar(G.speed); vel.y += G.up;
+  }
+
   function stepGrenade(e, dt, ctx) {
+    const it = e.intent;
+    const A = e.grenadeAim || (e.grenadeAim = { armed: false, t: 0, end: new THREE.Vector3() });
     if (e.grenadeCd > 0) e.grenadeCd -= dt;
-    if (!e.intent.grenadePressed || e.grenadeCd > 0 || !(e.grenades > 0)) return;
+    if (it.grenadePressed) { A.armed = true; A.t = 0; }
+    if (!A.armed) return;
+    if (it.grenadeCancel || !(it.grenadeHeld || it.grenadeReleased)) { A.armed = false; return; }
+    A.t += dt;
+    aimCtx = ctx;
+    if (!it.grenadeReleased) return;
+    A.armed = false;
+    if (e.grenadeCd > 0 || !(e.grenades > 0)) return;
     e.grenades--;
     e.grenadeCd = G.cooldown;
-    const aim = getAimRay(game, e, ctx.camera);
-    computeMuzzle(game, e, aim.dir, _o);
-    _u.copy(aim.dir).multiplyScalar(G.speed); _u.y += G.up;
+    throwFrom(e, ctx, _o, _u);
     launch({
       pos: _o, vel: _u, gravity: G.gravity, radius: G.radius, damage: G.damage * (e.damageMult || 1),
-      source: e, fuse: G.fuse, bounce: G.bounce, color: 0xff7030, size: 0.09,
+      source: e, fuse: G.fuse, bounce: G.bounce, life: ghost.life, color: 0xff7030, size: 0.09,
     });
     grenadePayload.who = e; grenadePayload.count = e.grenades;
     game.events.emit('grenade:thrown', grenadePayload);
   }
 
+  /** Vuela una granada imaginaria con el mismo paso que la real y dibuja su recorrido. */
+  function updateArc() {
+    const e = game.player, A = e && e.grenadeAim;
+    if (!A || !A.armed || !e.alive || A.t < G.preview.delay || !(e.grenades > 0) || e.grenadeCd > 0) { arc.hide(); return; }
+    const ph = physics(), dt = game.config.core.fixedDt, p = ghost;
+    throwFrom(e, aimCtx, p.pos, p.vel);
+    p.t = 0; p.source = e; p.team = e.team;
+    arc.begin(p.pos, game.camera.position);
+    let done = false;
+    while (!done) { done = advance(p, dt, ph); arc.step(p.pos); }
+    A.end.copy(p.pos);
+    _c.copy(p.pos); _c.y += 0.1;
+    opts.entities = false; opts.ignore = null; opts.ignoreTeam = null;
+    const h = ph.raycast(_c, DOWN, 40, opts);
+    opts.entities = true;
+    arc.end(A.end, h ? h.point.y : p.pos.y);
+  }
+
   function remove(i) { pool.push(list[i]); list[i] = list[list.length - 1]; list.pop(); }
+
+  /** Un paso de vuelo con rebotes. Devuelve true si explota en este paso. */
+  function advance(p, dt, ph) {
+    p.t += dt;
+    p.prev.copy(p.pos);
+    p.vel.y -= p.gravity * dt;
+    if (p.t >= p.life || (p.fuse > 0 && p.t >= p.fuse)) return true;
+    const step = p.vel.length() * dt;
+    if (step <= 1e-6) return false;
+    _d.copy(p.vel).normalize();
+    opts.ignore = p.source; opts.ignoreTeam = p.team;
+    const h = ph.raycast(p.pos, _d, step + 0.02, opts);
+    if (!h) { p.pos.addScaledVector(p.vel, dt); return false; }
+    if (p.bounce > 0 && !h.entity) {
+      _n.copy(h.normal);
+      p.pos.copy(h.point).addScaledVector(_n, 0.03);
+      const vn = p.vel.dot(_n);
+      p.vel.addScaledVector(_n, -vn * (1 + p.bounce));
+      p.vel.multiplyScalar(0.7);
+      return false;
+    }
+    p.pos.copy(h.point).addScaledVector(_d, -0.06);
+    return true;
+  }
 
   function fixedUpdate(dt) {
     const ph = physics();
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i];
-      p.t += dt;
-      p.prev.copy(p.pos);
-      p.vel.y -= p.gravity * dt;
-      let boomNow = p.t >= p.life || (p.fuse > 0 && p.t >= p.fuse);
-      const step = p.vel.length() * dt;
-      if (!boomNow && step > 1e-6) {
-        _d.copy(p.vel).normalize();
-        opts.ignore = p.source; opts.ignoreTeam = p.team;
-        const h = ph.raycast(p.pos, _d, step + 0.02, opts);
-        if (h) {
-          if (p.bounce > 0 && !h.entity) {
-            _n.copy(h.normal);
-            p.pos.copy(h.point).addScaledVector(_n, 0.03);
-            const vn = p.vel.dot(_n);
-            p.vel.addScaledVector(_n, -vn * (1 + p.bounce));
-            p.vel.multiplyScalar(0.7);
-          } else {
-            p.pos.copy(h.point).addScaledVector(_d, -0.06);
-            boomNow = true;
-          }
-        } else p.pos.addScaledVector(p.vel, dt);
-      }
+      const boomNow = advance(p, dt, ph);
       if (p.trail) {
         p.trailT -= dt;
         if (p.trailT <= 0) { p.trailT = 0.04; emitFx('puff', p.pos, null, null, p.color, false, 0.5); }
@@ -188,6 +230,7 @@ export function createProjectiles(game) {
   }
 
   function update(dt, alpha) {
+    updateArc();
     const n = list.length;
     mesh.count = n;
     mesh.visible = n > 0;
@@ -203,7 +246,7 @@ export function createProjectiles(game) {
     mesh.instanceColor.needsUpdate = true;
   }
 
-  function clear() { while (list.length) remove(list.length - 1); }
+  function clear() { arc.hide(); while (list.length) remove(list.length - 1); }
 
-  return { launch, launchWeapon, explode, hitscan, stepGrenade, fixedUpdate, update, clear };
+  return { launch, launchWeapon, explode, hitscan, stepGrenade, fixedUpdate, update, clear, arc };
 }

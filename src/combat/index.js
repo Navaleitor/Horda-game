@@ -86,6 +86,7 @@ export default function create() {
       offs.push(g.events.on('player:vaultKick', ({ who: e, pos }) => resolveVaultKick(game, e, pos)));
       projectiles = createProjectiles(g);
       ctx.launch = projectiles.launchWeapon;
+      offs.push(g.events.on('game:state', ({ state }) => { if (state === 'menu') projectiles.arc.hide(); }));
       // Servicio para IA, fortificaciones y modos (docs/arquitectura.md §3.7).
       g.provide('combat', {
         damage: (source, target, amount, part = 'body', point = null, weaponId = null, melee = false) =>

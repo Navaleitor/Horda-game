@@ -361,8 +361,8 @@ export default {
           o.air = ray(T.alt); o.low = ray(0.5);
           const h = e.hp; c.damage(p, e, 40, 'body', e.pos, 'barrier'); en.slow(e, 0.9, 5); en.freeze(e, 5); o.barrier = h - e.hp; o.free = e.slowT <= 0 && e.frozenT <= 0;
           let shots = 0; const off = g.events.on('enemy:fired', () => { shots++; }); const hp = p.hp; let far = 0, last = null, since = 0;
-          for (let i = 0; i < 300; i++) { window.__adv(50); if (e.target !== last) { last = e.target; since = i; } if (i - since > 100) far = Math.max(far, Math.hypot(e.pos.x - e.target.pos.x, e.pos.z - e.target.pos.z)); } if (off) off();
-          o.shots = shots; o.far = far; o.fell = e.pos.y - P[1]; void hp;
+          for (let i = 0; i < 300; i++) { p.hp = p.maxHp; window.__adv(50); if (e.target !== last) { last = e.target; since = i; } if (i - since > 100) far = Math.max(far, Math.hypot(e.pos.x - e.target.pos.x, e.pos.z - e.target.pos.z)); } if (off) off();
+          o.alive = p.alive; o.shots = shots; o.far = far; o.fell = e.pos.y - P[1]; void hp;
           // Una oleada solo de drones: máximo vivos y termina
           p.damageTaken = 0; g.horde.jump(20); g.horde.ready(); en.clear();
           const keep = {}; for (const t in g.config.enemies.types) { const q = g.config.enemies.types[t]; keep[t] = q.weight; if (!q.boss) q.weight = t === 'drone' ? 1 : 0; }
@@ -376,7 +376,7 @@ export default {
         await shot('enjambre'); await E(() => window.__game.enemies.clear());
         const j = JSON.stringify(r);
         assert.eq(r.air, 5, `se le da en el aire ${j}`); assert.eq(r.low, 0, 'por debajo no'); assert.eq(r.barrier, 0, 'barreras'); assert.ok(r.free, 'no se frena');
-        assert.gt(r.shots, 2, 'dispara'); assert.lt(r.far, 17, 'ronda cerca'); assert.near(r.fell, 0, 3, 'no se cae');
+        assert.ok(r.alive, `jugador vivo ${j}`); assert.gt(r.shots, 2, 'dispara'); assert.lt(r.far, 17, 'ronda cerca'); assert.near(r.fell, 0, 3, 'no se cae');
         assert.lt(r.max, r.lim + 1, 'máximo vivos'); assert.eq(r.seen, r.total, 'entran todos'); assert.ok(r.phase !== 'wave', `la oleada termina ${j}`);
       },
     },

@@ -125,11 +125,13 @@ export default function create() {
     overrideMaterial(carry.ghost.root, fortMaterials().ghostBad);
     game.scene.add(carry.ghost.root);
     game.player.controlLock = 'carry';
+    game.player.carrying = c.type;          // la animación pide el estado 'carry'
     showWeapon(false);
   }
   function endCarry() {
     game.scene.remove(carry.ghost.root);
     carry = null;
+    if (game.player) game.player.carrying = null;
     releaseFire = true;
     showWeapon(true);
     clearPrompts();
@@ -157,15 +159,20 @@ export default function create() {
     const dx = -Math.sin(cam.yaw), dz = -Math.cos(cam.yaw);
     let x = p.pos.x + dx * F.placeDistance, z = p.pos.z + dz * F.placeDistance;
     let yaw = cam.yaw + c.rot;
+    let slot = null;
     if (c.type === 'barrier') {
+      let bd = F.snapDistance;
       for (const s of level.data.barrierSlots) {
-        if (!otherFloor(s.pos[1], p.pos.y) && Math.hypot(s.pos[0] - x, s.pos[2] - z) < F.snapDistance && !slotTaken(s.pos[0], s.pos[1], s.pos[2], 1.2)) { x = s.pos[0]; z = s.pos[2]; yaw = s.yaw; break; }
+        const d = Math.hypot(s.pos[0] - x, s.pos[2] - z);
+        if (d < bd && !otherFloor(s.pos[1], p.pos.y) && !slotTaken(s.pos[0], s.pos[1], s.pos[2], 1.2)) { bd = d; slot = s; }
       }
+      if (slot) { x = slot.pos[0]; z = slot.pos[2]; yaw = slot.yaw; }
     }
     let y = physics.supportTop(x, z, 0.1, p.pos.y - 0.7, p.pos.y + 0.7);
     let ok = y > -Infinity;
     if (!ok) y = p.pos.y;
-    if (ok) {
+    // En un hueco del mapa la pieza cabe por diseño: su extremo puede rozar la pared, donde no hay navegación.
+    if (ok && !slot) {
       const nav = enemies().nav;
       const pts = c.type === 'barrier' ? [-1, 0, 1] : [0];
       for (const k of pts) {
@@ -215,7 +222,7 @@ export default function create() {
   function dismount() {
     const f = mounted, p = game.player;
     mounted = null;
-    f.rider = null;
+    f.rider = null; f.firing = false;
     if (p) { p.mounted = null; if (p.alive) p.controlLock = null; p.aiming = false; }
     releaseFire = true;
     if (p && p.alive) p.controlLock = 'carry';
@@ -232,7 +239,7 @@ export default function create() {
     f.headPitch = cam.pitch;
     if (f.overT > 0) f.overT -= dt;
     f.shotT -= dt;
-    const firing = input.down('fire') && f.overT <= 0;
+    const firing = f.firing = input.down('fire') && f.overT <= 0;
     if (firing) {
       f.heat += dt / L.heat;
       if (f.heat >= 1) { f.heat = 1; f.overT = T.overheatTime; game.events.emit('turret:overheat', f); }
@@ -319,7 +326,7 @@ export default function create() {
     const T = F.types.barrier, L = f.stats, en = enemies();
     const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
     for (const e of en.list) {
-      if (!e.alive) continue;
+      if (!e.alive || e.buried || e.cfg.flying) continue;      // el Topo pasa por debajo y los drones por encima
       const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z;
       if (Math.abs(e.pos.y - f.pos.y) > 1) continue;
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -341,7 +348,7 @@ export default function create() {
     f.pulseT -= dt;
     if (f.pulseT > 0) return;
     let any = false;
-    for (const e of enemies().list) if (e.alive && !otherFloor(e.pos.y, f.pos.y) && Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < L.pulseRadius) { enemies().stun(e, L.stun); any = true; }
+    for (const e of enemies().list) if (e.alive && !e.buried && !otherFloor(e.pos.y, f.pos.y) && Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < L.pulseRadius) { enemies().stun(e, L.stun); any = true; }
     f.pulseT = any ? L.pulse : 0.5;
     if (any) { _a.copy(f.pos); _a.y += 0.5; emitFx('ring', _a, 0x40b8ff, L.pulseRadius); }
   }

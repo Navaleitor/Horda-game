@@ -7,6 +7,8 @@ const [,, diff='normal', upto='12', accArg='0.5', cls='support', tk='0.45', map=
 const PLANS = {
   outpost: { stand: [-5, 16.8], spots: [['sentry',-3,-1,0],['barrier',-10,-8.5,0],['sentry',9,4,-1.2],['barrier',20.5,6,-1.57],['barrier',-12.67,-8.5,0],['barrier',-7.33,-8.5,0],['decoy',-10,-1,0],['sentry',-6,4,0],['barrier',20.5,3.33,-1.57],['barrier',20.5,8.67,-1.57],['sentry',12,8,-1.2],['decoy',15,4,0],['sentry',0,7,0],['sentry',5,12,0]] },
   station2: { map: 'station', stand: [18, 14.5, 5], spots: [['sentry',14.5,15,0,5],['sentry',22,14.5,0,5],['sentry',18,37,0,5],['barrier',25.5,33,0,5],['decoy',8,14.5,0,5],['sentry',-18,14.5,0,5],['sentry',26,37,1.57,5]] },   // defendiendo desde la galería
+  plaza: { stand: [0, -4, 0.3], spots: [['sentry',-5,-14.5,0],['barrier',0,-13.2,0],['sentry',5,-14.5,0],['barrier',15.5,0,-1.57],['sentry',15,6,-1.57],['barrier',-15.5,0,1.57],['sentry',-15,-6,1.57],['decoy',0,-24,0],['sentry',5,14.5,3.14],['barrier',0,13.2,3.14],['sentry',-5,14.5,3.14],['decoy',24,0,0],['sentry',15,-6,-1.57],['sentry',-15,6,1.57]] },
+  plaza2: { map: 'plaza', stand: [42.5, -42.5, 5], spots: [['sentry',42,-46,0.8,5],['sentry',46,-42,0.8,5],['barrier',47,-60.5,-1.57,5],['sentry',30,-42.5,3.14,5],['sentry',42.5,-30,1.57,5],['decoy',20,-44,0,5],['sentry',50,-50,0,5]] },   // defendiendo desde la galería
   station: { stand: [0, 21, 0.3], spots: [['sentry',-4,16,0],['barrier',0,12,0],['sentry',4,16,0],['barrier',18,12,0],['barrier',-18,12,0],['barrier',2.8,12,0],['decoy',0,9.5,0],['sentry',18,16,-0.8],['barrier',-2.8,12,0],['sentry',-18,16,0.8],['barrier',30,39.4,-1.57],['sentry',19,33.5,-1.57],['decoy',14,10,0],['sentry',-19,33.5,1.57]] },
 };
 const plan = PLANS[map];
