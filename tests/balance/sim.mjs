@@ -6,15 +6,17 @@ const [,, diff='normal', upto='12', accArg='0.5', cls='support', tk='0.45', map=
 // Por mapa: defensas en orden de compra [tipo, x, z, giro, y] y puesto del jugador [x, z].
 const PLANS = {
   outpost: { stand: [-5, 16.8], spots: [['sentry',-3,-1,0],['barrier',-10,-8.5,0],['sentry',9,4,-1.2],['barrier',20.5,6,-1.57],['barrier',-12.67,-8.5,0],['barrier',-7.33,-8.5,0],['decoy',-10,-1,0],['sentry',-6,4,0],['barrier',20.5,3.33,-1.57],['barrier',20.5,8.67,-1.57],['sentry',12,8,-1.2],['decoy',15,4,0],['sentry',0,7,0],['sentry',5,12,0]] },
+  station2: { map: 'station', stand: [18, 14.5, 5], spots: [['sentry',14.5,15,0,5],['sentry',22,14.5,0,5],['sentry',18,37,0,5],['barrier',25.5,33,0,5],['decoy',8,14.5,0,5],['sentry',-18,14.5,0,5],['sentry',26,37,1.57,5]] },   // defendiendo desde la galería
   station: { stand: [0, 21, 0.3], spots: [['sentry',-4,16,0],['barrier',0,12,0],['sentry',4,16,0],['barrier',18,12,0],['barrier',-18,12,0],['barrier',2.8,12,0],['decoy',0,9.5,0],['sentry',18,16,-0.8],['barrier',-2.8,12,0],['sentry',-18,16,0.8],['barrier',30,39.4,-1.57],['sentry',19,33.5,-1.57],['decoy',14,10,0],['sentry',-19,33.5,1.57]] },
 };
 const plan = PLANS[map];
 if (!plan) throw new Error('mapa sin plan de defensas: ' + map);
 const b = await lib.launch();
 const { page, logs } = await lib.openGame(b, {});
-if (map !== 'outpost') {
-  await page.evaluate((m) => { location.hash = 'm=' + m; location.reload(); }, map); await lib.sleep(400);
-  await lib.waitFor(page, (m) => window.__game && window.__game.state === 'menu' && window.__game.level.data.id === m, { arg: map, timeout: 30000 });
+const mapId = plan.map || map;
+if (mapId !== 'outpost') {
+  await page.evaluate((m) => { location.hash = 'm=' + m; location.reload(); }, mapId); await lib.sleep(400);
+  await lib.waitFor(page, (m) => window.__game && window.__game.state === 'menu' && window.__game.level.data.id === m, { arg: mapId, timeout: 30000 });
 }
 await page.evaluate(([d,c]) => { window.__game.events.emit('menu:start', { classId: c, difficulty: d, mode: 'horde' }); }, [diff,cls]);
 await page.evaluate(([acc,TK,plan]) => {
@@ -47,7 +49,7 @@ await page.evaluate(([acc,TK,plan]) => {
   }
   window.__playWave = (maxS) => {
     const H = g.horde;
-    if (H.phase === 'prep') { shop(); g.player.hp = g.player.maxHp; g.teleport(plan.stand[0], plan.stand[1], 0); H.ready(); }
+    if (H.phase === 'prep') { shop(); g.player.hp = g.player.maxHp; g.teleport(plan.stand[0], plan.stand[1], 0); if (plan.stand[2] > 1) { g.player.pos.y = plan.stand[2]; g.player.prevPos.copy(g.player.pos); } H.ready(); }
     const n = H.wave, t0 = g.horde.stats.time; let minHp = 1e9, dmg = 0;
     const off = g.events.on('player:hurt', (e) => dmg += e.amount);
     let blind=0, hunts=0, lastHp=-1; let peak=0, simMs=performance.now(), steps=0;

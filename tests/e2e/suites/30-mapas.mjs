@@ -112,7 +112,7 @@ function casesOf(id, name) {
       async run() {
         const r = await E(() => {
           const g = window.__game, d = g.level.data, b = d.hordeStart.pos, nav = g.enemies.nav;
-          const flat = (p) => { const h = nav.heightAt(p[0], p[2]); return Math.abs(h - p[1]) < 0.15; };
+          const flat = (p) => { const h = nav.heightAt(p[0], p[2], p[1]); return Math.abs(h - p[1]) < 0.15; };
           return {
             covers: new Set(d.coverEdges.filter((c) => Math.hypot(c.a[0] - b[0], c.a[1] - b[2]) < 25).map((c) => c.box)).size,
             slots: d.barrierSlots.filter((s) => [-1, 0, 1].some((k) => !flat([s.pos[0] + Math.cos(s.yaw) * k, s.pos[1], s.pos[2] - Math.sin(s.yaw) * k]))).map((s) => s.id),
@@ -179,6 +179,42 @@ export default {
     },
     ...casesOf('outpost', 'Puesto Avanzado'),
     ...casesOf('station', 'Estación Terminal'),
+    {
+      name: 'Estación Terminal: con el jugador en el piso 2, los 7 tipos suben desde cada entrada', timeout: 240000,
+      async run() {
+        const bad = await E(() => {
+          const g = window.__game, en = g.enemies, d = g.level.data, bad = [];
+          // Galería sobre la base, pasarela y ala oeste alta.
+          for (const [px, pz] of [[18, 37], [0, -10], [-55, 34]]) for (const s of d.spawns) for (const t of Object.keys(g.config.enemies.types)) {
+            en.clear();
+            const c = en.nav.center(en.nav.nearest(s.pos[0], s.pos[2], 10, null, s.pos[1]));
+            const e = en.spawn(t, [c.x, c.y, c.z], { yaw: s.yaw }) || en.list[0];
+            const put = () => { g.player.pos.set(px, 5, pz); g.player.prevPos.copy(g.player.pos); g.player.hp = g.player.maxHp; };
+            let ok = false;
+            for (let i = 0; i < 150 && !ok; i++) {
+              put(); window.__adv(1);
+              const dist = Math.hypot(e.pos.x - px, e.pos.z - pz);
+              ok = (dist < 5.5 && Math.abs(e.pos.y - 5) < 0.4) || (!!e.cfg.prefer && e.los && dist < 45);
+            }
+            if (!ok) bad.push(`${t} de ${s.id} a ${px},${pz}: ${e.pos.toArray().map((v) => v.toFixed(1))}`);
+          }
+          en.clear();
+          return bad;
+        });
+        assert.eq(bad.length, 0, `no suben (${bad.length}): ${bad.join(' | ')}`);
+      },
+    },
+    {
+      name: 'Estación Terminal: arriba hay navegación y se puede construir',
+      async run() {
+        const r = await E(() => {
+          const nav = window.__game.enemies.nav;
+          return { up: [[18, 37], [0, -10], [-55, 34], [55, 34], [0, -40], [20, 14.5]].map(([x, z]) => nav.heightAt(x, z, 5)), down: [[0, -10], [-55, 34], [0, -40]].map(([x, z]) => nav.heightAt(x, z, 0)) };
+        });
+        for (const y of r.up) assert.near(y, 5, 0.05, `piso 2 (${r.up})`);
+        for (const y of r.down) assert.near(y, 0, 0.05, `piso 1 (${r.down})`);
+      },
+    },
     {
       name: 'Estación Terminal: el jugador sube andando las 4 escaleras', timeout: 60000,
       async run() {
