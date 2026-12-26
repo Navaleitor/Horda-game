@@ -4,7 +4,7 @@
 // (≈14.5 px a 720p, ≈17.7 px a 1080p). Sin fuentes externas (system-ui).
 
 const CSS = `
-.hz { position:absolute; inset:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+.hz { isolation:isolate; position:absolute; inset:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: calc(0.9vh + 8px); color:#f5fbff; font-variant-numeric:tabular-nums; pointer-events:none;
   --plate:linear-gradient(112deg,#132a3afa,#081420f5); --amber:#65eaff; --steel:#081420;
   --steel2:#182e40; --line:rgba(101,234,255,.35); --red:#ff8079; --green:#72ffbf; --prompt-fade:.15s; }
@@ -234,9 +234,10 @@ const CSS = `
 
 /* ── Horda ──────────────────────────────────────────────────────────── */
 .hz-horde { text-shadow:0 1px 3px rgba(0,0,0,.95); font-variant-numeric:tabular-nums; }
-.hz-vig { position:absolute; inset:0; opacity:0; background:radial-gradient(ellipse at center, rgba(120,0,0,0) 45%, rgba(170,12,4,.85) 100%); }
+.hz-vig { z-index:-1; position:absolute; inset:0; opacity:0; background:radial-gradient(ellipse at center, rgba(120,0,0,0) 45%, rgba(170,12,4,.85) 100%); }
 .hz-hurt { position:absolute; left:50%; top:50%; width:0; height:0; opacity:0; }
-.hz-hurt i { position:absolute; left:-4em; top:-11.5em; width:8em; height:2.2em; border-top:.5em solid #ff3a28; border-radius:50%; filter:drop-shadow(0 0 .3em #f00); }
+.hz-hurt i { position:absolute; left:-3.4em; top:-11.5em; width:6.8em; height:2.1em;
+  filter:drop-shadow(0 .15em .12em #000b); }
 .hz-mark { position:absolute; left:0; top:0; display:none; }
 .hz-mark b { position:absolute; left:-.5em; top:-1em; width:1em; height:1em; }
 .hz-mark span { position:absolute; left:-6em; width:12em; top:.2em; text-align:center; font-size:.88em; font-weight:800; }
@@ -358,6 +359,9 @@ const CSS = `
   .hz-btn { letter-spacing:.12em; padding:.55em .9em; }
   .hz-footer { gap:1em; }
 }
+.hz-hurt i::before, .hz-hurt i::after { content:''; position:absolute; inset:0;
+  background:#1c0810; clip-path:polygon(0 88%,50% 0,100% 88%,65% 70%,50% 100%,35% 70%); }
+.hz-hurt i::after { inset:.2em .62em .21em; background:linear-gradient(#fff 0 16%,#ff4949 22% 65%,#dd102d); }
 `;
 
 let injected = null;
