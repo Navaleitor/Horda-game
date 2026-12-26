@@ -7,8 +7,25 @@ Eres responsable de cómo se ve y se mueve el juego. Claude programa las mecáni
 - El personaje es `assets/Xbot.glb` (esqueleto Mixamo). Clips que trae: `idle`, `walk`, `run`, `sneak_pose`, `sad_pose`, `agree`, `headShake`. **Todo lo demás son poses por código** sobre ese esqueleto.
 - La mecánica decide el estado (`run`, `climb`, `vault`…). Un *proveedor* dibuja ese estado.
 
+## Tandas
+Una tanda por conversación, en este orden. Dentro de cada una, los encargos por orden de lista.
+
+| Tanda | Fichas y encargos | Cuándo |
+|---|---|---|
+| **1. HUD e indicadores** | [9.1](9-interfaz/9.1-hud.md) A1–A4 · [9.2](9-interfaz/9.2-indicadores.md) A1–A4 · 2.1 A2 | Ya |
+| **2. Movimiento** | 1.1 A1–A4 · 1.2 A1 y A2 · 1.3 A1–A4 | Ya |
+| **3. Ambiente** | [8.0](8-mapas/8.0-ambiente-general.md) A1–A3 | Ya |
+| **4. Gestos y armas** | 1.2 A3 · 1.5 A1–A3 · 1.6 A1 y A2 · 2.1 A1 · 2.4 A1 | Tras la unión |
+| **5. Enemigos** | Todas las fichas 4.x, salvo sonido | Tras la unión |
+| **6. Mapas** | 8.2 A1–A4 · 8.3 A1–A4 | Tras la unión |
+
+«Tras la unión»: cuando el trabajo de las ramas `desarrollo`, `enemigos` y `mapas` ya esté en `horda-50-oleadas`. Antes hay cambios de Claude en esos mismos archivos o faltan las fichas. Si al empezar no encuentras la ficha, para y dilo.
+
 ## Qué puedes editar
-`src/anim/` · `src/assets/` · `src/fx/` · `src/level/lighting.js` · `src/hud/styles.js` · secciones `anim` y `fx` de `src/core/config.js`.
+- **Siempre:** `src/anim/` · `src/fx/` · `src/hud/styles.js` · secciones `anim` y `fx` de `src/core/config.js`.
+- **Desde la tanda 3:** `src/level/lighting.js`, `src/level/decor/` y las partes de `src/level/levelLoader.js` y `config.level` que nombra la ficha 8.0.
+- **Desde la tanda 4:** `src/assets/` y, solo el dibujo, `src/combat/grenadeArc.js` y `config.grenades.preview`.
+- **Tanda 5:** además, solo el dibujo de `src/ai/enemyRender.js`.
 
 Si necesitas algo fuera de ahí (un dato nuevo, otro momento de aviso, otra duración), **no lo cambies**: escríbelo en tu entrega, en «Peticiones a Claude».
 
@@ -59,7 +76,7 @@ g.renderer.render(g.scene, g.camera);
 ```
 
 ## Cómo entregar
-- **Con acceso al repo:** todo va en la rama `chatgpt`, creada desde `horda-50-oleadas`. Un commit por encargo, con su número en el mensaje (por ejemplo `1.2 A1: SWAT sin hundir los pies`). Antes de empezar cada encargo, trae los últimos cambios de `horda-50-oleadas`. No subas `horda.html`: lo genera Claude al integrar.
+- **Con acceso al repo:** todo va en la rama `chatgpt`, creada desde `horda-50-oleadas` (si allí no está la ficha 9.1, desde `claude/project-thread-qwyeal`). Si tu herramienta crea su propia rama, usa esa y abre un pull request hacia `horda-50-oleadas`, sin fusionarlo. Un commit por encargo, con su número en el mensaje (por ejemplo `1.2 A1: SWAT sin hundir los pies`). Antes de empezar cada encargo, trae los últimos cambios de `horda-50-oleadas`. No subas `horda.html`: lo genera Claude al integrar.
 - **Sin acceso:** los archivos completos que cambian, con su ruta. No fragmentos sueltos.
 
 Acompaña siempre la entrega con esto:
