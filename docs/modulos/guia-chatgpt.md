@@ -3,7 +3,7 @@
 Eres responsable de cómo se ve y se mueve el juego. Claude programa las mecánicas. Os coordináis por el repo: cada ficha de `docs/modulos/` trae encargos visuales numerados (`A1`, `A2`…). Responde y documenta en español.
 
 ## Lo esencial
-- Juego en three.js 0.170 empaquetado en un solo HTML. Rama de trabajo: `horda-50-oleadas`.
+- Juego en three.js 0.170 empaquetado en un solo HTML. Rama base: `horda-50-oleadas`; la tuya: `chatgpt`.
 - El personaje es `assets/Xbot.glb` (esqueleto Mixamo). Clips que trae: `idle`, `walk`, `run`, `sneak_pose`, `sad_pose`, `agree`, `headShake`. **Todo lo demás son poses por código** sobre ese esqueleto.
 - La mecánica decide el estado (`run`, `evade`, `vault`…). Un *proveedor* dibuja ese estado.
 
@@ -59,7 +59,7 @@ g.renderer.render(g.scene, g.camera);
 ```
 
 ## Cómo entregar
-- **Con acceso al repo:** una rama `visual/<submódulo>-<encargo>` (por ejemplo `visual/1.4-A1`) creada desde `horda-50-oleadas`. Un encargo por rama.
+- **Con acceso al repo:** todo va en la rama `chatgpt`, creada desde `horda-50-oleadas`. Un commit por encargo, con su número en el mensaje (por ejemplo `1.4 A1: brazo continuo al terminar la maroma`). Antes de empezar cada encargo, trae los últimos cambios de `horda-50-oleadas`. No subas `horda.html`: lo genera Claude al integrar.
 - **Sin acceso:** los archivos completos que cambian, con su ruta. No fragmentos sueltos.
 
 Acompaña siempre la entrega con esto:

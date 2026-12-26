@@ -30,7 +30,7 @@ El audio (`src/audio/`) sigue sin dueño: por ahora lo mantiene Claude.
 ## Flujo de un cambio
 1. Claude escribe o actualiza la ficha y programa la mecánica con una pose provisional.
 2. ChatGPT toma los encargos (`A1`, `A2`…) y los entrega como indica su guía.
-3. Claude integra y pasa las pruebas.
+3. ChatGPT sube a su rama `chatgpt`; Claude la integra en `horda-50-oleadas` y pasa las pruebas.
 4. El dueño lo juega. Solo entonces la columna **Visto bueno** pasa a ✅.
 
 Si el código y una ficha no coinciden, es un fallo: se corrige uno de los dos, no se ignora.
