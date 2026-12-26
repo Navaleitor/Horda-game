@@ -260,7 +260,8 @@ const config = {
     startSlots: ['assaultRifle', null, 'pistol'],
     // Boca del cañón en la simulación (no se lee object3d): x lateral según hombro, y altura
     // desde los pies (yLow agachado / cobertura baja sin asomar), z hacia la mira. (prov.)
-    muzzleOffset: { x: 0.22, y: 1.42, yLow: 1.0, z: 0.7 },
+    // edgeX: salida lateral en el extremo de una cobertura alta · wallGap: m que se queda antes de un muro · lowLift: m de más al comprobar agachado
+    muzzleOffset: { x: 0.22, y: 1.42, yLow: 1.0, z: 0.7, edgeX: 0.34, wallGap: 0.06, lowLift: 0.06 },
     spreadMove: { jog: 1.25, run: 1.6, air: 2, crouchStill: 0.8 },   // × dispersión según movimiento
     spreadCoverPeekMult: 0.75,  // en cobertura asomado / apuntando por encima (prov.)
     spreadBlindFireMult: 2.5,   // disparo a ciegas desde cobertura (prov.)
