@@ -686,7 +686,7 @@ const config = {
       // Topo: bajo tierra es invulnerable pero deja rastro; sale con aviso, golpea alrededor y se queda aturdido.
       mole: { name: 'Topo', ai: 'mole', hp: 150, speed: 3.2, radius: 0.42, height: 1.5, points: 100, cost: 2.2, from: 9, weight: 1, max: 3,
         tunnelSpeed: 5, tunnelMin: 1.5, tunnelMax: 20, trail: 0.12,   // m/s, s, s y s entre nubes de polvo
-        riseDist: 1.2, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2.4,
+        riseDist: 1.5, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2.4,
         daze: 1.3, fightTime: 5, digTime: 1, blastOut: 2,             // s aturdido al salir / arriba / hundiéndose / si lo saca una explosión
         damage: 13, reach: 1.6, windup: 0.35, attackCd: 1.1,
         targets: { player: 1.4, turret: 0.5, sentry: 0.5, decoy: 0.6, barrier: 0 } },
@@ -710,7 +710,7 @@ const config = {
       ariete: { name: 'Ariete', ai: 'ariete', boss: true, hp: 4000, speed: 2.7, radius: 0.85, height: 3.2, points: 1000, cost: 0, from: 15, armor: 0.3,
         damage: 28, reach: 2.4, windup: 0.6, attackCd: 1.8, fortMult: 3,
         chargeRange: [6, 26], aimTime: 1.3, lockTime: 0.35, chargeSpeed: 13, chargeMax: 2.4, chargeCd: 4, chargeDamage: 42, chargeMargin: 0.3,
-        crashDot: 0.55, openTime: 4, openMult: 2, recover: 1,
+        crashDot: 0.55, openTime: 4, openMult: 2, core: { y: 2.92, back: 0.1, r: 0.46 }, recover: 1,
         targets: { player: 1.4, turret: 0.9, sentry: 0.9, decoy: 0.9, barrier: 0 } },
     },
   },
