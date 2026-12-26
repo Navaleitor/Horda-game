@@ -125,11 +125,13 @@ export default function create() {
     overrideMaterial(carry.ghost.root, fortMaterials().ghostBad);
     game.scene.add(carry.ghost.root);
     game.player.controlLock = 'carry';
+    game.player.carrying = c.type;          // la animación pide el estado 'carry'
     showWeapon(false);
   }
   function endCarry() {
     game.scene.remove(carry.ghost.root);
     carry = null;
+    if (game.player) game.player.carrying = null;
     releaseFire = true;
     showWeapon(true);
     clearPrompts();
@@ -220,7 +222,7 @@ export default function create() {
   function dismount() {
     const f = mounted, p = game.player;
     mounted = null;
-    f.rider = null;
+    f.rider = null; f.firing = false;
     if (p) { p.mounted = null; if (p.alive) p.controlLock = null; p.aiming = false; }
     releaseFire = true;
     if (p && p.alive) p.controlLock = 'carry';
@@ -237,7 +239,7 @@ export default function create() {
     f.headPitch = cam.pitch;
     if (f.overT > 0) f.overT -= dt;
     f.shotT -= dt;
-    const firing = input.down('fire') && f.overT <= 0;
+    const firing = f.firing = input.down('fire') && f.overT <= 0;
     if (firing) {
       f.heat += dt / L.heat;
       if (f.heat >= 1) { f.heat = 1; f.overT = T.overheatTime; game.events.emit('turret:overheat', f); }

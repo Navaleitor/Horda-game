@@ -5,10 +5,10 @@ Cómo se mueve el jugador. Objetivo: que pese como en Gears —cuerpo grande, fr
 | Ficha | Mecánica | Animación | Falta |
 |---|---|---|---|
 | [1.1 General](1.1-general.md) | Hecho | Provisional | Pasos con polvo y sonido |
-| [1.2 Coberturas](1.2-coberturas.md) | Hecho | Provisional | Pose de disparo a ciegas, entrada con más impacto |
+| [1.2 Coberturas](1.2-coberturas.md) | Hecho | Provisional | Entrada con más impacto, pulir el disparo a ciegas |
 | [1.3 Parkour](1.3-parkour.md) | Hecho | Provisional | Animación de la patada |
-| [1.5 En combate](1.5-en-combate.md) | Hecho | Provisional | Pose de granada |
-| [1.6 Cargando y en torreta](1.6-cargando-y-torreta.md) | Hecho | Pendiente | Las dos poses |
+| [1.5 En combate](1.5-en-combate.md) | Hecho | Provisional | Pulir el gesto de la granada |
+| [1.6 Cargando y en torreta](1.6-cargando-y-torreta.md) | Hecho | Provisional | Pieza en las manos y agarre de la torreta |
 
 «Provisional» en animación significa que existe y funciona, pero tiene defectos anotados o cifras cambiadas desde su última revisión (`docs/qa/animacion/fase-1a2.md`).
 
@@ -19,9 +19,9 @@ Cómo se mueve el jugador. Objetivo: que pese como en Gears —cuerpo grande, fr
 - **Sí** a que la precisión dependa del movimiento (1.5), junto con el disparo desde la cadera ([2.1](../2-combate/2.1-disparo.md)).
 
 ## Orden propuesto
-1. Claude: conectar las poses que hoy nadie pide (disparo a ciegas, granada, cargar, torreta) y avisar de pasos y golpes de cobertura para efectos y sonido.
+1. Claude: ~~conectar las poses de disparo a ciegas, granada, cargar y torreta~~ (hecho); avisar de pasos y golpes de cobertura para efectos y sonido.
 2. ChatGPT, sin esperar a nada: **1.2 A1** y **1.1 A1**. Corrigen defectos de poses que ya se usan.
-3. ChatGPT, después del punto 1: **1.6 A1 y A2**, **1.5 A1**, **1.2 A3**.
+3. ChatGPT, ya se puede: **1.6 A1 y A2**, **1.5 A1**, **1.2 A3**.
 
 ## Reglas comunes
 - Simulación a 60 pasos por segundo; el dibujo se interpola.

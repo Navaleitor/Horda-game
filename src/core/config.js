@@ -108,6 +108,8 @@ const config = {
     teleportProbeHeight: 20,  // debug teleport: altura desde la que se busca el suelo
     promptInterval: 0.1,      // s entre consultas de prompts contextuales
     emptySlotPromptTime: 1.2, // s que se muestra "Vacía"
+    blindFireHold: 0.35,      // s que se mantiene la pose de disparo a ciegas tras soltar RT
+    grenadeGesture: 0.6,      // s del gesto de lanzar la granada (sale en el instante 0)
     headSize: 0.14,           // semilado de la hitbox de cabeza
     rumble: {                 // [strong, weak, ms]
       fire: [0.0, 0.18, 45],

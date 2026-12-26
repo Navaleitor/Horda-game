@@ -14,6 +14,7 @@ const _q = new THREE.Vector3();
  * 'carry' = solo moverse, saltar y cambiar de hombro (LB/RB/RT/B los usa fortifications).
  */
 const LOCK_ALLOW = { menu: [], mounted: [], carry: ['jump', 'shoulder'] };
+const CARRY_MODES = new Set(['idle', 'walk', 'jog', 'run']);
 const ZERO_AXIS = Object.freeze({ x: 0, y: 0 });
 function createInputGate(input, e) {
   const ok = (a) => !e.controlLock || LOCK_ALLOW[e.controlLock].includes(a);
@@ -74,7 +75,10 @@ export function createPlayerController(game, e) {
   }
 
   // ── Rig de animación ─────────────────────────────────────────────────────
-  const rigParams = { speed: 0, dir: 0, side: 1, height: 'low', moving: 0, over: false, shoulder: 1, vy: 0 };
+  const rigParams = { speed: 0, dir: 0, side: 1, height: 'low', moving: 0, over: false, shoulder: 1, vy: 0, type: null, pitch: 0, firing: false };
+  const blindParams = { interrupt: true };       // corta el gesto 'fire' que lanza anim en cada disparo
+  const grenadeParams = { duration: P.grenadeGesture };
+  let blindT = 0;                                // s que quedan de pose de disparo a ciegas
   let rigKey = '';
   let upperKey = '';
   function updateRig() {
@@ -89,6 +93,12 @@ export function createPlayerController(game, e) {
     } else if ((mode === 'idle' || mode === 'walk' || mode === 'jog' || mode === 'run') && movement.st.landT > 0 && mode === 'idle') {
       state = 'land';
     }
+    // Cargando: al saltar, trepar o seguir agachado mandan sus propios estados.
+    if (e.mounted) state = 'mounted';
+    else if (e.carrying && CARRY_MODES.has(mode)) state = 'carry';
+    rigParams.type = e.carrying;
+    rigParams.pitch = ctx.camPitch;
+    rigParams.firing = !!(e.mounted && e.mounted.firing);
     const c = e.cover;
     rigParams.speed = e.move.speed;
     rigParams.side = c ? c.side : 0;
@@ -103,12 +113,23 @@ export function createPlayerController(game, e) {
     rigParams.dir = e.move.speed > 0.05 ? wrapAngle(Math.atan2(-e.vel.x, -e.vel.z) - e.yaw) : 0;
     const key = `${state}|${rigParams.side}|${rigParams.height}|${rigParams.moving}|${rigParams.over}`;
     if (key !== rigKey) { rigKey = key; rig.setState(state, rigParams); }
-    const upper = e.aiming ? 'aim' : 'none';
+    const upper = e.aiming || e.mounted ? 'aim' : blindT > 0 ? 'blindfire' : 'none';
     if (upper !== upperKey) { upperKey = upper; rig.setUpper(upper, rigParams); }
     // Desde la cadera, el torso apunta al objetivo elegido, no al centro de la pantalla.
     const hip = ctx.fireDown && !e.aiming && e.hip && e.hip.target ? e.hip : null;
     rig.setAim(wrapAngle((hip ? hip.yaw : ctx.camYaw) - e.yaw), hip ? hip.pitch : ctx.camPitch);
   }
+
+  /** A ciegas: pegado a una cobertura, con el gatillo apretado, sin apuntar ni asomarse. */
+  function stepBlind(dt) {
+    const c = e.cover, w = e.weapon;
+    if (e.move.mode !== 'cover' || !c || c.peeking || c.aimingOver || e.aiming) { blindT = 0; return; }
+    if (ctx.fireDown && w && w.mag > 0 && !w.reloading && w.swapT <= 0) blindT = P.blindFireHold;
+    else blindT = Math.max(0, blindT - dt);
+  }
+  function onFired() { if (blindT > 0 && e.rig) e.rig.setUpper('blindfire', blindParams); }
+  /** Gesto de lanzar. Recargando no: cortaría la pose de recarga, que sigue su curso. */
+  function onGrenade() { if (e.rig && !(e.weapon && e.weapon.reloading)) e.rig.setUpper('grenade', grenadeParams); }
 
   // ── Prompts ──────────────────────────────────────────────────────────────
   const prompts = {
@@ -241,6 +262,7 @@ export function createPlayerController(game, e) {
     e.aiming = it.aim;
 
     updateHitboxes();
+    stepBlind(dt);
     updateRig();
     updatePrompts(dt);
   }
@@ -272,7 +294,7 @@ export function createPlayerController(game, e) {
   }
 
   return {
-    ctx, movement, cover, inventory, step, teleport, hideAllPrompts,
+    ctx, movement, cover, inventory, step, teleport, hideAllPrompts, onFired, onGrenade,
     dispose() { inventory.dispose(); },
   };
 }

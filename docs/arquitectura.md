@@ -163,6 +163,7 @@ Cada dueño exporta `default` desde su `index.js`. Los stubs iniciales llevan `/
 **Arranque y estados** (main.js): estado inicial `'loading'` → tras registrar todo, `'menu'` y arranca el loop.
 - `menu:start`: core fija `game.session` **antes** de que ningún sistema reciba el evento (listener registrado antes de los `init`) y pasa a `'playing'` **después** de que todos lo hayan procesado (listener registrado tras los `init`). Así player ya ha hecho spawn cuando llega `game:state {state:'playing'}`.
 - `menu:start` lleva `{ classId, difficulty, mode, save? }`: `mode: 'horde'` arranca la Horda (con `save`, desde la partida guardada); sin `mode` es el campo de tiro (`'range'`).
+- `player.carrying`: tipo de la pieza en manos o `null`; `player.mounted`: torreta montada o `null` (los escribe `fortifications`; `player` pide con ellos las poses `carry` y `mounted`). `player.grenadeAim { armed, t, end }`: granada preparada con LB (lo escribe `combat`).
 - `player.controlLock`: `null` · `'menu'` · `'mounted'` · `'carry'`. Mientras no sea `null`, player ignora las acciones de combate que ese modo usa para otra cosa.
 - `game:pauseToggle`: `'playing'` ↔ `'paused'`. Lo emite **hud** (es `alwaysRun`, así que también puede despausar; player no corre en pausa). Player no lo emite para evitar dobles toggles con el botón Menu.
 - Errores de carga: se muestran en `#boot` y en consola.
@@ -253,7 +254,7 @@ anim.registerProvider(states[], provider)   // los animadores especialistas regi
 El sistema de animación escucha `weapon:*` / `melee:*` filtrando por `who === entity` para la capa de torso; player llama a `setState` según `entity.move` / `entity.cover`.
 
 #### `camera` (controls-camera-engineer)
-`camera.getAimRay() → { origin, dir }` (desde el centro de la cámara; objeto reutilizado), `camera.shake(amp, dur)`. Tercera persona siempre; hombro según `entity.shoulder`; zoom al apuntar; offsets de cobertura; colisión de cámara con `physics.raycast`.
+`camera.getAimRay() → { origin, dir }` (desde el centro de la cámara; objeto reutilizado), `camera.shake(amp, dur)`. En `weapon:fired` del jugador aplica el retroceso (`config.recoil`, `weapons.<id>.kick`) sobre `yaw`/`pitch`. Tercera persona siempre; hombro según `entity.shoulder`; zoom al apuntar; offsets de cobertura; colisión de cámara con `physics.raycast`.
 
 ### 3.8 Eventos Fase 1a
 | Evento | Payload | Emite → escuchan |

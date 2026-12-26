@@ -62,7 +62,7 @@ export default function create() {
     restore(s) {
       const e = entity;
       applyStats();
-      e.alive = true; e.controlLock = null; e.mounted = null;
+      e.alive = true; e.controlLock = null; e.mounted = null; e.carrying = null;
       e.hp = e.maxHp; e.sinceHit = 99;
       if (s) {
         e.inventory.slots = [...s.slots];
@@ -163,6 +163,8 @@ export default function create() {
       weaponProp: null,
       rig: null,
       controlLock: null,      // null | 'menu' | 'mounted' | 'carry' (ver playerController)
+      carrying: null,         // tipo de la pieza en manos (lo pone fortifications)
+      mounted: null,          // torreta en la que va montado (ídem)
       sinceHit: 99, grenades: game.config.grenades.start, grenadeMax: game.config.grenades.max,
       damageMult: 1, headshotMult: 1, reserveMult: 1, regenMult: 1, classSpeed: 1, speedMult: 1,
     };
@@ -196,7 +198,7 @@ export default function create() {
       inCover: ctl.cover.inCover,
       aiming: p.aiming, shoulder: p.shoulder, crouched: !!p.crouched,
       weapon: p.weapon ? p.weapon.id : null, slot: p.inventory.current, slots: [...p.inventory.slots],
-      carrying: null, downed: false,
+      carrying: p.carrying, downed: false,
       intent: { ...p.intent },
       action: ctl.movement.act.type,
     };
@@ -223,7 +225,10 @@ export default function create() {
         if (entity && ev.who === entity && ctl) ctl.inventory.attachVisual(ev.weaponId);
       }));
       offs.push(g.events.on('weapon:fired', (ev) => {
-        if (entity && ev.who === entity && ctl) ctl.ctx.rumble('fire');
+        if (entity && ev.who === entity && ctl) { ctl.ctx.rumble('fire'); ctl.onFired(); }
+      }));
+      offs.push(g.events.on('grenade:thrown', (ev) => {
+        if (entity && ev.who === entity && ctl) ctl.onGrenade();
       }));
       offs.push(g.events.on('weapon:activeReload', (ev) => {
         if (entity && ev.who === entity && ctl) ctl.ctx.rumble(ev.result === 'perfect' ? 'reloadPerfect' : ev.result === 'failed' ? 'reloadFailed' : 'reloadGood');
