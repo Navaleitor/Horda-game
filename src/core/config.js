@@ -685,13 +685,13 @@ const config = {
         targets: { player: 1, turret: 0.9, sentry: 1, decoy: 0.8, barrier: 0 } },
       // Topo: bajo tierra es invulnerable pero deja rastro; sale con aviso, golpea alrededor y se queda aturdido.
       mole: { name: 'Topo', ai: 'mole', hp: 150, speed: 3.2, radius: 0.42, height: 1.5, points: 100, cost: 2.2, from: 9, weight: 1, max: 3,
-        tunnelSpeed: 5, tunnelMin: 1.5, tunnelMax: 14, trail: 0.12,   // m/s, s, s y s entre nubes de polvo
-        riseDist: 1.2, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2,
+        tunnelSpeed: 5, tunnelMin: 1.5, tunnelMax: 20, trail: 0.12,   // m/s, s, s y s entre nubes de polvo
+        riseDist: 1.2, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2.4,
         daze: 1.3, fightTime: 5, digTime: 1, blastOut: 2,             // s aturdido al salir / arriba / hundiéndose / si lo saca una explosión
         damage: 13, reach: 1.6, windup: 0.35, attackCd: 1.1,
         targets: { player: 1.4, turret: 0.5, sentry: 0.5, decoy: 0.6, barrier: 0 } },
       // Enjambre: drones frágiles que entran en grupos de `pack` (cada uno cuenta como un enemigo) y vuelan a `alt` m.
-      drone: { name: 'Dron', ai: 'drone', hp: 24, speed: 5, radius: 0.3, height: 2.5, points: 15, cost: 0.5, from: 12, weight: 0.8, max: 8, pack: 4,
+      drone: { name: 'Dron', ai: 'drone', hp: 24, speed: 5, radius: 0.3, height: 2.5, points: 15, cost: 0.5, from: 12, weight: 0.45, max: 8, pack: 4,
         flying: true, alt: 1.55, bodyHalf: 0.2, orbitSpeed: 0.6, turnEvery: [1, 2.4],
         prefer: [6, 10], damage: 4, burst: 1, fireRate: 4, pause: [1.7, 2.8], windup: 0.3, spread: 2.2 * DEG, range: 30,
         targets: { player: 1.2, turret: 0.6, sentry: 0.6, decoy: 0.8, barrier: 0 } },

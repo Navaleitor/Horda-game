@@ -75,6 +75,7 @@ export default function create() {
       e.guard = createShield(e); e.guardK = 1; e.legDmg = 0;
       e.hitboxes.push({ part: 'legs', min: new THREE.Vector3(), max: new THREE.Vector3() });
     }
+    if (type === 'mole') mole.init(e);
     updateHitboxes(e);
     list.push(e);
     game.addEntity(e);
@@ -668,7 +669,7 @@ export default function create() {
       ram = createRam({ game: g, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } });
       nav = createNavGrid(physics, d.bounds, seeds);
       buildCoverSpots();
-      mole = createMole({ game: g, combat, scale, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, melee: behaviors.melee } });
+      mole = createMole({ game: g, combat, physics, scale, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, melee: behaviors.melee } });
       render = createEnemyRender(g);
       g.provide('enemies', api);
       offs.push(g.events.on('fort:changed', () => {

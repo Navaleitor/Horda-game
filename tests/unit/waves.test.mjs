@@ -46,9 +46,11 @@ test('los 3 jefes se turnan y ninguno sale antes de su oleada', () => {
 test('el Enjambre entra en grupos seguidos y no cambia el número de enemigos', () => {
   let packs = 0;
   for (let n = 12; n <= 50; n++) {
-    const w = W.composeWave(n, H, T, createRng(n * 5)).filter((t) => !T[t].boss);
-    assert.equal(w.length, W.sizeOf(n, H));
+    for (let seed = 0; seed < 12; seed++) {
+    const w = W.composeWave(n, H, T, createRng(n * 5 + seed * 101));   // con jefes: tampoco parten un grupo
+    assert.equal(w.filter((t) => !T[t].boss).length, W.sizeOf(n, H));
     w.forEach((t, i) => { if (t === 'drone' && w[i - 1] !== 'drone' && i + T.drone.pack <= w.length) { packs++; for (let k = 0; k < T.drone.pack; k++) assert.equal(w[i + k], 'drone', `grupo roto en la ${n}`); } });
+    }
   }
   assert.ok(packs > 20, `${packs}`);
 });

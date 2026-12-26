@@ -41,7 +41,11 @@ export function composeWave(n, H, types, rng) {
     for (let k = types[pick].pack || 1; k > 0 && out.length < size; k--) out.push(pick);
   }
   // Los jefes entran tras el primer cuarto de la escolta.
-  if (bosses.length) out.splice(Math.floor(out.length / 4), 0, ...bosses);
+  if (bosses.length) {
+    let at = Math.floor(out.length / 4);
+    while (at < out.length && types[out[at]].pack && out[at] === out[at - 1]) at++;   // sin partir un grupo
+    out.splice(at, 0, ...bosses);
+  }
   return out;
 }
 
