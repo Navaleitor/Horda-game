@@ -76,6 +76,7 @@ export function createEnemyRender(game) {
       case 'guard': _e.x = -(1 - e.guardK) * 1.25; break;      // bajado: la plancha cae hacia delante
       case 'head': _e.x = e.aimPitch * 0.6; break;
       case 'ramHead': _e.x = e.mode === 'aim' || e.mode === 'charge' ? -0.45 : e.openT > 0 ? -0.8 : atk * -0.6; break;
+      case 'rotor': _e.y = time * 38; break;
       case 'mound': _e.y = e.animPhase * 0.3; break;
       case 'spin': _e.y = time * (e.shielded ? 1.6 : 0.2); break;
       default: break;
@@ -103,6 +104,7 @@ export function createEnemyRender(game) {
         _p.y += 0.25 * f - Math.max(0, e.deadT - cfg.corpseTime + 0.5) * 1.5;
       } else if (e.low) _p.y -= 0.42;
       else if (e.cfg.ai === 'matriarca') _p.y += 0.15 + Math.sin(now * 2 + i) * 0.12;
+      if (e.cfg.flying && e.alive) { _p.y += Math.sin(now * 3.1 + e.animPhase * 0.2 + i) * 0.07; _e.x -= 0.18 * e.moveK; }
       if (e.type === 'exploder' && e.windT > 0) scale *= 1 + 0.18 * Math.abs(Math.sin(now * 30));
       _q.setFromEuler(_e);
       _root.compose(_p, _q, _s.setScalar(scale));

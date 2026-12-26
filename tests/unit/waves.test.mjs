@@ -43,6 +43,16 @@ test('los 3 jefes se turnan y ninguno sale antes de su oleada', () => {
   assert.equal(seen.size, 3);
 });
 
+test('el Enjambre entra en grupos seguidos y no cambia el número de enemigos', () => {
+  let packs = 0;
+  for (let n = 12; n <= 50; n++) {
+    const w = W.composeWave(n, H, T, createRng(n * 5)).filter((t) => !T[t].boss);
+    assert.equal(w.length, W.sizeOf(n, H));
+    w.forEach((t, i) => { if (t === 'drone' && w[i - 1] !== 'drone' && i + T.drone.pack <= w.length) { packs++; for (let k = 0; k < T.drone.pack; k++) assert.equal(w[i + k], 'drone', `grupo roto en la ${n}`); } });
+  }
+  assert.ok(packs > 20, `${packs}`);
+});
+
 test('ningún tipo aparece antes de su oleada', () => {
   for (let n = 1; n <= 50; n++) for (const t of W.composeWave(n, H, T, createRng(n * 3))) if (!T[t].boss) assert.ok(T[t].from <= n);
 });

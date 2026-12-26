@@ -608,7 +608,7 @@ const config = {
     sizeBase: 11, sizePerWave: 2.4,
     bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
     maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
-    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03,
+    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03, packInterval: 0.15,
     // Escalado por oleada (se multiplica por la dificultad)
     hpPerWave: 0.055, damagePerWave: 0.016, speedPerWave: 0.004,
     bonusBase: 300, bonusPerWave: 50, bonusNoLoss: 0.25,
@@ -664,6 +664,11 @@ const config = {
         daze: 1.3, fightTime: 5, digTime: 1, blastOut: 2,             // s aturdido al salir / arriba / hundiéndose / si lo saca una explosión
         damage: 13, reach: 1.6, windup: 0.35, attackCd: 1.1,
         targets: { player: 1.4, turret: 0.5, sentry: 0.5, decoy: 0.6, barrier: 0 } },
+      // Enjambre: drones frágiles que entran en grupos de `pack` (cada uno cuenta como un enemigo) y vuelan a `alt` m.
+      drone: { name: 'Dron', ai: 'drone', hp: 24, speed: 5, radius: 0.3, height: 2.5, points: 15, cost: 0.5, from: 12, weight: 0.8, max: 8, pack: 4,
+        flying: true, alt: 1.55, bodyHalf: 0.2, orbitSpeed: 0.6, turnEvery: [1, 2.4],
+        prefer: [6, 10], damage: 4, burst: 1, fireRate: 4, pause: [1.7, 2.8], windup: 0.3, spread: 2.2 * DEG, range: 30,
+        targets: { player: 1.2, turret: 0.6, sentry: 0.6, decoy: 0.8, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },

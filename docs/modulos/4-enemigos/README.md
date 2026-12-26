@@ -7,7 +7,6 @@
 | [4.3 Jefes](4.3-jefes.md) | Coloso, Matriarca y Ariete | Hecho | — |
 | [4.4 Escudero](4.4-escudero.md) | Escudo frontal con las piernas al aire | Hecho | — |
 | [4.5 Topo](4.5-topo.md) | Ataca desde bajo tierra | Hecho | — |
-
-Siguientes, aprobados por el dueño y en este orden: **Enjambre** (drones).
+| [4.6 Enjambre](4.6-enjambre.md) | Grupos de drones voladores | Hecho | — |
 
 Las figuras son geometría por código en `src/assets/props/enemies.js`; las dibuja y anima `src/ai/enemyRender.js`. Hasta 32 robots vivos: una malla instanciada por pieza y nada de crear objetos en cada fotograma.

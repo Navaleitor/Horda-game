@@ -174,6 +174,19 @@ function matriarca() {
   };
 }
 
+/** Dron (figura provisional): vuela a 1,55 m (config types.drone.alt). Pocas piezas: van muchos a la vez. */
+function drone() {
+  const A = 0x2f6f73, B = 0x58b0a8;
+  const arms = [], blades = [];
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { arms.push(paint(box(0.1, 0.05, 0.1, [x * 0.24, 0.05, z * 0.24]), DARK), paint(cylY(0.03, 0.12, [x * 0.27, 0.1, z * 0.27], 6), STEEL)); }
+  blades.push(paint(box(0.86, 0.012, 0.07, [0, 0, 0]), 0xb8c4c8), paint(box(0.07, 0.012, 0.86, [0, 0, 0]), 0xb8c4c8));
+  return {
+    torso: J([paint(ball(0.19, [0, 0, 0], [1, 0.8, 1.25]), A), paint(box(0.4, 0.06, 0.16, [0, 0.05, 0]), B), ...arms, paint(cylZ(0.03, 0.24, [0, -0.13, -0.16], 6), DARK)],
+      [0, 1.55, 0], 'none', [paint(ball(0.075, [0, 0.01, -0.2]), 0x40ffd0)]),
+    rotor: J(blades, [0, 1.73, 0], 'rotor'),
+  };
+}
+
 /** Ariete (figura provisional): cuerpo ancho y bajo con testuz blindado; "core" es el núcleo que se abre al chocar. */
 function ariete() {
   const A = 0x4a4f57, B = 0xb8862a;
@@ -192,4 +205,4 @@ function ariete() {
   };
 }
 
-export const ENEMY_MODELS = { grunt, runner, sniper, brute, shielder, mole, exploder, coloso, matriarca, ariete };
+export const ENEMY_MODELS = { grunt, runner, sniper, brute, shielder, mole, drone, exploder, coloso, matriarca, ariete };

@@ -350,6 +350,37 @@ export default {
       },
     },
     {
+      name: 'Enjambre: entra en grupo, vuela, dispara, pasa sobre barreras y no supera los límites',
+      async run({ shot }) {
+        await E(installFlat);
+        const r = await E(() => {
+          const g = window.__game, o = {}, c = g.service('combat'), en = g.enemies, T = g.config.enemies.types.drone, H = g.config.horde, p = g.player; en.clear();
+          const P = window.__flat(4.5), V = p.pos.constructor; g.teleport(P[0], P[2] + 4, 0); p.hp = p.maxHp; p.damageTaken = 1; window.__adv(50);
+          let e = en.spawn('drone', [P[0], P[1], P[2] - 3], { yaw: Math.PI }); e.hp = e.maxHp = 1e5; window.__adv(700);
+          const ray = (y) => { const a = new V(e.pos.x, e.pos.y + y, e.pos.z + 3), h0 = e.hp; c.hitscan(p, a, new V(0, 0, -1), 10, 5, 0); return h0 - e.hp; };
+          o.air = ray(T.alt); o.low = ray(0.5);
+          const h = e.hp; c.damage(p, e, 40, 'body', e.pos, 'barrier'); en.slow(e, 0.9, 5); en.freeze(e, 5); o.barrier = h - e.hp; o.free = e.slowT <= 0 && e.frozenT <= 0;
+          let shots = 0; const off = g.events.on('enemy:fired', () => { shots++; }); const hp = p.hp; let far = 0;
+          for (let i = 0; i < 300; i++) { window.__adv(50); if (i > 100) far = Math.max(far, Math.hypot(e.pos.x - e.target.pos.x, e.pos.z - e.target.pos.z)); } if (off) off();
+          o.shots = shots; o.far = far; o.fell = e.pos.y - P[1]; void hp;
+          // Una oleada solo de drones: máximo vivos y termina
+          p.damageTaken = 0; g.horde.jump(20); g.horde.ready(); en.clear();
+          const keep = {}; for (const t in g.config.enemies.types) { const q = g.config.enemies.types[t]; keep[t] = q.weight; if (!q.boss) q.weight = t === 'drone' ? 1 : 0; }
+          g.horde.jump(21); g.horde.ready(); for (const t in keep) g.config.enemies.types[t].weight = keep[t];
+          o.total = g.horde.remaining; let max = 0, seen = new Set(), steps = 0;
+          while (g.horde.phase === 'wave' && steps++ < 2400) { window.__adv(100); let n = 0; for (const q of en.list) if (q.alive) { n++; seen.add(q.id); } max = Math.max(max, n); if (steps % 5 === 0) { const q = en.list.find((z) => z.alive); if (q) c.damage(p, q, 1e6, 'body', q.pos, 'x'); } }
+          o.max = max; o.seen = seen.size; o.phase = g.horde.phase; o.lim = T.max; void H;
+          en.clear(); g.horde.jump(12); g.teleport(P[0], P[2] + 4, 0); for (let i = 0; i < 4; i++) en.spawn('drone', [P[0] + 0.8 + (i % 2) * 1.4, P[1], P[2] - i * 1.1], { yaw: Math.PI }); window.__adv(700);
+          g.renderer.render(g.scene, g.camera); return o;
+        });
+        await shot('enjambre'); await E(() => window.__game.enemies.clear());
+        const j = JSON.stringify(r);
+        assert.eq(r.air, 5, `se le da en el aire ${j}`); assert.eq(r.low, 0, 'por debajo no'); assert.eq(r.barrier, 0, 'barreras'); assert.ok(r.free, 'no se frena');
+        assert.gt(r.shots, 2, 'dispara'); assert.lt(r.far, 17, 'ronda cerca'); assert.near(r.fell, 0, 3, 'no se cae');
+        assert.lt(r.max, r.lim + 1, 'máximo vivos'); assert.eq(r.seen, r.total, 'entran todos'); assert.ok(r.phase !== 'wave', `la oleada termina ${j}`);
+      },
+    },
+    {
       name: 'la partida se guarda al preparar cada oleada',
       async run() {
         const r = await E(() => { const g = window.__game; g.horde.jump(9); window.__adv(200); const s = JSON.parse(localStorage.getItem(g.config.horde.saveKey) || 'null'); return { s, n: g.forts.list.length, p: g.economy.points }; });

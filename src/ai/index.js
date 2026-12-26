@@ -10,6 +10,7 @@ import { createEnemyRender } from './enemyRender.js';
 import { createShield, placeShield } from './shield.js';
 import { createMole } from './mole.js';
 import { createRam } from './ram.js';
+import { createDrone, placeDrone } from './drone.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -22,7 +23,7 @@ const RES = [Object.freeze({ killed: false }), Object.freeze({ killed: true })];
 
 export default function create() {
   let game = null, cfg = null, physics = null, combat = null, render = null, nav = null;
-  let level = null, mole = null, ram = null;
+  let level = null, mole = null, ram = null, drone = null;
   const list = [];
   const booms = [];           // explosiones pendientes (Explosivos abatidos), fuera de la cadena de daño
   const offs = [];
@@ -87,6 +88,7 @@ export default function create() {
   function takeDamage(e, amount, info) {
     if (!e.alive) return RES[0];
     const c = e.cfg;
+    if (c.flying && info.weaponId === 'barrier') return RES[0];   // pasa por encima
     let dmg = amount;
     if (e.openT > 0) dmg *= c.openMult;                    // Ariete estampado: núcleo al aire, sin blindaje
     else if (c.armor && info.part !== 'head') dmg *= 1 - c.armor;
@@ -133,6 +135,7 @@ export default function create() {
   function updateHitboxes(e) {
     const { x, y, z } = e.pos;
     if (e.buried) { for (const b of e.hitboxes) { b.min.set(x, -99, z); b.max.set(x, -99, z); } return; }
+    if (e.cfg.flying) { placeDrone(e); return; }
     const c = e.cfg;
     const r = c.radius, h = e.low ? c.height * 0.62 : c.height;
     const hs = c.boss ? 0.42 : e.type === 'brute' ? 0.24 : 0.17;
@@ -332,6 +335,7 @@ export default function create() {
   // ── Comportamientos ─────────────────────────────────────────────────────
   const behaviors = {
     mole(e, dt, dist) { mole.step(e, dt, dist); },
+    drone(e, dt, dist) { drone(e, dt, dist); },
     ariete(e, dt, dist) { ram.step(e, dt, dist); },
 
     ranged(e, dt, dist) {
@@ -647,8 +651,8 @@ export default function create() {
     get scale() { return scale; },
     clear() { hunt = false; while (list.length) removeAt(list.length - 1); booms.length = 0; },
     /** Efectos de estado (barreras, torretas, señuelos). */
-    slow(e, k, t) { if (e.buried) return; if (e.cfg.boss) k *= 0.4; if (e.slowT <= 0 || k >= e.slowK) { e.slowK = k; e.slowT = t; } },
-    freeze(e, t) { if (e.buried || e.freezeCd > 0) return; e.freezeCd = t + 5; e.frozenT = e.cfg.boss ? t * 0.3 : t; },
+    slow(e, k, t) { if (e.buried || e.cfg.flying) return; if (e.cfg.boss) k *= 0.4; if (e.slowT <= 0 || k >= e.slowK) { e.slowK = k; e.slowT = t; } },
+    freeze(e, t) { if (e.buried || e.cfg.flying || e.freezeCd > 0) return; e.freezeCd = t + 5; e.frozenT = e.cfg.boss ? t * 0.3 : t; },
     stun(e, t) { if (!e.cfg.boss && !e.buried) e.stunT = Math.max(e.stunT, t); },
     burn(e, dps, t, src) { if (e.buried) return; e.burnDps = dps; e.burnT = t; e.burnSrc = src; },
   };
@@ -660,6 +664,7 @@ export default function create() {
       physics = g.service('physics'); combat = g.service('combat'); level = g.service('level');
       const d = level.data;
       const seeds = [...d.spawns.slice().reverse().map((s) => s.pos), d.playerStart.pos];
+      drone = createDrone({ rnd, range, nav: () => nav, speedOf, helpers: { walk, halt, faceTarget, advance, stepBurst, setMode } });
       ram = createRam({ game: g, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } });
       nav = createNavGrid(physics, d.bounds, seeds);
       buildCoverSpots();

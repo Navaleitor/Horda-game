@@ -158,6 +158,7 @@ Cifras base en Normal, oleada 1; §14 las escala.
 | Escudero | 6 (máx. 3 vivos) | 170 | 2.3 | 6 por bala, ráfagas de 3 / empujón 18 | Escudo frontal que para las balas; piernas, costados y espalda al descubierto (ficha 4.4) | 120 |
 | Bruto | 7 | 620 | 2.6 | 30 melee / escopeta | Prioriza defensas; daño ×3 a ellas | 200 |
 | Topo | 9 (máx. 3 vivos) | 150 | 5 enterrado / 3.2 | Salida 26 en r2.3 / zarpazo 13 | Bajo tierra es invulnerable y deja rastro; avisa 0.95 s con un círculo antes de salir (ficha 4.5) | 100 |
+| Dron (Enjambre) | 12 (máx. 8 vivos) | 24 | 5 | 4 por disparo | Grupos de 4; vuela sobre las barreras y ronda a 6–10 m (ficha 4.6) | 15 |
 | Explosivo | 8 | 45 | 5.2 | 65 en r3.6 | Busca defensas y se inmola | 40 |
 | **Jefe: Coloso** (5, 20, 35, 50) | 5 | 4600 | 2.1 | Pisotón 38 + cañón 28 | Punto débil en la espalda (×2) | 1000 |
 | **Jefe: Matriarca** (10, 25, 40, 50) | 10 | 3400 | 2.5 | Salvas de 3 × 15 | Escudo (recibe 45 %); vulnerable al invocar Corredores | 1000 |
@@ -266,6 +267,7 @@ Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, 
 | 6–9 | + entrada Oeste; + Escudero (6), + Bruto (7), + Explosivo (8), + Topo (9) |
 | 10 | **Matriarca** |
 | 9 | + cuarta entrada, solo en los mapas que la tienen |
+| 12 | + Enjambre |
 | 15 | **Ariete** |
 | 11–49 | Todos; jefe cada 5 |
 | 50 | **Coloso + Matriarca** → victoria |
