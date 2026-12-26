@@ -11,7 +11,7 @@ Cada módulo se divide en submódulos y cada submódulo tiene **una ficha**, que
 | **1. Movilidad** | General · Coberturas · Parkour · En combate · Cargando y en torreta | [Escritas](1-movilidad/README.md) |
 | 2. Combate | Disparo y retroceso · Recarga activa · Cuerpo a cuerpo y ejecuciones · Granadas · Daño, vida y muerte | [2.1 Disparo](2-combate/2.1-disparo.md); resto pendientes |
 | 3. Defensas | Colocar · Niveles · Barreras · Torretas · Señuelos · Reparar | Pendientes |
-| 4. Enemigos | Comportamiento · Robots · Jefes · Escudero | [Escritas](4-enemigos/README.md) |
+| 4. Enemigos | Comportamiento · Robots · Jefes · Escudero · Topo | [Escritas](4-enemigos/README.md) |
 | 5. Horda | Oleadas · Dificultad · Puntos y tienda · Guardado | Pendientes |
 | 6. Progreso y escuadrón | Clases · Comodines · Compañeros bot · Derribado y revivir | Pendientes |
 | 7. Cámara y controles | Cámara · Mando · Teclado | Pendientes |

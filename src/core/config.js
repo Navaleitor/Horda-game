@@ -657,6 +657,13 @@ const config = {
         prefer: [7, 11], damage: 6, burst: 3, fireRate: 5, pause: [1.8, 2.8], windup: 0.4, spread: 2.6 * DEG, range: 30,
         bash: 18, reach: 1.7, bashWindup: 0.5, attackCd: 1.8, fortMult: 1.5,
         targets: { player: 1, turret: 0.9, sentry: 1, decoy: 0.8, barrier: 0 } },
+      // Topo: bajo tierra es invulnerable pero deja rastro; sale con aviso, golpea alrededor y se queda aturdido.
+      mole: { name: 'Topo', ai: 'mole', hp: 150, speed: 3.2, radius: 0.42, height: 1.5, points: 100, cost: 2.2, from: 9, weight: 1, max: 3,
+        tunnelSpeed: 5, tunnelMin: 1.5, tunnelMax: 14, trail: 0.12,   // m/s, s, s y s entre nubes de polvo
+        riseDist: 1.2, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2,
+        daze: 1.3, fightTime: 5, digTime: 1, blastOut: 2,             // s aturdido al salir / arriba / hundiéndose / si lo saca una explosión
+        damage: 13, reach: 1.6, windup: 0.35, attackCd: 1.1,
+        targets: { player: 1.4, turret: 0.5, sentry: 0.5, decoy: 0.6, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },

@@ -6,7 +6,8 @@
 | [4.2 Robots](4.2-robots.md) | Rasero, Corredor, Tirador, Bruto y Explosivo | Hecho | — |
 | [4.3 Jefes](4.3-jefes.md) | Coloso y Matriarca | Hecho | — |
 | [4.4 Escudero](4.4-escudero.md) | Escudo frontal con las piernas al aire | Hecho | — |
+| [4.5 Topo](4.5-topo.md) | Ataca desde bajo tierra | Hecho | — |
 
-Siguientes, aprobados por el dueño y en este orden: **Topo** (va bajo tierra), **Ariete** (jefe que embiste) y **Enjambre** (drones).
+Siguientes, aprobados por el dueño y en este orden: **Ariete** (jefe que embiste) y **Enjambre** (drones).
 
 Las figuras son geometría por código en `src/assets/props/enemies.js`; las dibuja y anima `src/ai/enemyRender.js`. Hasta 32 robots vivos: una malla instanciada por pieza y nada de crear objetos en cada fotograma.

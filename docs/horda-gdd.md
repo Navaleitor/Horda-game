@@ -157,6 +157,7 @@ Cifras base en Normal, oleada 1; §14 las escala.
 | Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: correr de lado entonces lo esquiva. Tras disparar cambia de sitio y se acerca. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
 | Escudero | 6 (máx. 3 vivos) | 170 | 2.3 | 6 por bala, ráfagas de 3 / empujón 18 | Escudo frontal que para las balas; piernas, costados y espalda al descubierto (ficha 4.4) | 120 |
 | Bruto | 7 | 620 | 2.6 | 30 melee / escopeta | Prioriza defensas; daño ×3 a ellas | 200 |
+| Topo | 9 (máx. 3 vivos) | 150 | 5 enterrado / 3.2 | Salida 26 en r2.3 / zarpazo 13 | Bajo tierra es invulnerable y deja rastro; avisa 0.95 s con un círculo antes de salir (ficha 4.5) | 100 |
 | Explosivo | 8 | 45 | 5.2 | 65 en r3.6 | Busca defensas y se inmola | 40 |
 | **Jefe: Coloso** (5, 15, 25, 35, 45, 50) | 5 | 4600 | 2.1 | Pisotón 38 + cañón 28 | Punto débil en la espalda (×2) | 1000 |
 | **Jefe: Matriarca** (10, 20, 30, 40, 50) | 10 | 3400 | 2.5 | Salvas de 3 × 15 | Escudo (recibe 45 %); vulnerable al invocar Corredores | 1000 |
@@ -252,7 +253,7 @@ Se eligen en el menú y cada uno guarda su partida. Mapas nuevos y cómo añadir
 - Datos en `level/maps/outpost.js`: `boxes[]`, `coverEdges[]` (generado), `spawns[]`, `routes[]`, `barrierSlots[]`, `buildZones[]`, `turretPads[]`, `fabricator`, `playerStart`.
 
 ## 14. Tabla de oleadas (`src/waves/waveTable.js`, cifras en `config.horde`)
-Enemigos de la oleada: `11 + 2,4·N` (+ jefes), **siempre más que en la anterior**. En las de jefe la escolta es igual de numerosa pero ligera (sin Tiradores, Brutos ni Escuderos). Simultáneos `9 + 0.6·N`, tope 32. Cuando quedan ≤ 4, los Tiradores van a por el jugador.
+Enemigos de la oleada: `11 + 2,4·N` (+ jefes), **siempre más que en la anterior**. En las de jefe la escolta es igual de numerosa pero ligera (sin Tiradores, Brutos, Escuderos ni Topos). Simultáneos `9 + 0.6·N`, tope 32. Cuando quedan ≤ 4, los Tiradores van a por el jugador.
 
 Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, velocidad +0.4 % (oleada 50: HP ×3.7, daño ×1.8). Los jefes llegan debilitados (40 % de vida y 50 % de daño en la 5) y alcanzan su fuerza plena en la 20.
 
@@ -261,7 +262,7 @@ Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, 
 | 1–2 | Rasero, Corredor; solo entrada Norte |
 | 3–4 | + Tirador; + entrada Este |
 | 5 | **Coloso** |
-| 6–9 | + entrada Oeste; + Escudero (6), + Bruto (7), + Explosivo (8) |
+| 6–9 | + entrada Oeste; + Escudero (6), + Bruto (7), + Explosivo (8), + Topo (9) |
 | 10 | **Matriarca** |
 | 9 | + cuarta entrada, solo en los mapas que la tienen |
 | 11–49 | Todos; jefe cada 5 |

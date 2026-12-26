@@ -280,6 +280,45 @@ export default {
       },
     },
     {
+      name: 'Topo: enterrado es invulnerable y deja rastro; sale con aviso, se puede esquivar y nunca se queda abajo',
+      async run({ shot }) {
+        await E(installFlat);
+        const r = await E(() => {
+          const g = window.__game, o = {}, c = g.service('combat'), en = g.enemies, T = g.config.enemies.types.mole, p = g.player; en.clear();
+          const P = window.__flat(3.5), reset = () => { en.clear(); g.teleport(P[0], P[2] + 3, 0); p.hp = p.maxHp; p.damageTaken = 1; window.__adv(50); };
+          const mk = (z = -3) => { const e = en.spawn('mole', [P[0], P[1], P[2] + z], {}); e.hp = e.maxHp = 1e5; return e; };
+          const until = (e, m, s = 20) => { for (let i = 0; i < s * 20 && e.mode !== m; i++) window.__adv(50); return e.mode === m; };
+          // Invulnerable y barreras/centinelas no lo ven
+          reset(); let e = mk(); until(e, 'tunnel'); window.__adv(100);
+          const h0 = e.hp; c.damage(p, e, 50, 'body', e.pos, 'x'); en.slow(e, 0.9, 5); en.stun(e, 5); o.immune = e.hp === h0 && e.slowT <= 0 && e.stunT <= 0; o.buried = e.buried;
+          let puffs = 0, off = g.events.on('fx:spawn', (f) => { if (f.type === 'puff') puffs++; }); window.__adv(600); if (off) off(); o.puffs = puffs;
+          // Quieto: recibe el golpe. Se mide el aviso.
+          o.rise = until(e, 'rise'); const hp = p.hp; let warn = 0; while (e.mode === 'rise' && warn < 60) { window.__adv(50); warn++; }
+          o.warn = warn * 0.05; o.hurt = hp - p.hp; o.up = !e.buried; o.dazed = e.mode;
+          c.damage(p, e, 50, 'body', e.pos, 'x'); o.vuln = e.hp < h0;
+          // Corriendo de lado al ver el aviso se esquiva
+          reset(); e = mk(); until(e, 'rise'); const hp2 = p.hp; g.teleport(P[0] + 0.95 * 3.7, P[2] + 3, 0); while (e.mode === 'rise') window.__adv(50); o.dodge = hp2 - p.hp;
+          // Una explosión lo saca
+          reset(); e = mk(); until(e, 'tunnel'); window.__adv(200); c.explode(e.pos.clone(), 4, 20, p, {}); o.out = !e.buried; o.stun = e.stunT;
+          // Ciclo: vuelve a hundirse y a salir; aturdirlo cavando lo corta
+          p.damageTaken = 0; window.__adv(2200); g.teleport(P[0], P[2] + 9, 0); o.dig = until(e, 'dig', 30); en.stun(e, 0.5); window.__adv(100); o.cut = e.mode; o.again = until(e, 'tunnel', 30);
+          let maxBuried = 0, cur = 0; for (let i = 0; i < 1200; i++) { window.__adv(50); cur = e.buried ? cur + 0.05 : 0; maxBuried = Math.max(maxBuried, cur); } o.maxBuried = maxBuried; o.limit = T.tunnelMax + T.riseTime + 1.2;
+          // Objetivo inalcanzable: sale igualmente
+          reset(); p.damageTaken = 0; e = mk(); let up = false; for (let i = 0; i < 400 && !up; i++) { p.pos.y = P[1] + 12; p.prevPos.copy(p.pos); window.__adv(50); up = !e.buried && e.bornT > 1; } o.unreachable = up;
+          // Captura: montículo con aviso, y fuera
+          reset(); p.damageTaken = 0; g.teleport(P[0], P[2] + 3.4, 0);
+          const a = en.spawn('mole', [P[0] + 1.2, P[1], P[2] - 0.6], {}), b = en.spawn('mole', [P[0] + 2.9, P[1], P[2] - 0.6], { yaw: Math.PI }); window.__adv(700);
+          b.takeDamage && c.explode(b.pos.clone(), 0.6, 1, p, {}); window.__adv(500); void a;
+          g.renderer.render(g.scene, g.camera); return o;
+        });
+        await shot('topo'); await E(() => { window.__game.enemies.clear(); window.__game.player.damageTaken = 0; });
+        assert.ok(r.buried && r.immune, `invulnerable enterrado ${JSON.stringify(r)}`); assert.gt(r.puffs, 2, 'rastro');
+        assert.ok(r.rise, 'llega y avisa'); assert.gt(r.warn, 0.85, 'aviso'); assert.gt(r.hurt, 10, 'golpea al salir'); assert.ok(r.up && r.vuln, 'fuera es vulnerable'); assert.eq(r.dazed, 'dazed');
+        assert.eq(r.dodge, 0, 'se esquiva'); assert.ok(r.out, 'la explosión lo saca'); assert.gt(r.stun, 1);
+        assert.ok(r.dig, 'vuelve a cavar'); assert.eq(r.cut, 'fight', 'aturdirlo corta la huida'); assert.ok(r.again, 'se hunde'); assert.lt(r.maxBuried, r.limit, 'nunca se queda abajo'); assert.ok(r.unreachable, 'sale aunque no llegue');
+      },
+    },
+    {
       name: 'la partida se guarda al preparar cada oleada',
       async run() {
         const r = await E(() => { const g = window.__game; g.horde.jump(9); window.__adv(200); const s = JSON.parse(localStorage.getItem(g.config.horde.saveKey) || 'null'); return { s, n: g.forts.list.length, p: g.economy.points }; });
