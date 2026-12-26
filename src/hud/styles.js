@@ -196,11 +196,11 @@ const CSS = `
 .hz-xh .hz-dot { position:absolute; width:3px; height:3px; left:-1.5px; top:-1.5px; background:white; box-shadow:0 0 0 1.4px #03101a; border-radius:50%; opacity:0; transition:opacity .12s; }
 .hz-xh.aim .hz-dot { opacity:1; }
 .hz-hit { position:absolute; left:0; top:0; width:0; height:0; opacity:0; will-change:transform,opacity; }
-.hz-hit i { position:absolute; width:.75em; height:2px; background:#fff; left:-.375em; top:-1px; box-shadow:0 0 2px #000; }
+.hz-hit i { position:absolute; width:.75em; height:2px; background:white; left:-.375em; top:-1px; box-shadow:0 0 0 1.2px #04101a,0 0 3px #000; }
 .hz-hit i:nth-child(1) { transform: rotate(45deg) translateX(-.9em); } .hz-hit i:nth-child(2) { transform: rotate(135deg) translateX(-.9em); }
 .hz-hit i:nth-child(3) { transform: rotate(225deg) translateX(-.9em); } .hz-hit i:nth-child(4) { transform: rotate(315deg) translateX(-.9em); }
-.hz-hit.head i { background:#ff4a36; height:3px; width:1em; left:-.5em; }
-.hz-hit.kill i { background:#ff4a36; height:3px; width:1.15em; left:-.575em; }
+.hz-hit.head i { background:var(--amber); height:3px; width:1em; left:-.5em; }
+.hz-hit.kill i { background:linear-gradient(90deg,white 20%,#ff4747 20%); height:3px; width:1.15em; left:-.575em; }
 
 /* Recarga activa */
 .hz-rl { position:absolute; left:50%; top:calc(50% + 4.2em); transform:translateX(-50%); width:var(--rl-w,220px); opacity:0;
