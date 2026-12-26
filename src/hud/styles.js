@@ -226,8 +226,8 @@ const CSS = `
 
 /* Prompts */
 .hz-prompts { position:absolute; left:50%; bottom:22%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.4em; }
-.hz-prompt { display:flex; align-items:center; gap:.55em; padding:.3em .9em .3em .4em; background:rgba(10,11,12,.72);
-  border:1px solid rgba(255,255,255,.12); border-left:.2em solid var(--amber); font-weight:700; letter-spacing:.05em; font-size:1.02em;
+.hz-prompt { display:flex; align-items:center; gap:.55em; padding:.3em .9em .3em .4em; background:var(--plate);
+  border:1px solid rgba(255,255,255,.12); border-left:.2em solid var(--amber); font-weight:700; letter-spacing:.05em; font-size:1.26em;
   opacity:0; transition: opacity var(--prompt-fade); }
 .hz-prompt.on { opacity:1; }
 .hz-prompt .hz-pg { display:inline-flex; align-items:center; }
@@ -375,6 +375,13 @@ const CSS = `
 .hz-rl-res { height:auto; min-height:1.3em; }
 .hz-rl.perfect .hz-rl-res { color:var(--green); }
 .hz-rl.good .hz-rl-res { color:var(--amber); }
+.hz-prompt { border-color:#65869e; border-left-color:var(--amber); box-shadow:0 .15em .5em #0008; }
+.hz-prompt .hz-pg { font-size:1.14em; }
+.hz-prompt .hz-g, .hz-ammohint .hz-g, .hz-gren .hz-g, .hz-ready .hz-g:not(.hz-g-dpad) {
+  background:var(--amber); color:#06121d; font-weight:900; box-shadow:inset 0 -.14em #14778c;
+}
+.hz-ready .hz-g-dpad i { background:#91aeba; }
+.hz-ready .hz-g-dpad b { background:white; outline:1px solid #06121d; }
 `;
 
 let injected = null;
