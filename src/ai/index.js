@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { createNavGrid } from './navGrid.js';
 import { createEnemyRender } from './enemyRender.js';
+import { createShield, placeShield } from './shield.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -67,10 +68,15 @@ export default function create() {
     };
     e.cap = { pos: e.pos, radius: Math.min(0.5, c.radius), height: Math.min(2.4, c.height) };
     e.applyDamage = (amount, info) => takeDamage(e, amount, info);
+    if (c.shield) {
+      e.guard = createShield(e); e.guardK = 1; e.legDmg = 0;
+      e.hitboxes.push({ part: 'legs', min: new THREE.Vector3(), max: new THREE.Vector3() });
+    }
     updateHitboxes(e);
     list.push(e);
     game.addEntity(e);
     physics.addEntity(e);
+    if (e.guard) physics.addEntity(e.guard);
     _a.copy(e.pos); _a.y += 1;
     emitFx('spawn', _a, null, c.boss ? 0xff3010 : 0xff8040, c.boss ? 3 : 1);
     return e;
@@ -91,12 +97,17 @@ export default function create() {
     e.hp -= dmg;
     e.flash = 0.08;
     if (info.source && info.source.pos && info.source.team === 'player') { e.hurtBy = info.source; e.hurtT = 2; }
-    if (!c.boss && dmg > e.maxHp * cfg.flinchFraction) e.stunT = Math.max(e.stunT, cfg.flinchTime);
+    if (e.guard) {
+      // Bajan el escudo: las explosiones y castigarle las piernas (la patada ya aturde).
+      if (info.weaponId === 'explosion') e.stunT = Math.max(e.stunT, c.blastOpen);
+      else if (info.part === 'legs' && e.stunT <= 0 && (e.legDmg += dmg) >= e.maxHp * c.legBreak) { e.legDmg = 0; e.stunT = c.stagger; }
+    } else if (!c.boss && dmg > e.maxHp * cfg.flinchFraction) e.stunT = Math.max(e.stunT, cfg.flinchTime);
     if (e.hp > 0) return RES[0];
     e.hp = 0;
     e.alive = false;
     e.deadT = 1e-3;
     e.laserOn = false;
+    if (e.guard) e.guard.alive = false;
     releaseCover(e);
     if (info.source && info.source.pos) {
       const dx = info.source.pos.x - e.pos.x, dz = info.source.pos.z - e.pos.z;
@@ -113,6 +124,7 @@ export default function create() {
     releaseCover(e);
     game.removeEntity(e);
     physics.removeEntity(e);
+    if (e.guard) physics.removeEntity(e.guard);
   }
 
   function updateHitboxes(e) {
@@ -128,6 +140,14 @@ export default function create() {
     head.max.set(x + fx_ * off + hs, y + hy, z + fz * off + hs);
     body.min.set(x - r, y + 0.05, z - r);
     body.max.set(x + r, y + h - hs * (e.type === 'runner' ? 1 : 1.7), z + r);
+    if (e.guard) {
+      const legs = e.hitboxes[2], lr = r * 0.75;
+      // Más estrecho que el cuerpo: así ninguna esquina asoma por delante de la plancha al girar.
+      body.min.set(x - lr, y + c.shield.gap, z - lr); body.max.x = x + lr; body.max.z = z + lr;
+      legs.min.set(x - lr, y + 0.03, z - lr); legs.max.set(x + lr, y + c.shield.gap, z + lr);
+      e.guard.alive = e.alive && e.stunT <= 0;
+      if (e.guard.alive) placeShield(e, c.shield);
+    }
   }
 
   // ── Objetivos (utilidad, GDD §9) ────────────────────────────────────────
@@ -195,13 +215,16 @@ export default function create() {
   }
   function halt(e, dt) { const k = Math.max(0, 1 - dt * 12); e.vel.x *= k; e.vel.z *= k; }
   function turn(e, yaw, dt) {
-    const d = wrap(yaw - e.yaw), m = (e.cfg.boss ? 2.4 : cfg.turnRate) * dt;
+    const d = wrap(yaw - e.yaw), m = (e.cfg.boss ? 2.4 : e.cfg.turn || cfg.turnRate) * dt;
     e.yaw = wrap(e.yaw + Math.max(-m, Math.min(m, d)));
   }
   function faceTarget(e, dt) {
     const t = e.target;
     turn(e, Math.atan2(-(t.pos.x - e.pos.x), -(t.pos.z - e.pos.z)), dt);
   }
+
+  /** Ángulo (rad) entre hacia dónde mira y su objetivo. */
+  const facing = (e) => Math.abs(wrap(Math.atan2(-(e.target.pos.x - e.pos.x), -(e.target.pos.z - e.pos.z)) - e.yaw));
 
   const targetField = (t) => nav.field(t.kind === 'player' ? 'player' : t.id, t.pos.x, t.pos.z, t.pos.y);
   /** Recoloca en la celda más cercana desde la que SÍ hay camino al objetivo (hay islas: torre, tejados). */
@@ -211,7 +234,7 @@ export default function create() {
   }
 
   /** Sigue el campo de flujo del objetivo. Devuelve la distancia de camino (m). */
-  function advance(e, dt, mult = 1) {
+  function advance(e, dt, mult = 1, face = true) {
     const t = e.target;
     e.wayT -= dt;
     if (e.wayT <= 0) {
@@ -221,7 +244,7 @@ export default function create() {
       if (n && n.ok) { e.wayX = n.x; e.wayZ = n.z; e.pathD = n.dist; e.hasWay = true; }
       else { e.wayX = t.pos.x; e.wayZ = t.pos.z; e.pathD = 99; }
     }
-    walk(e, e.wayX, e.wayZ, speedOf(e) * mult, dt);
+    walk(e, e.wayX, e.wayZ, speedOf(e) * mult, dt, face);
     // Atascado: recolocar en la celda transitable más cercana tras varios intentos.
     e.stuckT += dt;
     if (e.stuckT > 1.6) {
@@ -378,6 +401,34 @@ export default function create() {
         for (let i = 0; i < c.pellets; i++) shoot(e, c.shotDamage, c.shotSpread, c.shotRange + 6, 0x80ff80, c.fortMult);
       }
       behaviors.melee(e, dt);
+    },
+
+    /** Escudero: avanza dando la cara, dispara por el lado del escudo y empuja de cerca. */
+    shield(e, dt, dist) {
+      const c = e.cfg;
+      e.cd2 -= dt;
+      if (e.windT > 0 && e.bashing) {
+        halt(e, dt); faceTarget(e, dt);
+        e.windT -= dt; e.attackT = Math.max(0.01, e.windT / c.bashWindup);
+        if (e.windT <= 0) {
+          e.attackT = 0; e.bashing = false; e.cd2 = c.attackCd;
+          if (inReach(e, c.reach + 0.3) && facing(e) < 0.8) {
+            combat.damage(e, e.target, c.bash * scale.damage * (e.target.kind === 'fort' ? c.fortMult : 1), 'body', targetCenter(e.target, _b), 'melee', true);
+            game.events.emit('enemy:melee', e);
+          }
+        }
+        return;
+      }
+      if (inReach(e, c.reach)) {
+        halt(e, dt); faceTarget(e, dt);
+        if (e.cd2 <= 0 && facing(e) < 0.6) { e.windT = c.bashWindup; e.bashing = true; e.burst = 0; }
+        return;
+      }
+      if (e.los) faceTarget(e, dt);
+      const firing = e.los && facing(e) < 0.35 && dist < e.prefer * 1.6 && stepBurst(e, dt);
+      if (!firing) e.aimK = Math.max(0, e.aimK - dt * 3);
+      if (firing) halt(e, dt);
+      else advance(e, dt, 1, !e.los);          // nunca se planta: sigue empujando hasta el cuerpo a cuerpo
     },
 
     exploder(e, dt) {
@@ -567,6 +618,10 @@ export default function create() {
     e.moveK += (Math.min(1, sp / 2) - e.moveK) * Math.min(1, dt * 10);
     e.animPhase += sp * dt * (e.cfg.boss ? 1.4 : 2.6);
     if (!(e.burst > 0) && e.cfg.ai === 'ranged') e.aimK += ((e.mode === 'fight' && !e.low ? 0.8 : 0.3) - e.aimK) * Math.min(1, dt * 6);
+    if (e.guard) {
+      e.guardK += ((e.stunT > 0 ? 0 : 1) - e.guardK) * Math.min(1, dt * 9);
+      if (e.stunT > 0) { e.bashing = false; e.windT = 0; e.attackT = 0; }
+    }
     updateHitboxes(e);
   }
 

@@ -36,7 +36,7 @@ await page.evaluate(([acc,TK]) => {
   }
   window.__playWave = (maxS) => {
     const H = g.horde;
-    if (H.phase === 'prep') { shop(); g.player.hp = g.player.maxHp; g.teleport(-5, 15.6+1.2, 0); H.ready(); }
+    if (H.phase === 'prep') { shop(); g.player.hp = g.player.maxHp; g.teleport(-5, 15.6+1.2, 0); g.events.emit('weapon:switchRequest', { who: g.player, slot: 0, weaponId: 'assaultRifle' }); H.ready(); }
     const n = H.wave, t0 = g.horde.stats.time; let minHp = 1e9, dmg = 0;
     const off = g.events.on('player:hurt', (e) => dmg += e.amount);
     let peak=0, simMs=performance.now(), steps=0;
@@ -46,8 +46,10 @@ await page.evaluate(([acc,TK]) => {
       if (steps % 6 === 0) { p.__t = null; for (const e of g.enemies.list) { if (!e.alive) continue; const d = e.pos.distanceTo(p.pos); if (d >= bd) continue; a.set(p.pos.x,p.pos.y+1.5,p.pos.z); v.set(e.pos.x,e.pos.y+e.height*.6,e.pos.z); if (ph.lineOfSight(a,v)) { best = e; bd = d; } } p.__t = best; }
       const t = p.__t && p.__t.alive ? p.__t : null;
       const w = p.weapon;
+      if (w.mag===0 && w.reserve===0 && w.id==='assaultRifle' && w.swapT<=0) g.events.emit('weapon:switchRequest', { who: p, slot: 2, weaponId: 'pistol' });   // sin balas: pistola
       errT -= dt; if (errT <= 0) { errT = .15; err = Math.random() < acc ? 0 : (Math.random()<.5?-1:1)*0.06; }
-      if (t) { const o = g.camera.position; const dx=t.pos.x-o.x,dz=t.pos.z-o.z,dy=t.pos.y+t.height*.6-o.y; cam.setYawPitch(Math.atan2(-dx,-dz)+err, Math.atan2(dy,Math.hypot(dx,dz))); }
+      if (t) { const o = g.camera.position; const dx=t.pos.x-o.x,dz=t.pos.z-o.z,dy=t.pos.y+(t.guard&&t.guard.alive?.4:t.height*.6)-o.y;   // al Escudero, a las piernas
+        cam.setYawPitch(Math.atan2(-dx,-dz)+err, Math.atan2(dy,Math.hypot(dx,dz))); }
       sideT-=dt; if (sideT<=0) { sideT=1.5+Math.random()*2; side=-side; }
       mv.x = mv.y = 0; if (t) { const d = t.pos.distanceTo(p.pos); if (d < 7 || t.type==='brute'&&d<14 || t.boss&&d<16) { mv.x = side*0.8; mv.y=-0.6; } }
       const hide = p.hp < p.maxHp*.35 && p.sinceHit < 5;  // agacharse tras el parapeto: simplificación: no dispara

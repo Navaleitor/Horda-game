@@ -648,6 +648,15 @@ const config = {
         damage: 30, reach: 2.2, windup: 0.5, attackCd: 1.4, fortMult: 3,
         shotDamage: 7, pellets: 6, shotSpread: 5 * DEG, shotRange: 13, shotCd: 2.6,
         targets: { player: 0.8, turret: 1.3, sentry: 1.3, decoy: 1, barrier: 1 } },
+      // Escudo: para las balas de frente; quedan al aire las piernas (bajo `gap`), los costados y la espalda.
+      shielder: { name: 'Escudero', ai: 'shield', hp: 170, speed: 2.3, radius: 0.45, height: 1.9, points: 120, cost: 2.5, from: 6, weight: 1.1, max: 3,
+        turn: 0.9,             // rad/s: gira despacio, se le puede rodear de cerca
+        shield: { width: 1.04, thick: 0.12, gap: 0.72, top: 1.98, forward: 0.52, segments: 4 },
+        legBreak: 0.35,        // fracción de su vida en daño a las piernas que lo hace tropezar
+        stagger: 1.6, blastOpen: 2.2,   // s con el escudo bajado: tropiezo / explosión
+        prefer: [7, 11], damage: 6, burst: 3, fireRate: 5, pause: [1.8, 2.8], windup: 0.4, spread: 2.6 * DEG, range: 30,
+        bash: 18, reach: 1.7, bashWindup: 0.5, attackCd: 1.8, fortMult: 1.5,
+        targets: { player: 1, turret: 0.9, sentry: 1, decoy: 0.8, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },

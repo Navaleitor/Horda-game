@@ -70,9 +70,10 @@ export function createEnemyRender(game) {
         if (c.ai === 'ranged' || c.ai === 'sniper') _e.z = 0.35 * e.aimK;
         break;
       case 'armR':
-        _e.x = c.ai === 'ranged' || c.ai === 'sniper' || c.ai === 'coloso' ? 0.35 + e.aimK * (Math.PI / 2 - 0.35 + e.aimPitch) : run * 0.7 + atk * 2.4 + (c.ai === 'melee' ? 0.9 : 0.1);
+        _e.x = c.ai === 'ranged' || c.ai === 'sniper' || c.ai === 'coloso' || c.ai === 'shield' ? 0.35 + e.aimK * (Math.PI / 2 - 0.35 + e.aimPitch) : run * 0.7 + atk * 2.4 + (c.ai === 'melee' ? 0.9 : 0.1);
         break;
       case 'torso': _e.x = -e.moveK * (c.ai === 'melee' ? 0.25 : 0.1) - atk * 0.25; _e.y = run * 0.08; break;
+      case 'guard': _e.x = -(1 - e.guardK) * 1.25; break;      // bajado: la plancha cae hacia delante
       case 'head': _e.x = e.aimPitch * 0.6; break;
       case 'spin': _e.y = time * (e.shielded ? 1.6 : 0.2); break;
       default: break;

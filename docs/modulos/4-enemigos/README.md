@@ -1,0 +1,12 @@
+# Módulo 4 — Enemigos
+
+| Ficha | Contenido | Mecánica | Visto bueno |
+|---|---|---|---|
+| [4.1 Comportamiento](4.1-comportamiento.md) | A quién atacan, cómo se mueven, oleadas | Hecho | — |
+| [4.2 Robots](4.2-robots.md) | Rasero, Corredor, Tirador, Bruto y Explosivo | Hecho | — |
+| [4.3 Jefes](4.3-jefes.md) | Coloso y Matriarca | Hecho | — |
+| [4.4 Escudero](4.4-escudero.md) | Escudo frontal con las piernas al aire | Hecho | — |
+
+Siguientes, aprobados por el dueño y en este orden: **Topo** (va bajo tierra), **Ariete** (jefe que embiste) y **Enjambre** (drones).
+
+Las figuras son geometría por código en `src/assets/props/enemies.js`; las dibuja y anima `src/ai/enemyRender.js`. Hasta 32 robots vivos: una malla instanciada por pieza y nada de crear objetos en cada fotograma.
