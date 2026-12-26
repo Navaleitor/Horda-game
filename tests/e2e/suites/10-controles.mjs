@@ -1,6 +1,6 @@
 // Suite 10 — Controles E-Day Default + HUD de la Fase 1a (GDD §1). Dueño: qa-tester.
 // Determinista como la 05: tras empezar se para el loop y la simulación avanza a mano (60 Hz).
-// La 05 cubre cobertura, SWAT, maroma, salto/vault/trepar, disparo, recarga, melee, D-pad y pausa;
+// La 05 cubre cobertura, SWAT, salto/vault/trepar, disparo, recarga, melee, D-pad y pausa;
 // esta suite completa la checklist: umbrales del stick, cámara, agacharse (L3) y el HUD
 // (vida, arma, munición, recarga activa, prompts e indicador de agachado).
 import { assert, waitFor } from '../lib.mjs';

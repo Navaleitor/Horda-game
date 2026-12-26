@@ -15,17 +15,14 @@ Fase de referencia: **1a** (base jugable: menú, movimiento, cobertura, armas, d
 | LS (ejes 0,1) | Mover | `stick('LS',0,1)` 0,6 s → `player.move.mode ∈ walk/jog/run`, desplazamiento > 0,5 m; al soltar → `idle` | auto | 1a | pendiente |
 | LS a media inclinación | Andar (`walk`) vs trotar | `stick('LS',0,0.4)` → `walk`; a fondo → `jog`/`run` | auto (TODO) | 1a | pendiente |
 | RS (ejes 2,3) | Cámara | `stick('RS',1,0)` → `player.yaw`/cámara giran; sensibilidad e inversión con mando real | auto+manual | 1a | pendiente |
-| L3 (10) | Agacharse / levantarse (alterna) | LS a fondo (`run`, 4,6 m/s) + `press('L3')` → `crouched=true`, `mode='crouch'`, velocidad ≤ 1,8 m/s, evento `player:crouch`; 2º L3 → de pie y `run`; agachado + Y o A → de pie (salta / maroma); en cobertura no hace nada; cámara `preset='crouch'` 0,35 m más baja con transición; caer de un borde agachado → de pie | auto (humo 1a.1 + suite 10) | 1a.3 | ✅ |
+| L3 (10) | Agacharse / levantarse (alterna) | LS a fondo (`run`, 4,6 m/s) + `press('L3')` → `crouched=true`, `mode='crouch'`, velocidad ≤ 1,8 m/s, evento `player:crouch`; 2º L3 → de pie y `run`; agachado + Y → de pie y salta; en cobertura no hace nada; cámara `preset='crouch'` 0,35 m más baja con transición; caer de un borde agachado → de pie | auto (humo 1a.1 + suite 10) | 1a.3 | ✅ |
 | LS a fondo | Velocidad máxima | LS a fondo 0,5 s → `run` a 4,6 m/s (sin sprint) | auto (humo 1a.1) | 1a.3 | pendiente |
 | R3 (11) | Cambiar hombro | `press('R3')` → `player.shoulder` cambia de signo; la cámara cambia de lado | auto+manual | 1a | pendiente |
 | A (0) | Cobertura media | frente a caja `low` + `press('A')` → `mode='cover'`, `cover.height='low'` | auto | 1a | pendiente |
 | A (0) | Cobertura alta | frente a caja `high` + `press('A')` → `cover.height='high'` | auto | 1a | pendiente |
 | A (0) + dirección | SWAT turn (hueco ≤ 1,5 m) | en borde de cobertura con hueco ≤ 1,5 m, LS lateral + A → evento `cover:swat`, acaba en la otra cobertura | auto (TODO posiciones) | 1a | pendiente |
 | A (0) + dirección | Deslizar a cobertura contigua (hueco > 1,5 m) | en el extremo con hueco > 1,5 m, LS lateral + A → evento `cover:slide` | auto (TODO posiciones) | 1a | pendiente |
-| A (0) sin cobertura | Maroma | LS + `press('A')` sin cobertura a tiro → `mode='evade'` en la dirección del stick; quieto → `evade` hacia delante (a donde mira) | auto (humo 1a.1) | 1a.2 | ✅ |
-| A (0) sin cobertura, distancia | Maroma ≈ 3,5 m | `press('A')` quieto en abierto → desplazamiento 3,5 ± 0,4 m (7,8 m/s × 0,6 s) | auto (humo 1a.1) | 1a.3 | pendiente |
-| A (0) maroma → cobertura | Pegarse al chocar | maroma hacia una cobertura media fuera de `snapDistance` → al chocar `coverSlide` corto → `mode='cover'` | auto (humo 1a.1) | 1a.3 | pendiente |
-| A (0) ×2 | Maroma (alias) | `doubleTap('A',120)` con LS lateral → `player:moveMode` con `mode='evade'` | auto (humo 1a.1) | 1a.2 | ✅ |
+| A (0) sin cobertura | Nada | A quieto, doble toque o corriendo → no se mueve ni cambia de modo | auto (suite 05) | módulo 1 | ✅ |
 | A (0) con cobertura a tiro | Entrar corriendo, sin slide | a ≤ `cover.snapDistance` + `press('A')` → `coverSlide` a 4,6 m/s → `cover` | auto | 1a.2 | ✅ |
 | LT (6) | Apuntar | `trigger('LT',1)` → `player.aiming=true`, zoom de cámara | auto+manual | 1a | pendiente |
 | LT (6) en cobertura | Asomarse / apuntar por encima | en `cover` + LT → `cover.peeking` o `cover.aimingOver` | auto | 1a | pendiente |
@@ -78,5 +75,5 @@ Fase de referencia: **1a** (base jugable: menú, movimiento, cobertura, armas, d
 - Deadzone del stick (sin deriva en reposo, respuesta progresiva).
 - Sensibilidad/aceleración de la cámara con RS y al apuntar.
 - Vibración (`input.rumble`) al disparar / recarga activa / melee. La suite solo comprueba que se llama (`__pad.rumbles`).
-- Latencia percibida de A (cobertura) y del doble toque (maroma) — ventana `config.input.doubleTapWindow`.
+- Latencia percibida de A (cobertura).
 - Cámara siempre en tercera persona, sin atravesar paredes al pegarse a cobertura.

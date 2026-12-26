@@ -94,7 +94,7 @@ export function applyLean(rig, d, c, v) {
 
 /**
  * Acorta el crossfade de entrada de este estado (el rig usa config.anim.crossfade = 0.2 s por defecto, demasiado
- * para una maroma de 0.45 s). Se llama desde enter(): el fade ya está fijado y bodyBlend vale 0.
+ * para una acción de 0.45 s). Se llama desde enter(): el fade ya está fijado y bodyBlend vale 0.
  */
 export function quickFade(rig, sec) {
   if (rig.bodyBlend < 1 && rig.bodyFade > sec) rig.bodyFade = sec;
@@ -117,7 +117,7 @@ export function lagged(rig, name, target, dt, init) {
 /**
  * Anula el giro de columna de la "postura de tiro" (hombro izq. adelante) que aplica el torso con arma
  * (config.anim.core.hold[arma].stance; mismos coeficientes que src/anim/weapons). En acciones de cuerpo
- * entero (vault, trepar, maroma) el tronco debe quedar simétrico. amount 0..1.
+ * entero (vault, trepar) el tronco debe quedar simétrico. amount 0..1.
  */
 export function cancelStance(rig, amount) {
   const id = rig.weapon ? rig.weapon.id : null;

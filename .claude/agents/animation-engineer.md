@@ -13,7 +13,7 @@ Eres el líder de animación. Construyes el sistema base y coordinas a `locomoti
   - Capa de piernas (clips de `Soldier.glb`: Idle/Walk/Run, o de `RobotExpressive.glb`) y capa de torso (rotaciones procedurales de columna hacia la mira).
   - Crossfade y pesos por capa.
 - **Máquina de estados y API `setState(state, params)`**:
-  - Estados: `idle`, `walk`, `jog`, `run`, `sprint`, `crouch`, `jump`, `fall`, `land`, `climb`, `vault`, `slide`, `evade`, `coverLow`, `coverHigh`, `peek`, `blindfire`, `swat`, `aim`, `fire`, `reload`, `activeReload`, `swap`, `grenade`, `melee`, `carry`, `mounted`, `repair`, `cast`, `downed`, `crawl`, `revive`, `revived`, `hit`, `stun`, `frozen`, `death`.
+  - Estados: `idle`, `walk`, `jog`, `run`, `sprint`, `crouch`, `jump`, `fall`, `land`, `climb`, `vault`, `slide`, `coverLow`, `coverHigh`, `peek`, `blindfire`, `swat`, `aim`, `fire`, `reload`, `activeReload`, `swap`, `grenade`, `melee`, `carry`, `mounted`, `repair`, `cast`, `downed`, `crawl`, `revive`, `revived`, `hit`, `stun`, `frozen`, `death`.
   - Registro de "proveedores de pose": cada especialista registra los estados de su carpeta.
 - **`anim/core/ik.js`**: IK de dos huesos para manos y arma, ajuste a la mira y anclajes (`grip`, `support`).
 - **Utilidades compartidas**: easing, curvas, poses aditivas sobre huesos, eventos de tiempo (`anim:cast:impact`, `anim:footstep`, `anim:reload:insert`).

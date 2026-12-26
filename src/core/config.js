@@ -25,7 +25,7 @@ const config = {
   input: {
     stickDeadzone: 0.18,      // radial
     triggerThreshold: 0.35,   // LT/RT cuentan como "down" a partir de aquí
-    doubleTapWindow: 0.28,    // s entre dos pulsaciones = doble toque (A → evadir)
+    doubleTapWindow: 0.28,    // s entre dos pulsaciones = doble toque
     holdThreshold: 0.25,      // s para considerar "mantener" (LB Tac-Com, X revivir…)
     menuRepeatDelay: 0.4,     // s antes de autorepetir en menús
     menuRepeatRate: 0.12,     // s entre repeticiones
@@ -87,7 +87,6 @@ const config = {
     airControl: 0.3,
     turnRate: 12,             // rad/s girando el cuerpo hacia la dirección de movimiento
     jump: { velocity: 7.6, coyoteTime: 0.1 },   // 6.2·√1.5: salto un 50 % más alto (~2.9 m de cima)
-    evade: { speed: 7.8, duration: 0.6, cooldown: 0.3, endFalloff: 0.5 },   // maroma ≈ 3.5 m = v·t·(1−falloff/2) (A en movimiento sin cobertura a tiro / doble A)
     vault: { maxHeight: 1.2, duration: 0.45, clearance: 0.25, exitSpeed: 3.4 },
     climb: { maxHeight: 2.4, duration: 0.8, minAirDuration: 0.35, upFraction: 0.6 },   // agarrado en el aire: duración ∝ altura que falta, [minAirDuration, duration]   // maxHeight: también tope sobre el suelo al agarrarse en el aire
     airGrab: { groundProbe: 30 },   // m de rayo hacia abajo para medir el suelo al agarrarse en el aire
@@ -117,7 +116,6 @@ const config = {
       reloadFailed: [0.6, 0.2, 220],
       meleeHit: [0.55, 0.35, 120],
       cover: [0.2, 0.1, 70],
-      evade: [0.15, 0.1, 60],
       land: [0.35, 0.2, 90],
     },
   },
@@ -158,7 +156,6 @@ const config = {
     lowMax: 1.4,              // caja con topY <= lowMax cuenta como 'low'
     snapDistance: 2.5,        // distancia máx. para pegarse con A
     snapSpeed: 4.6,           // m/s corriendo hacia la cobertura (= speed.run, sin slide)
-    evadeSnapDistance: 0.25,  // m: una maroma a esta distancia de una cobertura (hueco cápsula–cara) se pega
     edgePeekMargin: 0.3,
     swatMaxGap: 1.5,          // hueco mayor → deslizar a la contigua (§1)
     slideAdjacentMaxGap: 6.0,
@@ -481,7 +478,7 @@ const config = {
       // Velocidad media (m/s) del pie apoyado de cada clip a ×1, medida con el tobillo en el suelo (la que
       // mide el núcleo subestima la del Run). La cadencia se deduce de aquí: cero patinaje.
       contactSpeed: { walk: 1.54, run: 3.65 },
-      fade: { evade: 0.05, vault: 0.07, climb: 0.08, jump: 0.06 },   // s de crossfade de entrada (el rig usa 0.2 s)
+      fade: { vault: 0.07, climb: 0.08, jump: 0.06 },   // s de crossfade de entrada (el rig usa 0.2 s)
       handLead: 0,              // s de adelanto de los puntos de agarre (0 es lo que menos error da: el hombro ya se filtra)
       lead: 0.065,              // s de adelanto de la pose en vault/trepar (compensa el suavizado de aditivos)
       blend: [1.75, 3.1],       // m/s: Walk puro hasta [0], Run puro desde [1]
@@ -508,14 +505,6 @@ const config = {
       },
       vault: { coverHeight: 1.0, span: 2.0, legLead: 0.1, handAhead: 0.62, hipsClear: 0.46, pitch: 1.15, tuckThigh: 2.0, tuckShin: -2.5 },
       climb: { height: 2.2, span: 0.9, reachHips: 0.22, bentHips: 0.42, handAhead: 0.5, handSide: 0.23 },
-      evade: {
-        delay: 0.0,             // fracción inicial antes de empezar a encogerse
-        anticipate: 0.16,       // fracción de la maroma agachándose antes de girar
-        roll: [0.2, 0.84],      // fracción de maroma en la que gira (de, a)
-        hipsDrop: 0.42,         // m bajada de cadera en el giro
-        extraTurns: 0,          // vueltas extra
-        fwdLean: 0.35,          // rad de inclinación al salir
-      },
       // Esqueleto Xbot medido en reposo (espacio de personaje, m): para llevar las manos a un punto.
       arm: {
         upper: 0.278, fore: 0.283, hipsY: 1.025, shoulderX: 0.152, shoulderY: 0.381,

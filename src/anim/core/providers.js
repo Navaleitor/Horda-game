@@ -121,24 +121,6 @@ function traverse(kind) {
 body.climb = traverse('climb');
 body.vault = traverse('vault');
 
-body.evade = {
-  aimWeight: 0, lowCarry: 1, handsFree: 1,
-  update(rig, dt, p) {
-    const dur = p.duration || rig.config.player.evade.duration;
-    const t = rig.phase(dur);
-    rig.clip('Run', 1, 0.0001);
-    const d = p.dir || 0;               // 0 adelante, +π/2 izquierda
-    // Voltereta: giro completo alrededor del eje perpendicular a la dirección de la evasión.
-    const ang = 2 * PI * ease.inOutSine(t);
-    rig.rotAxis('hips', -Math.cos(d), 0, Math.sin(d), ang);
-    const tuck = bell(t);
-    rig.hips(0, -0.45 * tuck, 0);
-    rig.rot('spine', -0.5 * tuck, 0, 0);
-    rig.rot('lUpLeg', 1.4 * tuck, 0, 0); rig.rot('lLeg', -2.0 * tuck, 0, 0);
-    rig.rot('rUpLeg', 1.4 * tuck, 0, 0); rig.rot('rLeg', -2.0 * tuck, 0, 0);
-  },
-};
-
 /** Cobertura genérica (el especialista la sustituye). El personaje mira hacia la cobertura. */
 function coverPose(rig, p, forcePeek) {
   const low = (p.height || (rig.state === 'coverHigh' ? 'high' : 'low')) === 'low';

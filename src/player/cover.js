@@ -11,7 +11,6 @@
 //    cobertura al otro lado del hueco; si no, deslizar a la contigua (physics.queryAdjacentCover).
 //  - Salir: alejar el stick de la cobertura durante config.cover.exitStickHold, o A + atrás (inmediato).
 //  - Y en cobertura: physics.queryLedge hacia la cobertura → vault (baja) / trepar (alta).
-//  - Una maroma que choca con una cobertura (≤ config.cover.evadeSnapDistance) entra por tryEnter.
 //  - L3 no hace nada en cobertura; entrar en cobertura pone de pie (agachado = false).
 // Convención de lado: −1 izquierda, +1 derecha, vista desde el jugador mirando a la cobertura.
 
@@ -172,7 +171,6 @@ export function createCover(ctx) {
 
     // A en cobertura: A+atrás = salir · A+lateral en el extremo = SWAT / deslizar a la contigua.
     if (I.pressed('cover')) {
-      ctx.movement.st.aUsedForCover = true;
       if (away > CC.exitStickAway) { exit(); return; }
       if (Math.abs(lateral) > CC.transferStickMin) {
         const s = Math.sign(lateral);

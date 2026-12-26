@@ -69,10 +69,10 @@ test('sube un escalón ≤ stepHeight y no un obstáculo más alto', () => {
   assert.ok(o.pos.z >= 1 + R - 1e-3, `z=${o.pos.z}: bloqueado por el obstáculo`);
 });
 
-test('no atraviesa la pared a ninguna velocidad (correr, maroma, deltas enormes)', () => {
+test('no atraviesa la pared a ninguna velocidad (correr, deltas enormes)', () => {
   const { api } = scene();
   const dt = config.core.fixedDt;
-  const speeds = [config.player.speed.run, config.player.evade.speed, 30, 120, 600];
+  const speeds = [config.player.speed.run, 7.8, 30, 120, 600];
   for (const v of speeds) {
     const c = cap(0, 0, -3);
     for (let i = 0; i < 120; i++) api.moveCapsule(c, new Vector3(0, 0, -v * dt));

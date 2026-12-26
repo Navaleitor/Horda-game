@@ -61,10 +61,6 @@ await adv(800);
 await tp(12.2, 14, -Math.PI / 2); await press('Y'); R.climb = [];
 for (let i=0;i<90;i++){ await adv(17); R.climb.push(await E(()=>window.__sample())); if (i===30) await shot('loc-climb'); }
 await adv(800);
-// --- Evade
-await tp(-5, 5, Math.PI / 2); await stick('LS', 0, 1); await adv(150); await press('A'); R.evade = [];
-for (let i=0;i<40;i++){ await adv(17); R.evade.push(await E(()=>window.__sample())); if (i===10) await shot('loc-evade'); }
-await stick('LS', 0, 0); await adv(800);
 // --- Cover medio
 const enter = async (x, z) => { await tp(x, z, 0); await stick('LS', 0, 1); await adv(80); await press('A'); await adv(50); await stick('LS', 0, 0); for (let i=0;i<120;i++){ if ((await st()).mode==='cover') break; await adv(17);} await adv(500); };
 await tp(-5.45, 11.5, 0); await stick('LS', 0, 1); await adv(80); await press('A'); await adv(50); await stick('LS', 0, 0); R.coverEnter = []; for (let i=0;i<40;i++){ await adv(17); R.coverEnter.push(await E(()=>window.__sample())); if (i===12) await shot('cov-entrada'); }

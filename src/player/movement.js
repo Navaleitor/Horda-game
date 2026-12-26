@@ -1,6 +1,5 @@
 // Movimiento del jugador: locomoción relativa a cámara, salto/vault/trepar (Y, y también agarrándose en el
-// aire a un borde alcanzable), maroma (A en movimiento sin cobertura a tiro, o doble toque de A; si choca
-// con una cobertura se pega a ella), agacharse (L3, alterna) y las acciones temporizadas que usa la
+// aire a un borde alcanzable), agacharse (L3, alterna) y las acciones temporizadas que usa la
 // cobertura (entrar corriendo, SWAT turn, deslizar a la contigua). Dueño: controls-camera-engineer.
 //
 // Todo en paso fijo. La colisión la resuelve physics.moveCapsule; las acciones de transferencia
@@ -17,7 +16,7 @@ const _up = new THREE.Vector3(0, 1, 0);
 const _down = new THREE.Vector3(0, -1, 0);
 
 /** Modos de acción: bloquean disparo/apuntado y la locomoción normal. */
-export const ACTION_MODES = new Set(['evade', 'vault', 'climb', 'swat', 'coverSlide']);
+export const ACTION_MODES = new Set(['vault', 'climb', 'swat', 'coverSlide']);
 
 export const yawFromDir = (x, z) => Math.atan2(-x, -z);
 
@@ -47,8 +46,6 @@ export function createMovement(ctx) {
     airT: 0,          // s sin suelo
     jumped: false,    // el último despegue fue un salto (no una caída)
     landT: 0,         // s restantes de la pose de aterrizaje
-    evadeCD: 0,
-    aUsedForCover: false,   // la última pulsación de A fue para cobertura → no cuenta para doble toque
     lastFallSpeed: 0,
     crouched: false,  // L3: agachado fuera de cobertura
   };
@@ -57,7 +54,7 @@ export function createMovement(ctx) {
 
   // Acción temporizada en curso.
   const act = {
-    type: null,       // 'evade' (maroma) | 'vault' | 'climb' | 'moveTo' | 'transfer'
+    type: null,       // 'vault' | 'climb' | 'moveTo' | 'transfer'
     mode: null,       // move.mode a mostrar
     t: 0, dur: 0, speed: 0,
     from: new THREE.Vector3(), to: new THREE.Vector3(), ctrl: new THREE.Vector3(), dir: new THREE.Vector3(),
@@ -142,18 +139,10 @@ export function createMovement(ctx) {
     const I = ctx.input;
     const mag = ctx.stickMag;
 
-    // A: cobertura a tiro = entrar (corriendo a velocidad normal) · sin cobertura = maroma en la
-    // dirección del stick (quieto: hacia donde mira el personaje) · doble toque = maroma (alias).
-    // Agachado: A pone de pie (si hay hueco) y hace lo que toque.
-    if (I.pressed('cover')) {
-      const dbl = I.doubleTap('cover') && !st.aUsedForCover;
-      st.aUsedForCover = false;
-      if (e.grounded) {
-        if (dbl && st.evadeCD <= 0) { setCrouch(false); startEvade(); return; }
-        queryDir(ctx.camFwd, _dir);
-        if (ctx.cover.tryEnter(_dir, CC.snapDistance, CC.snapSpeed)) { st.aUsedForCover = true; return; }
-        if (st.evadeCD <= 0) { setCrouch(false); startEvade(); return; }
-      }
+    // A: con cobertura a tiro, entrar corriendo. Sin ella no hace nada.
+    if (I.pressed('cover') && e.grounded) {
+      queryDir(ctx.camFwd, _dir);
+      if (ctx.cover.tryEnter(_dir, CC.snapDistance, CC.snapSpeed)) return;
     }
 
     // L3: alterna agachado / de pie (solo en el suelo; levantarse exige hueco).
@@ -219,14 +208,6 @@ export function createMovement(ctx) {
   function begin(type, mode, dur) {
     act.type = type; act.mode = mode; act.t = 0; act.dur = dur; act.onDone = null; act.kicked = false;
     ctx.setMode(mode);
-  }
-
-  function startEvade() {
-    queryDir(ctx.bodyFwd, act.dir);
-    act.dir.y = 0; act.dir.normalize();
-    begin('evade', 'evade', P.evade.duration);
-    act.speed = P.evade.speed;
-    ctx.rumble('evade');
   }
 
   /** Y: consulta queryLedge en `dir`. Devuelve true si empieza vault/trepar. */
@@ -312,21 +293,6 @@ export function createMovement(ctx) {
     act.t += dt;
     const k = Math.min(1, act.t / act.dur);
     switch (act.type) {
-      case 'evade': {
-        const s = act.speed * (1 - P.evade.endFalloff * k);
-        e.vel.x = act.dir.x * s; e.vel.z = act.dir.z * s;
-        applyGravity(dt);
-        physMove(e.vel.x * dt, e.vel.y * dt, e.vel.z * dt);
-        e.yaw = turnToward(e.yaw, yawFromDir(act.dir.x, act.dir.z), P.actionTurnRate * dt);
-        // Choca con una cobertura en la dirección de la maroma → se pega (mismo flujo que A, tramo corto).
-        _tmp.copy(act.dir);
-        if (ctx.cover.tryEnter(_tmp, CC.evadeSnapDistance, CC.snapSpeed)) {
-          st.evadeCD = P.evade.cooldown; st.aUsedForCover = true;
-          break;
-        }
-        if (k >= 1) { st.evadeCD = P.evade.cooldown; e.vel.x *= 0.4; e.vel.z *= 0.4; finish(); }
-        break;
-      }
       case 'vault': {
         const s = smooth(k);
         const base = act.from.y + (act.to.y - act.from.y) * s;
@@ -412,7 +378,6 @@ export function createMovement(ctx) {
   }
 
   function step(dt) {
-    if (st.evadeCD > 0) st.evadeCD -= dt;
     if (st.landT > 0) st.landT -= dt;
     if (stepAction(dt)) return;
     locomotion(dt);
@@ -420,7 +385,7 @@ export function createMovement(ctx) {
 
   function reset() {
     cancel();
-    st.airT = 0; st.jumped = false; st.landT = 0; st.evadeCD = 0; st.aUsedForCover = false;
+    st.airT = 0; st.jumped = false; st.landT = 0;
     setCrouch(false, true);
     e.vel.set(0, 0, 0);
   }

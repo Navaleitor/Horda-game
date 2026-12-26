@@ -164,7 +164,7 @@ export default function create() {
   }
 
   function targetCenter(t, out) {
-    const h = t.kind === 'player' && (t.crouched || (t.cover && t.cover.height === 'low' && !t.cover.peeking && !t.cover.aimingOver) || t.move.mode === 'evade') ? 1.1 : (t.height || 1.6);
+    const h = t.kind === 'player' && (t.crouched || (t.cover && t.cover.height === 'low' && !t.cover.peeking && !t.cover.aimingOver)) ? 1.1 : (t.height || 1.6);
     return out.set(t.pos.x, t.pos.y + h * 0.62, t.pos.z);
   }
   const eyeOf = (e, out) => out.set(e.pos.x, e.pos.y + (e.low ? 0.8 : e.cfg.boss ? e.cfg.height * 0.7 : cfg.muzzleY), e.pos.z);
@@ -266,7 +266,7 @@ export default function create() {
     targetCenter(t, _b);
     _dir.subVectors(_b, _muzzle);
     e.aimPitch = Math.atan2(_dir.y, Math.hypot(_dir.x, _dir.z));
-    // Objetivo en movimiento = más dispersión (premia moverse y rodar).
+    // Objetivo en movimiento = más dispersión (premia moverse).
     const mv = t.move ? Math.min(1.6, (t.move.speed || 0) / 3.5) : 0;
     emitFx('muzzle', _muzzle, null, color);
     combat.hitscan(e, _muzzle, _dir, rangeM, damage * scale.damage, spread * (1 + mv), color, fortMult);
@@ -409,7 +409,7 @@ export default function create() {
       if (!e.laserOn) { e.laserOn = true; e.windT = c.aimTime; e.locked = false; }
       e.windT -= dt;
       muzzleOf(e, e.laserFrom);
-      // El láser sigue al objetivo y se fija justo antes de disparar: rodar en ese instante lo esquiva.
+      // El láser sigue al objetivo y se fija justo antes de disparar: correr de lado en ese instante lo esquiva.
       if (e.windT > c.lockTime) targetCenter(e.target, e.lock);
       _dir.subVectors(e.lock, e.laserFrom).normalize();
       e.aimPitch = Math.asin(Math.max(-1, Math.min(1, _dir.y)));

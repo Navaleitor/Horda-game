@@ -27,7 +27,7 @@ export const E_DAY_DEFAULT = Object.freeze({
   name: 'E-Day Default',
   pad: {
     // Combate
-    cover: [PAD.A],          // cobertura · A+dir en cobertura = SWAT/deslizar · sin cobertura = maroma (quieto: hacia delante) · doble toque = maroma
+    cover: [PAD.A],          // cobertura · A+dir en cobertura = SWAT/deslizar · sin cobertura: nada
     melee: [PAD.B],          // golpe cuerpo a cuerpo (con pieza en manos: cancelar · en torreta: desmontar)
     interact: [PAD.X],       // fabricador · defensa: toque = menú, mantener = reparar
     jump: [PAD.Y],           // saltar · trepar · saltar sobre cobertura

@@ -20,7 +20,7 @@ src/
   input/     gamepad.js (polling, deadzones, edges, hold/tap/doble-tap),
              actions.js (acciones lógicas), presets.js (E-Day Default; futuros presets), keyboard.js (fallback dev)
   camera/    tpsCamera.js (hombro, apuntado, cobertura, colisión de cámara, shake)
-  player/    playerController.js, movement.js (evade=maroma/jump/vault), cover.js (detección y SWAT turns),
+  player/    playerController.js, movement.js (salto, vault, trepar), cover.js (detección y SWAT turns),
              inventory.js (ranuras D-pad, granada, pieza cargada), downed.js (derribado/revivir/muerte)
   physics/   collision.js (cápsula cinemática vs AABB), spatialHash.js, raycast.js, projectiles.js, explosions.js
   anim/      core/ (characterRig.js: mixer + capas + máquina de estados, ik.js)   ← animation-engineer
@@ -181,7 +181,7 @@ Entity {
 Jugador (dueño controls-camera-engineer) añade:
 ```
 classId, radius, height (cápsula), grounded,
-move:   { mode:'idle'|'walk'|'jog'|'run'|'crouch'|'air'|'evade'|'vault'|'climb'|'cover'|'swat'|'coverSlide', speed, dir }
+move:   { mode:'idle'|'walk'|'jog'|'run'|'crouch'|'air'|'vault'|'climb'|'cover'|'swat'|'coverSlide', speed, dir }
 cover:  null | { height:'low'|'high', side:-1|1, peeking:bool, aimingOver:bool, info (de physics.queryCover) }
 aiming: bool, shoulder: 1 (derecho) | -1 (izquierdo)
 intent: { fire, firePressed, reloadPressed, meleePressed, aim }   // lo escribe player cada paso; lo lee combat
@@ -243,7 +243,7 @@ Crea el blockout desde `level/maps/outpost.js` (`boxes[]`, `spawns[]`, `routes[]
 ```
 anim.createRig(entity, soldier) → rig
 rig.setState(state, params)    // cuerpo completo/piernas: idle, walk, jog, run, crouch, jump, fall, land, climb, vault,
-                               // evade (maroma), coverLow, coverHigh, peek, swat, coverSlide…
+                               // coverLow, coverHigh, peek, swat, coverSlide…
 rig.setUpper(state, params)    // capa de torso/armas: aim, fire, reload, activeReload, swap, melee, none
 rig.setAim(yawOffset, pitch)   // torso hacia la mira
 rig.attachWeapon(propRoot, anchors)

@@ -5,7 +5,7 @@ Eres responsable de cómo se ve y se mueve el juego. Claude programa las mecáni
 ## Lo esencial
 - Juego en three.js 0.170 empaquetado en un solo HTML. Rama base: `horda-50-oleadas`; la tuya: `chatgpt`.
 - El personaje es `assets/Xbot.glb` (esqueleto Mixamo). Clips que trae: `idle`, `walk`, `run`, `sneak_pose`, `sad_pose`, `agree`, `headShake`. **Todo lo demás son poses por código** sobre ese esqueleto.
-- La mecánica decide el estado (`run`, `evade`, `vault`…). Un *proveedor* dibuja ese estado.
+- La mecánica decide el estado (`run`, `climb`, `vault`…). Un *proveedor* dibuja ese estado.
 
 ## Qué puedes editar
 `src/anim/` · `src/assets/` · `src/fx/` · `src/level/lighting.js` · `src/hud/styles.js` · secciones `anim` y `fx` de `src/core/config.js`.
@@ -27,7 +27,7 @@ export const miEstado = {
   aimWeight: 0,          // cuánto sigue el torso a la mira (0..1)
   enter(rig, p) {},      // al entrar
   update(rig, dt, p) {   // cada fotograma
-    const t = rig.phase(p.duration || rig.config.player.evade.duration);
+    const t = rig.phase(p.duration || rig.config.player.vault.duration);
     rig.clip('Idle', 1, 0.05);
     rig.hips(0, -0.3 * Math.sin(Math.PI * t), 0);
     rig.plantFeet(1);
@@ -53,13 +53,13 @@ Para ver una pose aislada, en la consola de `horda-debug.html` y con una partida
 ```js
 const g = __game, rig = g.anim.rigOf(g.player);
 g.loop.stop(); rig.autoState = false;
-rig.setState('evade', { duration: 0.6, dir: 0 });
+rig.setState('vault', { duration: 0.45, height: 1 });
 for (let i = 0; i < 18; i++) rig.update(1 / 60);
 g.renderer.render(g.scene, g.camera);
 ```
 
 ## Cómo entregar
-- **Con acceso al repo:** todo va en la rama `chatgpt`, creada desde `horda-50-oleadas`. Un commit por encargo, con su número en el mensaje (por ejemplo `1.4 A1: brazo continuo al terminar la maroma`). Antes de empezar cada encargo, trae los últimos cambios de `horda-50-oleadas`. No subas `horda.html`: lo genera Claude al integrar.
+- **Con acceso al repo:** todo va en la rama `chatgpt`, creada desde `horda-50-oleadas`. Un commit por encargo, con su número en el mensaje (por ejemplo `1.2 A1: SWAT sin hundir los pies`). Antes de empezar cada encargo, trae los últimos cambios de `horda-50-oleadas`. No subas `horda.html`: lo genera Claude al integrar.
 - **Sin acceso:** los archivos completos que cambian, con su ruta. No fragmentos sueltos.
 
 Acompaña siempre la entrega con esto:

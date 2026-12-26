@@ -95,8 +95,8 @@ export default {
         await press('L3'); await adv(100);
         await press('A'); await adv(50);
         s = await st();
-        assert.ok(!s.crouched && s.mode === 'evade', `A levanta y hace la maroma (${s.mode})`);
-        await adv(900);
+        assert.ok(s.crouched && s.mode === 'crouch', `A sin cobertura no hace nada (${s.mode})`);
+        await press('L3'); await adv(100);
       },
     },
     {
@@ -141,27 +141,16 @@ export default {
       },
     },
     {
-      name: 'A sin cobertura = maroma (stick o, quieto, hacia delante); doble A = maroma',
+      name: 'A sin cobertura a tiro no hace nada (ni doble toque)',
       async run() {
         await tp(-5, 5, Math.PI / 2); await clearEv();
-        await stick('LS', 0, 1); await adv(150);
-        await press('A');
-        assert.eq((await waitMode(['evade'], 400)).mode, 'evade', 'A en movimiento = maroma');
-        await stick('LS', 0, 0); await adv(900);
-        await tp(-5, 5, 0); await clearEv();
-        await stick('LS', 1, 0); await adv(150);
-        await press('A', 60); await adv(120); await press('A', 60); await adv(200);
-        assert.ok((await events('player:moveMode')).includes('evade'), 'doble A = maroma');
-        assert.ok(!(await events('player:moveMode')).includes('slide'), 'sin slide');
-        await stick('LS', 0, 0); await adv(900);
-        await tp(-5, 5, Math.PI / 2); await clearEv();
         const a = await st();
-        await press('A'); await adv(500);
-        assert.ok((await events('player:moveMode')).includes('evade'), 'A quieto = maroma');
+        await press('A', 60); await adv(120); await press('A', 60); await adv(500);
         const b = await st();
-        // yaw π/2 → delante = −X
-        assert.lt(b.pos[0] - a.pos[0], -1.5, `maroma hacia delante (Δx=${(b.pos[0] - a.pos[0]).toFixed(2)})`);
-        await adv(400);
+        assert.lt(Math.hypot(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]), 0.05, 'no se mueve');
+        await stick('LS', 0, 1); await adv(150); await press('A'); await adv(200);
+        assert.eq((await st()).mode, 'run', 'corriendo, sigue corriendo');
+        await stick('LS', 0, 0); await adv(400);
       },
     },
     {
@@ -184,14 +173,8 @@ export default {
       },
     },
     {
-      name: 'Maroma ≈ 3,5 m en abierto; salto un 50 % más alto',
+      name: 'Salto un 50 % más alto',
       async run() {
-        await tp(-5, 5, Math.PI / 2);
-        const a = await st();
-        await press('A'); await adv(1000);
-        const b = await st();
-        const d = Math.hypot(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]);
-        assert.ok(Math.abs(d - 3.5) <= 0.4, `distancia de maroma: ${d.toFixed(2)} m`);
         await tp(-5, 5, 0);
         const y0 = (await st()).pos[1];
         await E(() => window.__pad.down('Y'));
@@ -230,21 +213,6 @@ export default {
         const m = await events('player:moveMode');
         assert.ok(!m.includes('climb') && !m.includes('vault'), `no trepa el contenedor: ${m.join(',')}`);
         await waitMode(['idle'], 2000);
-      },
-    },
-    {
-      name: 'Maroma contra cobertura → cobertura',
-      async run() {
-        await tp(-5.45, 13.9, 0); await clearEv();
-        await stick('LS', 0, 1); await adv(17);
-        await press('A', 40);
-        const m0 = await waitMode(['evade', 'coverSlide', 'cover'], 400);
-        assert.eq(m0.mode, 'evade', `empieza en maroma (sin cobertura a tiro): ${m0.mode}`);
-        await stick('LS', 0, 0);
-        const s = await waitMode(['cover'], 1500);
-        assert.eq(s.mode, 'cover', `entra en cobertura (${s.mode})`);
-        assert.ok(s.cover && s.cover.height === 'low', 'cobertura media');
-        await stick('LS', 0, -1); await adv(400); await press('A'); await stick('LS', 0, 0); await adv(300);
       },
     },
     {

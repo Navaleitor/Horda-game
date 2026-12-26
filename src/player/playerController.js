@@ -158,7 +158,7 @@ export function createPlayerController(game, e) {
   // ── Hitboxes ─────────────────────────────────────────────────────────────
   function updateHitboxes() {
     const m = e.move.mode;
-    const low = m === 'evade' || m === 'crouch' || (m === 'cover' && e.cover && e.cover.height === 'low' && !e.cover.peeking);
+    const low = m === 'crouch' || (m === 'cover' && e.cover && e.cover.height === 'low' && !e.cover.peeking);
     const h = low ? P.crouchHeight : P.height;
     const r = e.radius;
     const { x, y, z } = e.pos;

@@ -15,7 +15,7 @@
 | RS (ejes 2,3) | Cámara | Cámara / apuntar el lugar | — (en el radial ↑: elegir) |
 | L3 (10) | **Agacharse / levantarse** (alterna; fuera de cobertura; agachado ≤ 1,8 m/s, cápsula 1,1 m) | — | — |
 | R3 (11) | Cambiar hombro | — | — |
-| A (0) | Cobertura a tiro = entrar (corre a velocidad normal y se pega; sin slide) · **sin cobertura a tiro = maroma** en la dirección del stick (quieto: hacia delante, a donde mira el personaje) · doble toque = maroma (alias) · maroma que choca con una cobertura = se pega a ella · A+dirección en cobertura = SWAT turn / deslizar a la cobertura contigua | — | Seleccionar / comprar |
+| A (0) | Cobertura a tiro = entrar (corre a velocidad normal y se pega; sin slide) · sin cobertura a tiro: nada · A+dirección en cobertura = SWAT turn / deslizar a la cobertura contigua | — | Seleccionar / comprar |
 | Y (3) | Saltar (+50 %: cima ≈ 1,3 m) · trepar · saltar sobre cobertura · **en el aire, se agarra solo** a un borde saltable/trepable delante (cima ≤ 2,4 m sobre el suelo) | — | — |
 | B (1) | Golpe cuerpo a cuerpo · desmontar torreta | **Cancelar**: pieza nueva = se devuelve su coste; pieza movida = vuelve a su sitio | Atrás / cerrar |
 | X (2) | Interactuar: fabricador, montar torreta, recoger, *(futuro)* mantener sobre aliado derribado = revivir. **Toque sobre defensa** → menú de la pieza (§12) · **mantener sobre defensa = reparar** (1 punto por 4 HP, también en plena oleada) | — | — |
@@ -29,8 +29,8 @@
 | View (8) | Mantener = marcador | — | — |
 | Menu (9) | Pausa | Pausa | Pausa |
 
-- **A sin cobertura**: maroma (rodar, 7,8 m/s durante 0,6 s ≈ 3,5 m, 0,3 s de enfriamiento) en la dirección del stick; con el stick suelto, hacia delante (a donde mira el personaje). Si durante la maroma choca con una cobertura (≤ 0,25 m), se pega a ella sin volver a correr. La cobertura se toma con A a ≤ 2,5 m, corriendo a 4,6 m/s. No existe deslizamiento (slide) ni sprint.
-- **L3 agacharse**: alterna agachado/de pie fuera de cobertura (en cobertura manda su pose y L3 no hace nada; al salir sigue de pie). Y y A levantan (y saltan / hacen la maroma); correr a fondo no levanta. Sin hueco encima no se levanta. Agachado, la cámara baja 0,35 m (`camera.crouch`, transición suave). Si cae de un borde agachado, al aterrizar se pone de pie.
+- **A** toma la cobertura que esté a ≤ 2,5 m, corriendo a 4,6 m/s. Sin cobertura no hace nada: no existen maroma, deslizamiento (slide) ni sprint.
+- **L3 agacharse**: alterna agachado/de pie fuera de cobertura (en cobertura manda su pose y L3 no hace nada; al salir sigue de pie). Y levanta y salta; A levanta al entrar en cobertura; correr a fondo no levanta. Sin hueco encima no se levanta. Agachado, la cámara baja 0,35 m (`camera.crouch`, transición suave). Si cae de un borde agachado, al aterrizar se pone de pie.
 - **Trepar en el aire**: saltando o cayendo, si delante (stick, o dirección de movimiento, o cara) hay un borde de vault/trepar con la cima ≤ 2,4 m sobre el suelo bajo el jugador, se agarra y lo sube (vault si es bajo y estrecho). La subida dura en proporción a la altura que falta: entre 0,35 y 0,8 s.
 - **A + dirección en el extremo de una cobertura**: si el hueco hasta la siguiente cobertura es de **≤1,5 m** → **SWAT turn**; si es **mayor** → **deslizar a la cobertura contigua**.
 - **Tac-Com** *(futuro; mantener LB)*: resalta a través de paredes a aliados, fabricador y fortificaciones (con su salud), dibuja rutas de spawn, enemigos restantes y composición de la siguiente oleada.
@@ -154,7 +154,7 @@ Cifras base en Normal, oleada 1; §14 las escala.
 |---|---|---|---|---|---|---|
 | Rasero | 1 | 110 | 3.4 m/s | 5 por bala, ráfagas de 5 | Avanza y se cubre tras cajas bajas | 50 |
 | Corredor | 1 | 55 | 6.2 | 12 melee | Va directo; muy frenado por barreras | 30 |
-| Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: rodar entonces lo esquiva. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
+| Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: correr de lado entonces lo esquiva. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
 | Bruto | 7 | 620 | 2.6 | 30 melee / escopeta | Prioriza defensas; daño ×3 a ellas | 200 |
 | Explosivo | 8 | 45 | 5.2 | 65 en r3.6 | Busca defensas y se inmola | 40 |
 | **Jefe: Coloso** (5, 15, 25, 35, 45, 50) | 5 | 4600 | 2.1 | Pisotón 38 + cañón 28 | Punto débil en la espalda (×2) | 1000 |

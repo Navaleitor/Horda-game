@@ -1,6 +1,6 @@
 ---
 name: locomotion-animator
-description: Animador de locomoción. Úsalo para caminar, trotar, correr, agacharse, arranques, frenadas, giros, salto, caída, aterrizaje, escalar, trepar, vault sobre cobertura, maroma (rodar) y moverse cargando una fortificación, en el jugador y los bots (Xbot.glb).
+description: Animador de locomoción. Úsalo para caminar, trotar, correr, agacharse, arranques, frenadas, giros, salto, caída, aterrizaje, escalar, trepar, vault sobre cobertura y moverse cargando una fortificación, en el jugador y los bots (Xbot.glb).
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 ---
@@ -13,7 +13,7 @@ Eres responsable de que el personaje se mueva con peso y sin errores visibles, c
 - **Arranques, frenadas, giros**: arranque con inclinación, frenada con contrapeso, giro en el sitio con pasos, e inclinación lateral en curvas al correr.
 - **Aire**: salto (impulso), caída en loop y aterrizaje suave o fuerte según la altura.
 - **Escalar y vault**: trepar a una cobertura alta (2.2 m) con apoyo de manos y vault sobre la media (1 m) sin atravesarla. Las manos van a los puntos de agarre que da `physics/`.
-- **Maroma**: rodar en la dirección del stick (A en movimiento sin cobertura a tiro, o doble A). No hay sprint ni slide.
+- No hay maroma, sprint ni slide.
 - **Cargar una fortificación**: caminata lenta con los brazos sosteniendo el `grip` de la pieza y el torso compensando el peso.
 - Emitir `anim:footstep` para audio y polvo.
 
