@@ -17,10 +17,10 @@
 | R3 (11) | Cambiar hombro | — | — |
 | A (0) | Cobertura a tiro = entrar (corre a velocidad normal y se pega; sin slide) · sin cobertura a tiro: nada · A+dirección en cobertura = SWAT turn / deslizar a la cobertura contigua | — | Seleccionar / comprar |
 | Y (3) | Saltar (+50 %: cima ≈ 1,3 m) · trepar · saltar sobre cobertura · **en el aire, se agarra solo** a un borde saltable/trepable delante (cima ≤ 2,4 m sobre el suelo) | — | — |
-| B (1) | Golpe cuerpo a cuerpo · desmontar torreta | **Cancelar**: pieza nueva = se devuelve su coste; pieza movida = vuelve a su sitio | Atrás / cerrar |
+| B (1) | Golpe cuerpo a cuerpo · desmontar torreta · con LB mantenido, guardar la granada | **Cancelar**: pieza nueva = se devuelve su coste; pieza movida = vuelve a su sitio | Atrás / cerrar |
 | X (2) | Interactuar: fabricador, montar torreta, recoger, *(futuro)* mantener sobre aliado derribado = revivir. **Toque sobre defensa** → menú de la pieza (§12) · **mantener sobre defensa = reparar** (1 punto por 4 HP, también en plena oleada) | — | — |
 | RB (5) | Recargar (toque de nuevo = recarga activa) | Rotar +45° | Pestaña → |
-| LB (4) | **Granada** de fragmentación al punto de mira · *(futuro)* mantener = Tac-Com | Rotar −45° | Pestaña ← |
+| LB (4) | **Granada**: toque = lanzar · **mantener = ver la trayectoria**, soltar = lanzar, B = guardarla ([ficha 2.4](modulos/2-combate/2.4-granadas.md)) | Rotar −45° | Pestaña ← |
 | LT (6) | Apuntar | — | — |
 | RT (7) | Disparar · **sin LT, dispara solo al enemigo más cercano dentro del círculo de la mira** ([ficha 2.1](modulos/2-combate/2.1-disparo.md)) | **Colocar** (válido = fantasma verde) | — |
 | D-pad ←/→ (14/15) | Armas principales: rifle de asalto / arma comprada (si la ranura está vacía, el arma **no cambia** y el HUD muestra "Vacía" un instante) | — | Navegar |
@@ -33,14 +33,14 @@
 - **L3 agacharse**: alterna agachado/de pie fuera de cobertura (en cobertura manda su pose y L3 no hace nada; al salir sigue de pie). Y levanta y salta; A levanta al entrar en cobertura; correr a fondo no levanta. Sin hueco encima no se levanta. Agachado, la cámara baja 0,35 m (`camera.crouch`, transición suave). Si cae de un borde agachado, al aterrizar se pone de pie.
 - **Trepar en el aire**: saltando o cayendo, si delante (stick, o dirección de movimiento, o cara) hay un borde de vault/trepar con la cima ≤ 2,4 m sobre el suelo bajo el jugador, se agarra y lo sube (vault si es bajo y estrecho). La subida dura en proporción a la altura que falta: entre 0,35 y 0,8 s.
 - **A + dirección en el extremo de una cobertura**: si el hueco hasta la siguiente cobertura es de **≤1,5 m** → **SWAT turn**; si es **mayor** → **deslizar a la cobertura contigua**.
-- **Tac-Com** *(futuro; mantener LB)*: resalta a través de paredes a aliados, fabricador y fortificaciones (con su salud), dibuja rutas de spawn, enemigos restantes y composición de la siguiente oleada.
+- **Tac-Com** *(futuro; botón por decidir: LB mantenido ya es la trayectoria de la granada; propuesta: View)*: resalta a través de paredes a aliados, fabricador y fortificaciones (con su salud), dibuja rutas de spawn, enemigos restantes y composición de la siguiente oleada.
 - **Pistola de reparación** *(futuro)*: RT mantenido, haz sobre fortificación (≤6 m).
 - **Torreta manual**: se monta desde el menú de la pieza (X → Montar); LT/RT apuntar/disparar; B o X desmontar. Usa calor en vez de munición; las balas de Nv4 explotan.
 
 ## 2. Flujo de partida
 1. **Menú de inicio**: elegir **clase** y **dificultad** → *Empezar* (o *Continuar* si hay partida guardada). *Campo de tiro* es un modo aparte, con dianas.
 2. `Preparación (45 s la primera, 30 s las demás; mantener D-pad ↑ para empezar ya)` → `Oleada N` → `Recompensa (+bono)` → repetir.
-3. **50 oleadas**. Jefe cada 5 (Coloso y Matriarca alternos); en la 50, los dos a la vez → **victoria**.
+3. **50 oleadas**. Jefe cada 5 (Coloso, Matriarca y Ariete por turnos); en la 50, Coloso y Matriarca a la vez → **victoria**.
 4. Cada oleada sube la cantidad y la fuerza de los enemigos (§14).
 
 **Dificultad** (multiplica la vida y el daño de todos los enemigos)
@@ -157,9 +157,12 @@ Cifras base en Normal, oleada 1; §14 las escala.
 | Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: correr de lado entonces lo esquiva. Tras disparar cambia de sitio y se acerca. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
 | Escudero | 6 (máx. 3 vivos) | 170 | 2.3 | 6 por bala, ráfagas de 3 / empujón 18 | Escudo frontal que para las balas; piernas, costados y espalda al descubierto (ficha 4.4) | 120 |
 | Bruto | 7 | 620 | 2.6 | 30 melee / escopeta | Prioriza defensas; daño ×3 a ellas | 200 |
+| Topo | 9 (máx. 3 vivos) | 150 | 5 enterrado / 3.2 | Salida 26 en r2.3 / zarpazo 13 | Bajo tierra es invulnerable y deja rastro; avisa 0.95 s con un círculo antes de salir (ficha 4.5) | 100 |
+| Dron (Enjambre) | 12 (máx. 8 vivos) | 24 | 5 | 4 por disparo | Grupos de 4; vuela sobre las barreras y ronda a 6–10 m (ficha 4.6) | 15 |
 | Explosivo | 8 | 45 | 5.2 | 65 en r3.6 | Busca defensas y se inmola | 40 |
-| **Jefe: Coloso** (5, 15, 25, 35, 45, 50) | 5 | 4600 | 2.1 | Pisotón 38 + cañón 28 | Punto débil en la espalda (×2) | 1000 |
-| **Jefe: Matriarca** (10, 20, 30, 40, 50) | 10 | 3400 | 2.5 | Salvas de 3 × 15 | Escudo (recibe 45 %); vulnerable al invocar Corredores | 1000 |
+| **Jefe: Coloso** (5, 20, 35, 50) | 5 | 4600 | 2.1 | Pisotón 38 + cañón 28 | Punto débil en la espalda (×2) | 1000 |
+| **Jefe: Matriarca** (10, 25, 40, 50) | 10 | 3400 | 2.5 | Salvas de 3 × 15 | Escudo (recibe 45 %); vulnerable al invocar Corredores | 1000 |
+| **Jefe: Ariete** (15, 30, 45) | 15 | 4000 | 2.7 / embiste a 13 | Embestida 42 / cornada 28 | Marca el carril 1.3 s y no gira; si choca, 4 s con el núcleo abierto (×2) | 1000 |
 
 ## 9. IA: selección de objetivo
 Utilidad, re-evaluación cada 0.5 s, histéresis +20% al objetivo actual.
@@ -227,7 +230,7 @@ score(t) = base[tipoEnemigo][tipoObjetivo] × aggroWeight(t) × visibilidad(t)
 
 ## 12. Construcción con control
 1. **Comprar** en el fabricador → pestaña Defensas → A. La pieza (Nv1) pasa a **tus manos**: caminas más lento y no puedes disparar.
-2. **Fantasma**: colocación **libre** sobre cualquier suelo válido, con *snap* suave a los slots de barrera y plataformas cercanos. Verde = válido, rojo = inválido (choca, demasiado cerca de una entrada enemiga o del fabricador).
+2. **Fantasma**: colocación **libre** sobre cualquier suelo válido, con *snap* a los huecos de barrera cercanos (siempre la admiten si están libres; [ficha 3.1](modulos/3-defensas/3.1-colocar.md)). Verde = válido, rojo = inválido (choca, demasiado cerca de una entrada enemiga o del fabricador).
 3. **Rotar** LB/RB ±45°. **Colocar** RT. **Cancelar** B.
 4. **Menú de la pieza**: toque X sobre ella (≤ 2,6 m). A confirma, B cierra. El juego **no** se detiene.
 
@@ -252,7 +255,7 @@ Se eligen en el menú y cada uno guarda su partida. Mapas nuevos y cómo añadir
 - Datos en `level/maps/outpost.js`: `boxes[]`, `coverEdges[]` (generado), `spawns[]`, `routes[]`, `barrierSlots[]`, `buildZones[]`, `turretPads[]`, `fabricator`, `playerStart`.
 
 ## 14. Tabla de oleadas (`src/waves/waveTable.js`, cifras en `config.horde`)
-Enemigos de la oleada: `11 + 2,4·N` (+ jefes), **siempre más que en la anterior**. En las de jefe la escolta es igual de numerosa pero ligera (sin Tiradores, Brutos ni Escuderos). Simultáneos `9 + 0.6·N`, tope 32. Cuando quedan ≤ 4, los Tiradores van a por el jugador.
+Enemigos de la oleada: `11 + 2,4·N` (+ jefes), **siempre más que en la anterior**. En las de jefe la escolta es igual de numerosa pero ligera (sin Tiradores, Brutos, Escuderos ni Topos). Simultáneos `9 + 0.6·N`, tope 32. Cuando quedan ≤ 4, los Tiradores van a por el jugador.
 
 Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, velocidad +0.4 % (oleada 50: HP ×3.7, daño ×1.8). Los jefes llegan debilitados (40 % de vida y 50 % de daño en la 5) y alcanzan su fuerza plena en la 20.
 
@@ -261,9 +264,11 @@ Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, 
 | 1–2 | Rasero, Corredor; solo entrada Norte |
 | 3–4 | + Tirador; + entrada Este |
 | 5 | **Coloso** |
-| 6–9 | + entrada Oeste; + Escudero (6), + Bruto (7), + Explosivo (8) |
+| 6–9 | + entrada Oeste; + Escudero (6), + Bruto (7), + Explosivo (8), + Topo (9) |
 | 10 | **Matriarca** |
 | 9 | + cuarta entrada, solo en los mapas que la tienen |
+| 12 | + Enjambre |
+| 15 | **Ariete** |
 | 11–49 | Todos; jefe cada 5 |
 | 50 | **Coloso + Matriarca** → victoria |
 

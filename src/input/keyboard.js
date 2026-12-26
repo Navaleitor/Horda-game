@@ -48,7 +48,9 @@ export function createKeyboardReader() {
     activity = true;
   }
   function onContextMenu(e) { if (canvas && e.target === canvas) e.preventDefault(); }
+  let lost = false;              // se perdió el foco desde el último paso
   function onBlur() {
+    lost = true;
     down.clear();
     mouseDown[0] = mouseDown[1] = mouseDown[2] = false;
   }
@@ -93,6 +95,7 @@ export function createKeyboardReader() {
     mouseLatched[0] = mouseLatched[1] = mouseLatched[2] = false;
     const a = activity;
     activity = false;
+    lost = false;
     return a;
   }
 
@@ -111,6 +114,7 @@ export function createKeyboardReader() {
   return {
     attach, dispose, anyKey, anyMouse, endStep, consumeLook, releasePointer,
     get locked() { return !!canvas && document.pointerLockElement === canvas; },
+    get lost() { return lost; },
     get hadActivity() { return activity; },
   };
 }

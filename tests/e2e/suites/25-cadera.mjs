@@ -152,5 +152,33 @@ export default {
         assert.eq(r.grunt[0], 50, 'daño'); assert.gt(r.grunt[1], 1, 'aturdido'); assert.eq(r.brute[0] > 0, true); assert.eq(r.brute[1], 0, 'el Bruto no se aturde');
       },
     },
+    {
+      name: 'Escudero: de frente prefiere a otro enemigo a tiro; solo, abierto o de lado cuenta como uno más',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, o = {};
+          const go = (id, list, prep) => {
+            g.enemies.clear(); g.teleport(0, 12, 0); g.service('camera').setYawPitch(0, -0.05);
+            const slot = id === 'assaultRifle' ? 0 : 1; if (slot) p.inventory.slots[1] = id;
+            g.events.emit('weapon:switchRequest', { who: p, slot, weaponId: id }); window.__adv(1500);
+            const es = list.map(([t, x, z, yaw = Math.PI]) => { const e = g.enemies.spawn(t, [x, 0, z], { yaw }); e.hp = e.maxHp = 1e6; e.bornT = -99; return e; });   // sin nacer del todo: quietos
+            if (prep) prep(es); window.__adv(50);
+            return es.indexOf(p.hip.target);
+          };
+          const S = ['shielder', 0, 7], far = ['grunt', 1.2, 2];
+          o.other = go('assaultRifle', [S, far]);
+          o.alone = go('assaultRifle', [S]);
+          o.behind = go('assaultRifle', [S, ['grunt', 0, 4]]);
+          o.open = go('assaultRifle', [S, far], ([e]) => { e.stunT = 9; });
+          o.side = go('assaultRifle', [['shielder', 0, 7, Math.PI / 2], far]);
+          o.back = go('assaultRifle', [['shielder', 0, 7, 0], far]);
+          o.sniper = go('sniper', [S, ['grunt', 0.8, 5]]);
+          g.enemies.clear(); g.events.emit('weapon:switchRequest', { who: p, slot: 0, weaponId: 'assaultRifle' }); p.inventory.slots[1] = null; window.__adv(1500);
+          return o;
+        });
+        assert.eq(r.other, 1, 'con otro a tiro, va al otro'); assert.eq(r.alone, 0, 'solo: como siempre'); assert.eq(r.behind, 0, 'el de detrás también está tapado: gana el más cercano');
+        assert.eq(r.open, 0, 'escudo caído'); assert.eq(r.side, 0, 'de costado'); assert.eq(r.back, 0, 'de espaldas'); assert.eq(r.sniper, 0, 'el francotirador lo atraviesa');
+      },
+    },
   ],
 };

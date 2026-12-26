@@ -14,8 +14,9 @@ import { createTargets } from './targets.js';
 import { chosenMap } from '../core/mapChoice.js';
 import outpost from './maps/outpost.js';
 import station from './maps/station.js';
+import plaza from './maps/plaza.js';
 
-const MAPS = { outpost, station };
+const MAPS = { outpost, station, plaza };
 
 /** Copia los ajustes propios de un mapa (`settings`) sobre config.level. */
 function applySettings(dst, src) {

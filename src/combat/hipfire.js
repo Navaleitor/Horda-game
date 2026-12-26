@@ -11,6 +11,7 @@ import { canDamage } from './damage.js';
 const _p = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const losOpts = { ignore: null, entities: false };
+const shieldOpts = { ignore: null, ignoreTeam: null, entities: true };
 const payload = { who: null, target: null };
 
 export function createHipState() {
@@ -48,22 +49,37 @@ function aimPoint(e, eye, fwd, k, muzzle, physics, out) {
   return false;
 }
 
+/** ¿Pararía la bala un escudo (el suyo o el de otro que esté delante)? */
+function shielded(physics, from, to) {
+  _d.subVectors(to, from);
+  const len = _d.length();
+  if (len < 1e-3) return false;
+  const h = physics.raycast(from, _d.multiplyScalar(1 / len), len, shieldOpts);
+  return !!(h && h.entity && h.entity.kind === 'shield');
+}
+
 /** Elige objetivo cada paso. `aim`: rayo de la mira { origin, dir, eye? }; `muzzle`: boca del cañón. */
 export function updateHipTarget(game, entity, weaponCfg, aim, muzzle, physics) {
   const H = game.config.hipfire, hip = entity.hip, prev = hip.target;
-  let best = null, bestScore = Infinity;
+  let best = null, bestScore = Infinity, bestBlocked = false;
   if (aim && weaponCfg.hip && !entity.intent.aim && !entity.controlLock) {
     const eye = aim.eye || aim.origin;
     const k = H.circleRadius * 2 * Math.tan(game.config.camera.fov * Math.PI / 360);
-    losOpts.ignore = entity;
+    losOpts.ignore = shieldOpts.ignore = entity;
+    shieldOpts.ignoreTeam = entity.team || null;
+    // Un escudo solo cuenta si para la bala: el francotirador lo atraviesa.
+    const checkShields = !!physics && !weaponCfg.pierce && game.entities.some((e) => e.guard && e.guard.alive);
     for (const e of game.entities) {
       if (!e.hitboxes || !e.pos || !canDamage(entity, e)) continue;
       const d = Math.hypot(e.pos.x - entity.pos.x, e.pos.z - entity.pos.z);
       // El objetivo actual tiene ventaja: evita saltar entre dos enemigos a la misma distancia.
       const score = d - (e === prev ? H.stickiness : 0);
-      if (d > weaponCfg.hip.range || score >= bestScore) continue;
+      if (d > weaponCfg.hip.range || (score >= bestScore && !bestBlocked)) continue;
       if (!aimPoint(e, eye, aim.dir, k, muzzle, physics, _p)) continue;
-      best = e; bestScore = score;
+      // Primero, los que la bala puede alcanzar; tras un escudo, solo si no hay otro.
+      const blocked = checkShields && shielded(physics, muzzle, _p);
+      if (best && (blocked !== bestBlocked ? blocked : score >= bestScore)) continue;
+      best = e; bestScore = score; bestBlocked = blocked;
       hip.point.copy(_p); hip.dist = d;
     }
   }

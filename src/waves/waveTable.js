@@ -33,14 +33,19 @@ export function composeWave(n, H, types, rng) {
   const pool = Object.keys(types).filter((t) => !types[t].boss && types[t].from <= n && (!bosses.length || types[t].cost <= H.bossEscortMaxCost));
   let total = 0;
   for (const t of pool) total += types[t].weight;
-  const out = [];
-  for (let i = sizeOf(n, H); i > 0; i--) {
+  const out = [], size = sizeOf(n, H);
+  while (out.length < size) {
     let r = rng.next() * total, pick = pool[0];
     for (const t of pool) { r -= types[t].weight; if (r <= 0) { pick = t; break; } }
-    out.push(pick);
+    // Los que llegan en grupo ocupan varios huecos seguidos: el total de la oleada no cambia.
+    for (let k = types[pick].pack || 1; k > 0 && out.length < size; k--) out.push(pick);
   }
   // Los jefes entran tras el primer cuarto de la escolta.
-  if (bosses.length) out.splice(Math.floor(out.length / 4), 0, ...bosses);
+  if (bosses.length) {
+    let at = Math.floor(out.length / 4);
+    while (at < out.length && types[out[at]].pack && out[at] === out[at - 1]) at++;   // sin partir un grupo
+    out.splice(at, 0, ...bosses);
+  }
   return out;
 }
 

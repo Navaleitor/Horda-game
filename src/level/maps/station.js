@@ -38,7 +38,7 @@ const LOW = 1, HIGH = 2.2, T = 0.6;    // T: grosor de los muros
 export const F2 = 5;                   // altura del piso 2
 const SLAB = 0.4;                      // la losa deja 4,6 m libres debajo: los jefes miden 4,2 m
 const UNDER = F2 - SLAB;
-const WALL2 = 3;                       // altura de los muros del piso 2
+const WALL2 = 3.6;                      // altura de los muros del piso 2
 const HALL_N = 12, HALL_X = 30, WING_N = 22, WING_X = 64, S = 44;
 
 /** Muro recto con huecos [centro, ancho]; eje 'x' (corre en X, z fijo) o 'z'. */
@@ -71,7 +71,7 @@ function stairs(dir, low, a, b, name) {
 }
 
 // ── Suelo, perímetro y portones ────────────────────────────────────────────
-const X = 85, Z = 45, HP = 9;
+const X = 85, Z = 45, HP = 12;   // 12 m: no se puede trepar desde los muros altos
 B('floor', -X - 1, X + 1, -Z - 1, Z + 1, 0.5, -0.5, 'suelo');
 B('perimeter', -X - 1, X + 1, -Z - 1, -Z, HP, 0, 'perimetro-N');
 B('perimeter', -X - 1, X + 1, Z, Z + 1, HP, 0, 'perimetro-S');

@@ -26,7 +26,7 @@ const config = {
     stickDeadzone: 0.18,      // radial
     triggerThreshold: 0.35,   // LT/RT cuentan como "down" a partir de aquí
     doubleTapWindow: 0.28,    // s entre dos pulsaciones = doble toque
-    holdThreshold: 0.25,      // s para considerar "mantener" (LB Tac-Com, X revivir…)
+    holdThreshold: 0.25,      // s para considerar "mantener" (X revivir…)
     menuRepeatDelay: 0.4,     // s antes de autorepetir en menús
     menuRepeatRate: 0.12,     // s entre repeticiones
     mouseSensitivity: 0.0022, // rad por píxel
@@ -108,6 +108,8 @@ const config = {
     teleportProbeHeight: 20,  // debug teleport: altura desde la que se busca el suelo
     promptInterval: 0.1,      // s entre consultas de prompts contextuales
     emptySlotPromptTime: 1.2, // s que se muestra "Vacía"
+    blindFireHold: 0.35,      // s que se mantiene la pose de disparo a ciegas tras soltar RT
+    grenadeGesture: 0.6,      // s del gesto de lanzar la granada (sale en el instante 0)
     headSize: 0.14,           // semilado de la hitbox de cabeza
     rumble: {                 // [strong, weak, ms]
       fire: [0.0, 0.18, 45],
@@ -190,6 +192,7 @@ const config = {
   weapons: {
     assaultRifle: {
       hip: { range: 22, near: 1.6 * DEG, far: 4 * DEG },
+      kick: { up: 0.32 * DEG, side: 0.12 * DEG, keep: 0.3 },
       name: 'Rifle de asalto',
       damage: 20,
       fireRate: 10,           // disparos/s
@@ -207,6 +210,7 @@ const config = {
     },
     pistol: {
       hip: { range: 16, near: 1.5 * DEG, far: 4.2 * DEG },
+      kick: { up: 0.9 * DEG, side: 0.2 * DEG, keep: 0.15 },
       name: 'Pistola',
       damage: 35,
       fireRate: 4,            // semi: tope de cadencia (prov.)
@@ -225,6 +229,7 @@ const config = {
     // Armas de la tienda (ranura 1). pellets/falloff: escopeta; projectile: lanzacohetes; moveMult: peso.
     shotgun: {
       hip: { range: 11, near: 5 * DEG, far: 7 * DEG },
+      kick: { up: 2.6 * DEG, side: 0.5 * DEG, keep: 0.2 },
       name: 'Escopeta', damage: 16, pellets: 9, falloffStart: 8, falloffEnd: 20, falloffMin: 0.25,
       fireRate: 1.3, auto: true, magSize: 8, reserve: 48, reloadTime: 2.4,
       activeWindow: [0.48, 0.6], goodWindow: [0.36, 0.74], range: 40,
@@ -232,18 +237,21 @@ const config = {
     },
     sniper: {
       hip: { range: 9, near: 2.5 * DEG, far: 6 * DEG },
+      kick: { up: 2.2 * DEG, side: 0.4 * DEG, keep: 0.15 },
       name: 'Francotirador', short: 'Franco', damage: 170, fireRate: 0.9, auto: false, magSize: 5, reserve: 35, reloadTime: 2.6,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 160, pierce: 2,
       spread: 4 * DEG, spreadAim: 0.02 * DEG, headshotMult: 2.5, swapTime: 0.6, fovAim: 24,
     },
     hmg: {
       hip: { range: 18, near: 2.2 * DEG, far: 4.6 * DEG },
+      kick: { up: 0.26 * DEG, side: 0.22 * DEG, keep: 0.4 },
       name: 'Ametralladora pesada', short: 'Pesada', damage: 19, fireRate: 15, auto: true, magSize: 150, reserve: 450, reloadTime: 4.2,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 110,
       spread: 2.6 * DEG, spreadAim: 1.1 * DEG, headshotMult: 1.7, swapTime: 0.8, moveMult: 0.7,
     },
     launcher: {
       hip: { range: 16, near: 0.8 * DEG, far: 2.5 * DEG },
+      kick: { up: 3.0 * DEG, side: 0.6 * DEG, keep: 0.2 },
       name: 'Lanzacohetes', short: 'Cohetes', damage: 340, fireRate: 0.8, auto: false, magSize: 1, reserve: 8, reloadTime: 2.6,
       activeWindow: [0.5, 0.62], goodWindow: [0.38, 0.75], range: 160,
       spread: 0.6 * DEG, spreadAim: 0.1 * DEG, headshotMult: 1, swapTime: 0.8, moveMult: 0.85,
@@ -252,7 +260,8 @@ const config = {
     startSlots: ['assaultRifle', null, 'pistol'],
     // Boca del cañón en la simulación (no se lee object3d): x lateral según hombro, y altura
     // desde los pies (yLow agachado / cobertura baja sin asomar), z hacia la mira. (prov.)
-    muzzleOffset: { x: 0.22, y: 1.42, yLow: 1.0, z: 0.7 },
+    // edgeX: salida lateral en el extremo de una cobertura alta · wallGap: m que se queda antes de un muro · lowLift: m de más al comprobar agachado
+    muzzleOffset: { x: 0.22, y: 1.42, yLow: 1.0, z: 0.7, edgeX: 0.34, wallGap: 0.06, lowLift: 0.06 },
     spreadMove: { jog: 1.25, run: 1.6, air: 2, crouchStill: 0.8 },   // × dispersión según movimiento
     spreadCoverPeekMult: 0.75,  // en cobertura asomado / apuntando por encima (prov.)
     spreadBlindFireMult: 2.5,   // disparo a ciegas desde cobertura (prov.)
@@ -278,6 +287,17 @@ const config = {
     stickiness: 1.5,          // m de ventaja del objetivo actual frente a otro más cercano
   },
 
+  // ── recoil — cuánto empuja la mira cada disparo del jugador; fuerza por arma: weapons.<arma>.kick
+  //    { up: hacia arriba, side: a los lados (máx.), keep: fracción que NO vuelve sola y hay que corregir }
+  recoil: {
+    scale: 1,                 // todo el retroceso a la vez: 0 = sin retroceso
+    rise: 30,                 // 1/s: rapidez del golpe
+    recover: 7,               // 1/s: rapidez con la que la mira vuelve
+    hipMult: 0.25,            // sin apuntar: solo se nota, y vuelve entero
+    crouchMult: 0.8,          // agachado
+    coverMult: 0.7,           // asomado desde una cobertura
+  },
+
   // ── vaultKick (gameplay-programmer) — patada al pasar por encima de una cobertura
   vaultKick: {
     damage: 50, stun: 1.5, noStun: ['brute'],   // los jefes nunca se aturden
@@ -298,10 +318,17 @@ const config = {
     chestHeight: 1.2,         // m desde los pies (origen del golpe)
   },
 
-  // ── grenades (gameplay-programmer) — LB: fragmentación al punto de mira ──
+  // ── grenades (gameplay-programmer) — LB: mantener = ver la trayectoria, soltar = lanzar ──
   grenades: {
     start: 2, max: 4, cooldown: 0.9, speed: 17, up: 4.2, gravity: 18, fuse: 1.7,
     damage: 220, radius: 5, bounce: 0.35,
+    preview: {                // trayectoria (src/combat/grenadeArc.js)
+      delay: 0.15,            // s de LB mantenido hasta mostrarla (un toque rápido no la enseña)
+      color: 0xffa050,
+      spacing: 0.45, skip: 0.9, maxDots: 80,        // m entre puntos, m sin puntos junto a la mano
+      dotMin: 0.03, dotMax: 0.15, dotPerMeter: 0.006,
+      ringWidth: 0.12, wall: 0.5, spot: 0.7,        // m: borde del alcance, su altura y marca del centro
+    },
   },
 
   // ── targets (level-designer) — dianas de prueba de la Fase 1a ────────────
@@ -608,7 +635,7 @@ const config = {
     sizeBase: 11, sizePerWave: 2.4,
     bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
     maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
-    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03,
+    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03, packInterval: 0.15,
     // Escalado por oleada (se multiplica por la dificultad)
     hpPerWave: 0.055, damagePerWave: 0.016, speedPerWave: 0.004,
     bonusBase: 300, bonusPerWave: 50, bonusNoLoss: 0.25,
@@ -619,7 +646,7 @@ const config = {
     spawnFrom: { north: 1, east: 3, west: 6, south: 9 },   // 'south' solo existe en los mapas de 4 entradas
     // Los primeros jefes llegan debilitados: fracción de vida y daño en la oleada 5 → 1 en `rampTo`
     bossRamp: { hp: 0.4, damage: 0.5, rampFrom: 5, rampTo: 20 },
-    bosses: { every: 5, order: ['coloso', 'matriarca'], final: ['coloso', 'matriarca'] },
+    bosses: { every: 5, order: ['coloso', 'matriarca', 'ariete'], final: ['coloso', 'matriarca'] },
   },
 
   // ── vitals (gameplay-programmer) — vida del jugador en la horda ──────────
@@ -657,6 +684,18 @@ const config = {
         prefer: [7, 11], damage: 6, burst: 3, fireRate: 5, pause: [1.8, 2.8], windup: 0.4, spread: 2.6 * DEG, range: 30,
         bash: 18, reach: 1.7, bashWindup: 0.5, attackCd: 1.8, fortMult: 1.5,
         targets: { player: 1, turret: 0.9, sentry: 1, decoy: 0.8, barrier: 0 } },
+      // Topo: bajo tierra es invulnerable pero deja rastro; sale con aviso, golpea alrededor y se queda aturdido.
+      mole: { name: 'Topo', ai: 'mole', hp: 150, speed: 3.2, radius: 0.42, height: 1.5, points: 100, cost: 2.2, from: 9, weight: 1, max: 3,
+        tunnelSpeed: 5, tunnelMin: 1.5, tunnelMax: 20, trail: 0.12,   // m/s, s, s y s entre nubes de polvo
+        riseDist: 1.5, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2.4,
+        daze: 1.3, fightTime: 5, digTime: 1, blastOut: 2,             // s aturdido al salir / arriba / hundiéndose / si lo saca una explosión
+        damage: 13, reach: 1.6, windup: 0.35, attackCd: 1.1,
+        targets: { player: 1.4, turret: 0.5, sentry: 0.5, decoy: 0.6, barrier: 0 } },
+      // Enjambre: drones frágiles que entran en grupos de `pack` (cada uno cuenta como un enemigo) y vuelan a `alt` m.
+      drone: { name: 'Dron', ai: 'drone', hp: 24, speed: 5, radius: 0.3, height: 2.5, points: 15, cost: 0.5, from: 12, weight: 0.45, max: 8, pack: 4,
+        flying: true, alt: 1.55, bodyHalf: 0.2, orbitSpeed: 0.6, turnEvery: [1, 2.4],
+        prefer: [6, 10], damage: 4, burst: 1, fireRate: 4, pause: [1.7, 2.8], windup: 0.3, spread: 2.2 * DEG, range: 30,
+        targets: { player: 1.2, turret: 0.6, sentry: 0.6, decoy: 0.8, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },
@@ -668,6 +707,12 @@ const config = {
         damage: 15, prefer: [12, 20], shotCd: 2.6, volley: 3, boltSpeed: 20, boltRadius: 2, range: 45,
         summonCd: 11, summonTime: 3, summonCount: 3, shieldFactor: 0.45,
         targets: { player: 1.2, turret: 0.8, sentry: 0.8, decoy: 0.8, barrier: 0 } },
+      // Ariete: marca un carril, embiste sin girar y, si choca, abre el núcleo (openMult) durante openTime.
+      ariete: { name: 'Ariete', ai: 'ariete', boss: true, hp: 4000, speed: 2.7, radius: 0.85, height: 3.2, points: 1000, cost: 0, from: 15, armor: 0.3,
+        damage: 28, reach: 2.4, windup: 0.6, attackCd: 1.8, fortMult: 3,
+        chargeRange: [6, 26], aimTime: 1.3, lockTime: 0.35, chargeSpeed: 13, chargeMax: 2.4, chargeCd: 4, chargeDamage: 42, chargeMargin: 0.3,
+        crashDot: 0.55, openTime: 4, openMult: 2, core: { y: 2.92, back: 0.1, r: 0.46 }, recover: 1,
+        targets: { player: 1.4, turret: 0.9, sentry: 0.9, decoy: 0.9, barrier: 0 } },
     },
   },
 
