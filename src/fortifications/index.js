@@ -157,15 +157,20 @@ export default function create() {
     const dx = -Math.sin(cam.yaw), dz = -Math.cos(cam.yaw);
     let x = p.pos.x + dx * F.placeDistance, z = p.pos.z + dz * F.placeDistance;
     let yaw = cam.yaw + c.rot;
+    let slot = null;
     if (c.type === 'barrier') {
+      let bd = F.snapDistance;
       for (const s of level.data.barrierSlots) {
-        if (!otherFloor(s.pos[1], p.pos.y) && Math.hypot(s.pos[0] - x, s.pos[2] - z) < F.snapDistance && !slotTaken(s.pos[0], s.pos[1], s.pos[2], 1.2)) { x = s.pos[0]; z = s.pos[2]; yaw = s.yaw; break; }
+        const d = Math.hypot(s.pos[0] - x, s.pos[2] - z);
+        if (d < bd && !otherFloor(s.pos[1], p.pos.y) && !slotTaken(s.pos[0], s.pos[1], s.pos[2], 1.2)) { bd = d; slot = s; }
       }
+      if (slot) { x = slot.pos[0]; z = slot.pos[2]; yaw = slot.yaw; }
     }
     let y = physics.supportTop(x, z, 0.1, p.pos.y - 0.7, p.pos.y + 0.7);
     let ok = y > -Infinity;
     if (!ok) y = p.pos.y;
-    if (ok) {
+    // En un hueco del mapa la pieza cabe por diseño: su extremo puede rozar la pared, donde no hay navegación.
+    if (ok && !slot) {
       const nav = enemies().nav;
       const pts = c.type === 'barrier' ? [-1, 0, 1] : [0];
       for (const k of pts) {

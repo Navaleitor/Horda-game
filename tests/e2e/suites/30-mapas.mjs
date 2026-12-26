@@ -4,9 +4,8 @@ import { assert, waitFor, sleep } from '../lib.mjs';
 
 let page, pad, E;
 
-// Rarezas anteriores de Puesto Avanzado: la torre no tiene escalera (la IA recoloca al Tirador en el suelo)
-// y los huecos de barrera pegados a una pared (A1, A3, B1, B3) no admiten la pieza: no cabe la malla de navegación.
-const KNOWN = { outpost: { noStairs: ['torre'], slots: ['A1', 'A3', 'B1', 'B3'] }, station: { noStairs: [], slots: [] } };
+// Rareza anterior de Puesto Avanzado: la torre no tiene escalera (la IA recoloca al Tirador en el suelo).
+const KNOWN = { outpost: { noStairs: ['torre'] }, station: { noStairs: [] } };
 
 /** Abre un mapa y entra en la horda con el bucle parado; __adv(s) avanza la simulación. */
 async function openMap(id) {
@@ -115,14 +114,73 @@ function casesOf(id, name) {
           const flat = (p) => { const h = nav.heightAt(p[0], p[2], p[1]); return Math.abs(h - p[1]) < 0.15; };
           return {
             covers: new Set(d.coverEdges.filter((c) => Math.hypot(c.a[0] - b[0], c.a[1] - b[2]) < 25).map((c) => c.box)).size,
-            slots: d.barrierSlots.filter((s) => [-1, 0, 1].some((k) => !flat([s.pos[0] + Math.cos(s.yaw) * k, s.pos[1], s.pos[2] - Math.sin(s.yaw) * k]))).map((s) => s.id),
             zones: d.buildZones.filter((z) => !flat(z.pos)).map((z) => z.id),
             near: d.barrierSlots.filter((s) => d.spawns.some((p) => Math.hypot(p.pos[0] - s.pos[0], p.pos[2] - s.pos[2]) < g.config.forts.minSpawnDistance)).map((s) => s.id),
           };
         });
         assert.gt(r.covers, 11, 'coberturas a menos de 25 m');
-        assert.eq(r.slots.filter((s) => !KNOWN[id].slots.includes(s)).join(), '', 'huecos de barrera tapados'); assert.eq(r.zones.join(), '', 'zonas tapadas');
+        assert.eq(r.zones.join(), '', 'zonas tapadas');
         assert.eq(r.near.join(), '', 'huecos demasiado cerca de una entrada');
+      },
+    },
+    {
+      name: `${name}: todos los huecos admiten una barrera desde los dos lados, y solo una`, timeout: 60000,
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, F = g.forts, d = g.level.data, cam = g.service('camera'), bad = [];
+          const D = g.config.forts.placeDistance;
+          g.enemies.clear(); while (F.list.length) F.act(F.list[0], 'scrap'); F.restore([]);
+          const at = (s) => F.list.filter((f) => Math.hypot(f.pos.x - s.pos[0], f.pos.z - s.pos[2]) < 0.01).length;
+          /** Compra una barrera y la lleva delante del hueco, mirándolo por delante (0) o por detrás (π). */
+          const carry = (s, turn) => {
+            const yaw = s.yaw + turn, x = s.pos[0] + Math.sin(yaw) * D, z = s.pos[2] + Math.cos(yaw) * D;
+            if (!F.carrying) g.events.emit('shop:purchased', { item: { kind: 'fort', fortType: 'barrier' }, cost: 0 });
+            g.service('player').placeAt(x, s.pos[1], z, yaw); cam.setYawPitch(yaw, 0); window.__adv(0.05);
+            const c = F.carrying; return c.ok && Math.hypot(c.pos.x - s.pos[0], c.pos.z - s.pos[2]) < 0.01;
+          };
+          for (const s of d.barrierSlots) for (const t of [0, Math.PI]) if (!carry(s, t)) bad.push(`${s.id} ${t ? 'detrás' : 'delante'}`);
+          for (const s of d.barrierSlots) {
+            carry(s, 0); window.__pad.trigger('RT', 1); window.__adv(0.05); window.__pad.trigger('RT', 0); window.__adv(0.05);
+            if (at(s) !== 1) bad.push(`${s.id} sin colocar`);
+          }
+          const n = F.list.length;
+          for (const s of d.barrierSlots) if (carry(s, 0)) bad.push(`${s.id} admite dos`);
+          F.cancelCarry(); window.__adv(0.05);
+          return { bad, n, want: d.barrierSlots.length };
+        });
+        assert.eq(r.bad.join(' | '), '', 'huecos'); assert.eq(r.n, r.want, 'barreras puestas');
+      },
+    },
+    {
+      name: `${name}: con todos los huecos ocupados, los enemigos cruzan o rompen las barreras`, timeout: 400000,
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, en = g.enemies, F = g.forts, d = g.level.data, bad = [];
+          let crossed = 0;
+          const [bx, , bz] = d.hordeStart.pos;
+          for (const level of [1, 4]) for (const s of d.spawns) for (const t of Object.keys(g.config.enemies.types)) {
+            en.clear();
+            F.restore(d.barrierSlots.map((b) => ({ t: 'barrier', l: level, hp: g.config.forts.types.barrier.levels[level].hp, a: true, p: b.pos, y: b.yaw, s: 0 })));
+            g.teleport(bx, bz, 0);
+            const c = en.nav.center(en.nav.nearest(s.pos[0], s.pos[2], 10));
+            const e = en.spawn(t, [c.x, c.y, c.z], { yaw: s.yaw });
+            e.hp = e.maxHp = 1e7;                      // que no muera por el camino: se prueba si pasa
+            // Margen amplio: un Coloso tarda minutos en romper una barrera de nivel 4, pero acaba pasando.
+            let ok = false, hurt = false;
+            for (let i = 0; i < 900 && !ok; i++) {
+              window.__adv(1); g.player.hp = g.player.maxHp;
+              if (e.hp < e.maxHp) hurt = true;
+              const dist = Math.hypot(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z);
+              ok = dist < 5.5 || !e.alive || (!!e.cfg.prefer && e.los && dist < 45);
+            }
+            if (hurt) crossed++;
+            if (!ok) bad.push(`${t} Nv${level} desde ${s.id} parado en ${e.pos.toArray().map((v) => v.toFixed(1))}`);
+          }
+          en.clear(); F.restore([]);
+          return { bad, crossed };
+        });
+        assert.eq(r.bad.length, 0, `atascados: ${r.bad.join(' | ')}`);
+        assert.gt(r.crossed, 5, 'alguno pisa las barreras');
       },
     },
   ];

@@ -227,7 +227,7 @@ score(t) = base[tipoEnemigo][tipoObjetivo] × aggroWeight(t) × visibilidad(t)
 
 ## 12. Construcción con control
 1. **Comprar** en el fabricador → pestaña Defensas → A. La pieza (Nv1) pasa a **tus manos**: caminas más lento y no puedes disparar.
-2. **Fantasma**: colocación **libre** sobre cualquier suelo válido, con *snap* suave a los slots de barrera y plataformas cercanos. Verde = válido, rojo = inválido (choca, demasiado cerca de una entrada enemiga o del fabricador).
+2. **Fantasma**: colocación **libre** sobre cualquier suelo válido, con *snap* a los huecos de barrera cercanos (siempre la admiten si están libres; [ficha 3.1](modulos/3-defensas/3.1-colocar.md)). Verde = válido, rojo = inválido (choca, demasiado cerca de una entrada enemiga o del fabricador).
 3. **Rotar** LB/RB ±45°. **Colocar** RT. **Cancelar** B.
 4. **Menú de la pieza**: toque X sobre ella (≤ 2,6 m). A confirma, B cierra. El juego **no** se detiene.
 
