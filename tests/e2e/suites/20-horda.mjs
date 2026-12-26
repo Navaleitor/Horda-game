@@ -319,6 +319,37 @@ export default {
       },
     },
     {
+      name: 'Ariete: avisa, embiste recto, se esquiva de lado y al chocar abre el núcleo',
+      async run({ shot }) {
+        await E(installFlat);
+        const r = await E(() => {
+          const g = window.__game, o = {}, c = g.service('combat'), en = g.enemies, T = g.config.enemies.types.ariete, p = g.player, ph = g.physics || g.service('physics'); en.clear();
+          const until = (e, m, s = 15) => { for (let i = 0; i < s * 20 && e.mode !== m; i++) window.__adv(50); return e.mode === m; };
+          const P = window.__flat(4.5), V = p.pos.constructor;
+          const mk = () => { en.clear(); g.teleport(P[0], P[2] + 4, 0); p.hp = p.maxHp; p.damageTaken = 1; const e = en.spawn('ariete', [P[0], P[1], P[2] - 4], { yaw: Math.PI }); e.hp = e.maxHp = 1e6; e.cd2 = 0; return e; };
+          let e = mk(); o.aim = until(e, 'aim'); let t = 0; while (e.mode === 'aim') { window.__adv(50); t += 0.05; } o.warn = t; o.lane = e.mode;
+          const h0 = p.hp; const yaw = e.yaw; for (let i = 0; i < 14 && e.mode === 'charge'; i++) window.__adv(50); o.hurt = h0 - p.hp; o.straight = Math.abs(e.yaw - yaw);
+          e = mk(); until(e, 'aim'); while (e.mode === 'aim' && e.windT > T.lockTime - 0.05) window.__adv(50);
+          // Corre de lado a 4,6 m/s desde que se fija la dirección
+          const h1 = p.hp; let x = P[0]; for (let i = 0; i < 60 && (e.mode === 'aim' || e.mode === 'charge'); i++) { x = Math.min(P[0] + 4.4, x + 4.6 * 0.05); p.pos.set(x, P[1], P[2] + 4); p.prevPos.copy(p.pos); window.__adv(50); } o.dodge = h1 - p.hp;
+          // Choque: se le orienta a la pared más cercana desde la zona llana
+          p.damageTaken = 0; e = mk(); p.damageTaken = 0; window.__adv(700);
+          let best = null; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, d = new V(-Math.sin(a), 0, -Math.cos(a)), h = ph.raycast(new V(P[0], P[1] + 1, P[2]), d, 28, null); if (h && (!best || h.distance < best[1])) best = [a, h.distance]; }
+          o.wall = best; e.pos.set(...P); e.prevPos.copy(e.pos); e.yaw = best[0]; e.hits.length = 0; e.mode = 'charge'; e.modeT = T.chargeMax;
+          for (let i = 0; i < 60 && e.mode === 'charge'; i++) window.__adv(50); o.crash = e.mode;
+          let hp = e.hp; c.damage(p, e, 100, 'body', e.pos, 'x'); o.open = hp - e.hp;
+          for (let i = 0; i < 120 && e.mode === 'open'; i++) window.__adv(50); hp = e.hp; c.damage(p, e, 100, 'body', e.pos, 'x'); o.armored = hp - e.hp;
+          // Capturas: aviso y estampado
+          e = mk(); p.damageTaken = 0; until(e, 'aim'); e.pos.x += 1.6; e.prevPos.copy(e.pos); window.__adv(500); g.renderer.render(g.scene, g.camera); return o;
+        });
+        await shot('ariete-aviso');
+        await E(() => { const g = window.__game, e = g.enemies.list[0]; e.laserOn = false; e.mode = 'open'; e.openT = 3; e.yaw = 2.4; window.__adv(150); g.renderer.render(g.scene, g.camera); });
+        await shot('ariete-abierto'); await E(() => window.__game.enemies.clear());
+        assert.ok(r.aim, 'avisa'); assert.gt(r.warn, 1.1, 'aviso'); assert.eq(r.lane, 'charge'); assert.gt(r.hurt, 10, 'atropella'); assert.lt(r.straight, 0.01, 'no gira');
+        assert.eq(r.dodge, 0, 'se esquiva'); assert.eq(r.crash, 'open', `choca ${JSON.stringify(r)}`); assert.near(r.open, 200, 1, 'núcleo ×2'); assert.near(r.armored, 70, 1, 'blindado');
+      },
+    },
+    {
       name: 'la partida se guarda al preparar cada oleada',
       async run() {
         const r = await E(() => { const g = window.__game; g.horde.jump(9); window.__adv(200); const s = JSON.parse(localStorage.getItem(g.config.horde.saveKey) || 'null'); return { s, n: g.forts.list.length, p: g.economy.points }; });

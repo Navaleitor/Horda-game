@@ -9,6 +9,7 @@ import { createNavGrid } from './navGrid.js';
 import { createEnemyRender } from './enemyRender.js';
 import { createShield, placeShield } from './shield.js';
 import { createMole } from './mole.js';
+import { createRam } from './ram.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -21,7 +22,7 @@ const RES = [Object.freeze({ killed: false }), Object.freeze({ killed: true })];
 
 export default function create() {
   let game = null, cfg = null, physics = null, combat = null, render = null, nav = null;
-  let level = null, mole = null;
+  let level = null, mole = null, ram = null;
   const list = [];
   const booms = [];           // explosiones pendientes (Explosivos abatidos), fuera de la cadena de daño
   const offs = [];
@@ -65,7 +66,7 @@ export default function create() {
       // Presentación
       animPhase: rnd() * 6, moveK: 0, aimK: 0, aimPitch: 0, attackT: 0, low: false, deadT: 0, bornT: 0, flash: 0, fallDir: 1,
       laserOn: false, laserFrom: new THREE.Vector3(), laserTo: new THREE.Vector3(), lock: new THREE.Vector3(), locked: false,
-      applyDamage: null, buried: false, digK: type === 'mole' ? 1 : 0,
+      applyDamage: null, buried: false, digK: type === 'mole' ? 1 : 0, openT: 0, puffT: 0, hits: [],
     };
     e.cap = { pos: e.pos, radius: Math.min(0.5, c.radius), height: Math.min(2.4, c.height) };
     e.takeDamage = e.applyDamage = (amount, info) => takeDamage(e, amount, info);
@@ -87,7 +88,8 @@ export default function create() {
     if (!e.alive) return RES[0];
     const c = e.cfg;
     let dmg = amount;
-    if (c.armor && info.part !== 'head') dmg *= 1 - c.armor;
+    if (e.openT > 0) dmg *= c.openMult;                    // Ariete estampado: núcleo al aire, sin blindaje
+    else if (c.armor && info.part !== 'head') dmg *= 1 - c.armor;
     if (e.shielded) dmg *= c.shieldFactor;
     if (c.weakBack && info.source && info.source.pos) {
       // Disparo por la espalda = punto débil
@@ -135,7 +137,7 @@ export default function create() {
     const r = c.radius, h = e.low ? c.height * 0.62 : c.height;
     const hs = c.boss ? 0.42 : e.type === 'brute' ? 0.24 : 0.17;
     const fx_ = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
-    const off = e.type === 'runner' ? 0.45 : e.type === 'brute' ? 0.36 : e.type === 'coloso' ? 0.4 : 0;
+    const off = e.type === 'runner' ? 0.45 : e.type === 'brute' ? 0.36 : e.type === 'ariete' ? 0.7 : e.type === 'coloso' ? 0.4 : 0;
     const head = e.hitboxes[0], body = e.hitboxes[1];
     const hy = e.type === 'runner' ? 1.2 : h;
     head.min.set(x + fx_ * off - hs, y + hy - hs * 2, z + fz * off - hs);
@@ -330,6 +332,7 @@ export default function create() {
   // ── Comportamientos ─────────────────────────────────────────────────────
   const behaviors = {
     mole(e, dt, dist) { mole.step(e, dt, dist); },
+    ariete(e, dt, dist) { ram.step(e, dt, dist); },
 
     ranged(e, dt, dist) {
       const c = e.cfg;
@@ -618,6 +621,7 @@ export default function create() {
     _delta.set(e.vel.x * dt, e.vel.y * dt, e.vel.z * dt);
     const r = physics.moveCapsule(e.cap, _delta);
     e.grounded = r.grounded;
+    if (e.type === 'ariete') ram.collided(e, r);
     const sp = Math.hypot(e.vel.x, e.vel.z);
     e.moveK += (Math.min(1, sp / 2) - e.moveK) * Math.min(1, dt * 10);
     e.animPhase += sp * dt * (e.cfg.boss ? 1.4 : 2.6);
@@ -656,6 +660,7 @@ export default function create() {
       physics = g.service('physics'); combat = g.service('combat'); level = g.service('level');
       const d = level.data;
       const seeds = [...d.spawns.slice().reverse().map((s) => s.pos), d.playerStart.pos];
+      ram = createRam({ game: g, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } });
       nav = createNavGrid(physics, d.bounds, seeds);
       buildCoverSpots();
       mole = createMole({ game: g, combat, scale, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, melee: behaviors.melee } });

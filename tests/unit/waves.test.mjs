@@ -37,6 +37,12 @@ test('jefes cada 5 oleadas y doble jefe en la 50', () => {
   }
 });
 
+test('los 3 jefes se turnan y ninguno sale antes de su oleada', () => {
+  const seen = new Set();
+  for (let n = 5; n < 50; n += 5) for (const b of W.bossesOf(n, H)) { seen.add(b); assert.ok(T[b].from <= n, `${b} en la ${n}`); }
+  assert.equal(seen.size, 3);
+});
+
 test('ningún tipo aparece antes de su oleada', () => {
   for (let n = 1; n <= 50; n++) for (const t of W.composeWave(n, H, T, createRng(n * 3))) if (!T[t].boss) assert.ok(T[t].from <= n);
 });

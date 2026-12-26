@@ -174,4 +174,22 @@ function matriarca() {
   };
 }
 
-export const ENEMY_MODELS = { grunt, runner, sniper, brute, shielder, mole, exploder, coloso, matriarca };
+/** Ariete (figura provisional): cuerpo ancho y bajo con testuz blindado; "core" es el núcleo que se abre al chocar. */
+function ariete() {
+  const A = 0x4a4f57, B = 0xb8862a;
+  return {
+    torso: J([paint(box(1.5, 1.0, 1.7, [0, 0.55, 0.1]), A), paint(box(1.7, 0.24, 1.9, [0, 1.08, 0.12]), B), paint(box(1.0, 0.4, 1.1, [0, 0, 0.1]), DARK),
+      paint(box(0.4, 0.5, 0.8, [-0.9, 0.85, -0.2]), B), paint(box(0.4, 0.5, 0.8, [0.9, 0.85, -0.2]), B),
+      paint(cylY(0.12, 0.6, [-0.45, 1.4, 0.75], 8), DARK), paint(cylY(0.12, 0.6, [0.45, 1.4, 0.75], 8), DARK)], [0, 1.5, 0], 'torso',
+    [paint(box(0.9, 0.08, 0.02, [0, 0.6, 0.96]), 0xff3010)]),
+    head: J([paint(box(1.15, 0.85, 0.5, [0, 0, -0.35]), STEEL), paint(box(1.3, 0.22, 0.6, [0, 0.36, -0.36]), B), paint(box(1.3, 0.22, 0.6, [0, -0.36, -0.36]), B),
+      paint(cone(0.16, 0.9, [-0.68, 0.2, -0.75], [-Math.PI / 2, 0, 0]), 0xd8dde2), paint(cone(0.16, 0.9, [0.68, 0.2, -0.75], [-Math.PI / 2, 0, 0]), 0xd8dde2)], [0, 2.3, -0.75], 'ramHead',
+    [paint(box(0.7, 0.08, 0.02, [0, 0.08, -0.61]), 0xff3010)]),
+    core: J([paint(cylY(0.5, 0.12, [0, 0, 0], 14), DARK)], [0, 2.72, 0.1], 'core', [paint(ball(0.44, [0, 0.2, 0]), 0x40d0ff)]),
+    armL: J([paint(box(0.4, 0.8, 0.45, [0, -0.4, 0]), A), paint(box(0.5, 0.6, 0.55, [0, -1.0, 0]), DARK)], [-1.0, 2.2, -0.2], 'armL'),
+    armR: J([paint(box(0.4, 0.8, 0.45, [0, -0.4, 0]), A), paint(box(0.5, 0.6, 0.55, [0, -1.0, 0]), DARK)], [1.0, 2.2, -0.2], 'armR'),
+    legL: leg(1.5, 0.5, A, -0.48, 1.5, 'legL'), legR: leg(1.5, 0.5, A, 0.48, 1.5, 'legR'),
+  };
+}
+
+export const ENEMY_MODELS = { grunt, runner, sniper, brute, shielder, mole, exploder, coloso, matriarca, ariete };

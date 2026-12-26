@@ -72,9 +72,10 @@ export function createEnemyRender(game) {
       case 'armR':
         _e.x = c.ai === 'ranged' || c.ai === 'sniper' || c.ai === 'coloso' || c.ai === 'shield' ? 0.35 + e.aimK * (Math.PI / 2 - 0.35 + e.aimPitch) : run * 0.7 + atk * 2.4 + (c.ai === 'melee' || c.ai === 'mole' ? 0.9 : 0.1);
         break;
-      case 'torso': _e.x = -e.moveK * (c.ai === 'melee' ? 0.25 : 0.1) - atk * 0.25; _e.y = run * 0.08; break;
+      case 'torso': if (e.openT > 0) { _e.x = 0.35 + Math.sin(time * 5) * 0.06; break; } _e.x = -e.moveK * (c.ai === 'melee' ? 0.25 : 0.1) - atk * 0.25; _e.y = run * 0.08; break;
       case 'guard': _e.x = -(1 - e.guardK) * 1.25; break;      // bajado: la plancha cae hacia delante
       case 'head': _e.x = e.aimPitch * 0.6; break;
+      case 'ramHead': _e.x = e.mode === 'aim' || e.mode === 'charge' ? -0.45 : e.openT > 0 ? -0.8 : atk * -0.6; break;
       case 'mound': _e.y = e.animPhase * 0.3; break;
       case 'spin': _e.y = time * (e.shielded ? 1.6 : 0.2); break;
       default: break;
@@ -115,6 +116,7 @@ export function createEnemyRender(game) {
         _p.fromArray(part.joint);
         let ps = _one;
         if (hide) ps = _s.setScalar(0.45);
+        else if (part.swing === 'core') ps = _s.setScalar(e.openT > 0 ? 1 + 0.12 * Math.sin(now * 14) : 1e-3);   // solo se ve estampado
         else if (part.swing === 'mound') { _p.y += dig; ps = _s.setScalar(Math.max(1e-3, e.alive ? e.digK : 0)); }
         else if (e.digK > 0.97 && e.alive) ps = _s.setScalar(1e-3);   // enterrado: que no asome en el piso de abajo
         _j.compose(_p, _q, ps);

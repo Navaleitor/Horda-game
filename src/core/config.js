@@ -619,7 +619,7 @@ const config = {
     spawnFrom: { north: 1, east: 3, west: 6, south: 9 },   // 'south' solo existe en los mapas de 4 entradas
     // Los primeros jefes llegan debilitados: fracción de vida y daño en la oleada 5 → 1 en `rampTo`
     bossRamp: { hp: 0.4, damage: 0.5, rampFrom: 5, rampTo: 20 },
-    bosses: { every: 5, order: ['coloso', 'matriarca'], final: ['coloso', 'matriarca'] },
+    bosses: { every: 5, order: ['coloso', 'matriarca', 'ariete'], final: ['coloso', 'matriarca'] },
   },
 
   // ── vitals (gameplay-programmer) — vida del jugador en la horda ──────────
@@ -675,6 +675,12 @@ const config = {
         damage: 15, prefer: [12, 20], shotCd: 2.6, volley: 3, boltSpeed: 20, boltRadius: 2, range: 45,
         summonCd: 11, summonTime: 3, summonCount: 3, shieldFactor: 0.45,
         targets: { player: 1.2, turret: 0.8, sentry: 0.8, decoy: 0.8, barrier: 0 } },
+      // Ariete: marca un carril, embiste sin girar y, si choca, abre el núcleo (openMult) durante openTime.
+      ariete: { name: 'Ariete', ai: 'ariete', boss: true, hp: 4000, speed: 2.7, radius: 0.85, height: 3.2, points: 1000, cost: 0, from: 15, armor: 0.3,
+        damage: 28, reach: 2.4, windup: 0.6, attackCd: 1.8, fortMult: 3,
+        chargeRange: [6, 26], aimTime: 1.3, lockTime: 0.35, chargeSpeed: 13, chargeMax: 2.4, chargeCd: 4, chargeDamage: 42, chargeMargin: 0.3,
+        crashDot: 0.55, openTime: 4, openMult: 2, recover: 1,
+        targets: { player: 1.4, turret: 0.9, sentry: 0.9, decoy: 0.9, barrier: 0 } },
     },
   },
 
