@@ -194,11 +194,12 @@ export function createPlayerController(game, e) {
     body.max.set(x + r, y + h - hs * 2, z + r);
   }
 
+  let nadeLate = false;          // granada soltada durante una acción que no deja lanzarla
   let deadShown = false;
   function stepDead() {
     const it = e.intent;
     it.aim = it.fire = it.firePressed = it.reloadPressed = it.meleePressed = it.grenadePressed = it.grenadeHeld = it.grenadeReleased = it.grenadeCancel = false;
-    e.aiming = false;
+    e.aiming = false; nadeLate = false;
     e.vel.set(0, 0, 0);
     if (deadShown) return;
     deadShown = true;
@@ -262,11 +263,15 @@ export function createPlayerController(game, e) {
     it.meleePressed = I.pressed('melee') && !blocked;
     // Granada: LB la prepara, soltarlo la lanza y B, con LB mantenido, la guarda en vez de golpear.
     it.grenadePressed = I.pressed('lb') && !blocked;
-    it.grenadeHeld = I.down('lb');
-    it.grenadeReleased = I.released('lb') && !blocked;
+    // Soltada en pleno salto, trepada o SWAT: se queda preparada y sale en cuanto acaba la acción.
+    if (e.controlLock) nadeLate = false;
+    else if (blocked && I.released('lb') && e.grenadeAim && e.grenadeAim.armed) nadeLate = true;
+    it.grenadeHeld = I.down('lb') || (nadeLate && blocked);
+    it.grenadeReleased = !blocked && (nadeLate || I.released('lb'));
+    if (!blocked) nadeLate = false;
     const nade = e.grenadeAim && e.grenadeAim.armed && it.grenadeHeld && e.grenades > 0 && !(e.grenadeCd > 0);
     it.grenadeCancel = !!nade && I.pressed('melee');
-    if (it.grenadeCancel) it.meleePressed = false;
+    if (it.grenadeCancel) { it.meleePressed = false; nadeLate = false; }
     const nadeOn = !!nade && !it.grenadeCancel && e.grenadeAim.t >= game.config.grenades.preview.delay;
     setPrompt(prompts.grenade, nadeOn, null);
     setPrompt(prompts.grenadeOff, nadeOn, null);
@@ -283,7 +288,7 @@ export function createPlayerController(game, e) {
   function teleport(x, z, yaw = e.yaw, y = null) {
     cover.reset();
     movement.reset();
-    deadShown = false;
+    deadShown = false; nadeLate = false;
     let gy = y;
     if (gy == null) {
       _o.set(x, P.teleportProbeHeight, z);
