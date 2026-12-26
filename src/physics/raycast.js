@@ -42,7 +42,7 @@ function slab(ox, oy, oz, dx, dy, dz, minX, minY, minZ, maxX, maxY, maxZ, tMax) 
  * @param origin  Vector3
  * @param dir     Vector3 (se normaliza internamente; `distance` en metros)
  * @param maxDist metros
- * @param opts    { ignore?: entity, entities?: bool } — entities por defecto false
+ * @param opts    { ignore?: entity, ignoreTeam?: string, entities?: bool } — entities por defecto false
  * @param out     { point:Vector3, normal:Vector3, distance, entity, part, boxId }
  * @returns out | null
  */
@@ -53,6 +53,7 @@ export function raycast(w, origin, dir, maxDist, opts, out) {
   dx /= l; dy /= l; dz /= l;
   const ox = origin.x, oy = origin.y, oz = origin.z;
   const ignore = opts ? opts.ignore || null : null;
+  const ignoreTeam = opts ? opts.ignoreTeam || null : null;   // aliados: la bala los atraviesa
   const useEnt = !!(opts && opts.entities) && w.entities.length > 0;
 
   let best = maxDist, kind = 0, hitBox = 0, hitEnt = null, hitPart = null, nAxis = 0, nSgn = 0;
@@ -91,7 +92,7 @@ export function raycast(w, origin, dir, maxDist, opts, out) {
           const idx = el[i];
           if (!D.visit(idx)) continue;
           const e = ents[idx];
-          if (!e || e === ignore || e.alive === false || !e.hitboxes) continue;
+          if (!e || e === ignore || (ignoreTeam !== null && e.team === ignoreTeam) || e.alive === false || !e.hitboxes) continue;
           const hbs = e.hitboxes;
           for (let j = 0; j < hbs.length; j++) {
             const hb = hbs[j], mn = hb.min, mx = hb.max;

@@ -3,7 +3,7 @@
 
 import { Vector3 } from 'three';
 import { createSpatialHash } from './spatialHash.js';
-import { moveCapsule, separateAgents } from './collision.js';
+import { moveCapsule, separateAgents, supportTop, capsuleFree } from './collision.js';
 import { raycast } from './raycast.js';
 import { queryCover, coverSlide, queryAdjacentCover, querySwat, queryLedge, coverClass } from './cover.js';
 
@@ -99,6 +99,11 @@ export function createPhysicsWorld(config) {
       if (len < 1e-6) return true;
       return raycast(w, a, _d, len, null, losOut) === null;
     },
+
+    /** Cara superior más alta en [lo, hi] bajo el círculo (x, z, r); -Infinity si no hay. */
+    supportTop(x, z, r, lo, hi) { return supportTop(w, x, z, r, lo, hi); },
+    /** ¿Cabe un cilindro con los pies en y? */
+    capsuleFree(x, y, z, r, h) { return capsuleFree(w, x, y, z, r, h); },
 
     queryCover(pos, dir, maxDist) { return queryCover(w, pos, dir, maxDist); },
     coverSlide(info, side, pos) { return coverSlide(w, info, side, pos); },

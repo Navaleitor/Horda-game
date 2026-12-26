@@ -27,6 +27,10 @@ Formato: frontmatter `name`, `description`, `tools`, `model: inherit`; cuerpo co
 
 **Modelos**: `game-architect` y `controls-camera-engineer` usan el modelo de la sesión (Opus); los otros 17 usan `sonnet`. Reglas de ahorro de tokens en `CLAUDE.md`.
 
+## Estado actual
+**Horda de 50 oleadas jugable en solitario** (rama `horda-50-oleadas`): junta lo esencial de las fases 1b–4 (oleadas, 5 enemigos + 2 jefes, defensas Nv1–4 con desbloqueos, tienda, 4 armas, granadas, 4 dificultades, guardado, audio). Reporte: `docs/qa/horda.md`.
+**Falta de esas fases**: bots espejo y derribado, comodines, pasivas por rangos, Tac-Com, pistola de reparación, marcador, granadas incendiaria y aturdidora, poses propias para cargar piezas y montar torreta.
+
 ## Fases (cada una termina jugable con control)
 
 **Fase 0 — Cimientos** ✅: agentes, docs, CLAUDE.md, decisiones de diseño.
@@ -82,10 +86,10 @@ Formato: frontmatter `name`, `description`, `tools`, `model: inherit`; cuerpo co
 
 ## Decisiones tomadas
 Resumen; el detalle está en `docs/horda-gdd.md`.
-- Construcción **solo en el fabricador**; la pieza se **carga en las manos** y se coloca con RT.
+- La compra es **solo en el fabricador**; la pieza se **carga en las manos** y se coloca con RT.
 - Mejora: **desbloqueo por tipo** en el fabricador + **mejora por pieza** en sitio; las piezas nuevas siempre salen en Nv1.
 - **Mover sí** (en preparación), **vender no**, **sin límite** de piezas. Láser Nv4 **azul**, sin púrpura.
-- **25 oleadas** con final; **3 dificultades**; **bolsa de equipo**.
+- **50 oleadas** con final; **3 dificultades + Insano** (×0.5 · ×1 · ×2 · ×3 en vida y daño enemigos); **bolsa de equipo**.
 - **4 clases** obligatorias (Médico, Apoyo, Ingeniero, Reconocimiento) con pasivas permanentes rango 1–5.
 - **7 comodines místicos** en el radial ↑ (3 compartidos + 1 exclusivo por clase), con cargas que se pierden al morir.
 - **3 bots espejo** que reflejan tus compras en su clase, con arma fija de clase; no pierden cargas al morir.

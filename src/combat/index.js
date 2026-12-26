@@ -7,11 +7,14 @@
 
 import { initEntityWeapons, requestSwitch, stepWeapon, startReload, emitAmmo } from './weapons.js';
 import { stepMelee } from './melee.js';
+import { dealDamage } from './damage.js';
+import { createProjectiles } from './projectiles.js';
 
 export default function create() {
   let game = null;
   const offs = [];
-  const ctx = { physics: null, camera: null, infiniteAmmo: false };
+  const ctx = { physics: null, camera: null, infiniteAmmo: false, launch: null };
+  let projectiles = null;
 
   function resolveServices() {
     if (!ctx.physics && game.hasService('physics')) ctx.physics = game.service('physics');
@@ -48,7 +51,7 @@ export default function create() {
       for (const id in e.ammo) {
         const c = game.config.weapons[id];
         e.ammo[id].mag = c.magSize;
-        e.ammo[id].reserve = c.reserve;
+        e.ammo[id].reserve = Math.round(c.reserve * (e.reserveMult || 1));
       }
       e.weapon.mag = e.ammo[e.weapon.id].mag;
       e.weapon.reserve = e.ammo[e.weapon.id].reserve;
@@ -78,6 +81,19 @@ export default function create() {
       offs.push(g.events.on('weapon:switchRequest', (p) => {
         if (p) requestSwitch(game, p.who, p.slot, p.weaponId);
       }));
+      projectiles = createProjectiles(g);
+      ctx.launch = projectiles.launchWeapon;
+      // Servicio para IA, fortificaciones y modos (docs/arquitectura.md §3.7).
+      g.provide('combat', {
+        damage: (source, target, amount, part = 'body', point = null, weaponId = null, melee = false) =>
+          dealDamage(game, source, target, amount, part, point || target.pos, weaponId, melee),
+        explode: projectiles.explode,
+        launch: projectiles.launch,
+        hitscan: projectiles.hitscan,
+        refill: (e) => debugApi.refill(e),
+        initWeapons: (e) => initEntityWeapons(game, e),
+        clear: projectiles.clear,
+      });
       g.debug.register('combat', debugApi);
     },
     fixedUpdate(dt) {
@@ -90,9 +106,11 @@ export default function create() {
         if (e.alive === false) continue;
         stepMelee(game, e, dt, ctx);
         stepWeapon(game, e, dt, ctx);
+        projectiles.stepGrenade(e, dt, ctx);
       }
+      projectiles.fixedUpdate(dt);
     },
-    update(dt, alpha) {},
+    update(dt, alpha) { projectiles.update(dt, alpha); },
     dispose() {
       for (const off of offs) off();
       offs.length = 0;

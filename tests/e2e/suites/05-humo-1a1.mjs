@@ -31,12 +31,8 @@ export default {
     E = (fn, a) => page.evaluate(fn, a);
     adv = (ms) => E((ms) => window.__adv(ms), ms);
     st = () => E(() => window.__game.playerState());
-    // Empezar con A (el menú tiene "Empezar" accesible); si no, emitir menu:start.
-    await E(() => window.__pad.press('A', 300));
-    await new Promise((r) => setTimeout(r, 2500));
-    if ((await E(() => window.__game.state)) !== 'playing') {
-      await E(() => window.__game.events.emit('menu:start', { classId: 'medic', difficulty: 'normal' }));
-    }
+    // Campo de tiro (dianas): en el menú, A arranca la Horda (suite 20).
+    await E(() => window.__game.events.emit('menu:start', { classId: 'medic', difficulty: 'normal', mode: 'range' }));
     await waitFor(page, () => window.__game.player && window.__game.state === 'playing', { timeout: 10000, what: 'partida' });
     await E(() => {
       const g = window.__game; g.loop.stop();

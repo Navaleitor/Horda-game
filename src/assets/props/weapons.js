@@ -187,10 +187,76 @@ export function createPistol() {
   return { root, muzzle, grip, support, magazine };
 }
 
+// ---------------------------------------------------------------------------
+// Armas de la tienda: escopeta, francotirador, ametralladora pesada y lanzacohetes.
+// Mismos nodos y convención que el rifle; las poses usan las del rifle.
+// ---------------------------------------------------------------------------
+const grip = () => box(0.036, 0.11, 0.048, [0, -0.005, 0.012], [-0.28, 0, 0]);
+const stock = () => box(0.05, 0.1, 0.24, [0, 0.06, 0.2]);
+
+const SHOP_WEAPONS = {
+  shotgun: {
+    muzzle: [0, 0.1, -0.62], support: [0, 0.03, -0.36], mag: [0, 0.055, -0.13],
+    metal: () => [box(0.06, 0.085, 0.26, [0, 0.09, -0.04]), cylZ(0.02, 0.46, [0, 0.115, -0.39], 12), cylZ(0.016, 0.42, [0, 0.072, -0.36], 10)],
+    polymer: () => [grip(), stock(), box(0.06, 0.055, 0.16, [0, 0.068, -0.36])],
+    accent: () => [box(0.004, 0.02, 0.1, [0.032, 0.1, -0.04]), box(0.004, 0.02, 0.1, [-0.032, 0.1, -0.04])],
+    magazine: () => [box(0.03, 0.03, 0.09, [0, -0.01, 0])],
+  },
+  sniper: {
+    muzzle: [0, 0.1, -0.98], support: [0, 0.02, -0.37], mag: [0, 0.055, -0.13],
+    metal: () => [box(0.055, 0.08, 0.36, [0, 0.095, -0.08]), cylZ(0.013, 0.62, [0, 0.1, -0.6], 10), cylZ(0.024, 0.09, [0, 0.1, -0.94], 8),
+      cylZ(0.028, 0.24, [0, 0.19, -0.08], 14), cylZ(0.036, 0.05, [0, 0.19, -0.21], 14), box(0.02, 0.04, 0.14, [0, 0.155, -0.08])],
+    polymer: () => [grip(), stock(), box(0.055, 0.06, 0.3, [0, 0.07, -0.36]), box(0.04, 0.05, 0.14, [0, 0.13, 0.18])],
+    accent: () => [cylZ(0.026, 0.004, [0, 0.19, 0.041], 12), cylZ(0.032, 0.004, [0, 0.19, -0.236], 12)],
+    magazine: () => [box(0.03, 0.1, 0.09, [0, -0.05, 0])],
+  },
+  hmg: {
+    muzzle: [0, 0.1, -0.78], support: [0, 0.02, -0.36], mag: [0, 0.05, -0.12],
+    metal: () => [box(0.1, 0.13, 0.42, [0, 0.09, -0.08]), cylZ(0.034, 0.4, [0, 0.1, -0.5], 12), cylZ(0.016, 0.2, [0, 0.1, -0.7], 10),
+      box(0.02, 0.05, 0.2, [0, 0.19, -0.08])],
+    polymer: () => [grip(), stock(), box(0.09, 0.07, 0.16, [0, 0.045, -0.36])],
+    accent: () => [box(0.004, 0.03, 0.26, [0.052, 0.11, -0.08]), box(0.004, 0.03, 0.26, [-0.052, 0.11, -0.08])],
+    magazine: () => [box(0.13, 0.14, 0.14, [0, -0.07, 0])],
+  },
+  launcher: {
+    muzzle: [0, 0.14, -0.66], support: [0, 0.03, -0.34], mag: [0, 0.06, -0.12],
+    metal: () => [cylZ(0.07, 1.05, [0, 0.14, -0.13], 16), cylZ(0.085, 0.08, [0, 0.14, -0.62], 16), cylZ(0.085, 0.1, [0, 0.14, 0.38], 16)],
+    polymer: () => [grip(), box(0.05, 0.08, 0.06, [0, 0.05, -0.34]), box(0.03, 0.08, 0.14, [-0.085, 0.2, -0.1])],
+    accent: () => [cylZ(0.073, 0.03, [0, 0.14, -0.45], 16), cylZ(0.073, 0.03, [0, 0.14, 0.2], 16)],
+    magazine: () => [box(0.05, 0.05, 0.14, [0, -0.01, 0])],
+  },
+};
+
+function createShopWeapon(id) {
+  const D = SHOP_WEAPONS[id];
+  const M = getPropMaterials();
+  const root = new THREE.Group();
+  root.name = id;
+  root.add(
+    mesh(shared(`${id}.metal`, () => merge(D.metal())), M.gunMetal, `${id}Metal`),
+    mesh(shared(`${id}.polymer`, () => merge(D.polymer())), M.gunPolymer, `${id}Polymer`),
+    mesh(shared(`${id}.accent`, () => merge(D.accent())), M.gunAccent, `${id}Accent`),
+  );
+  const magazine = mesh(shared(`${id}.magazine`, () => merge(D.magazine())), M.gunMetal, 'magazine');
+  magazine.position.fromArray(D.mag);
+  storeHome(magazine);
+  root.add(magazine);
+  const muzzle = anchor('muzzle', D.muzzle);
+  const gripNode = anchor('grip', [0, 0, 0]);
+  const support = anchor('support', D.support);
+  root.add(muzzle, gripNode, support);
+  root.userData.weaponId = id;
+  return { root, muzzle, grip: gripNode, support, magazine };
+}
+
 /** Fábricas por id de arma (coincide con `inventory.slots` / `config.weapons`). */
 export const WEAPON_FACTORIES = Object.freeze({
   assaultRifle: createAssaultRifle,
   pistol: createPistol,
+  shotgun: () => createShopWeapon('shotgun'),
+  sniper: () => createShopWeapon('sniper'),
+  hmg: () => createShopWeapon('hmg'),
+  launcher: () => createShopWeapon('launcher'),
 });
 
 /** Crea el arma `weaponId` o devuelve null si no hay fábrica. */

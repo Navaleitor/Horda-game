@@ -1,0 +1,237 @@
+// Suite 20 — Modo Horda: menú, tienda, colocar, mejorar, reparar, montar, oleada, muerte y reintento.
+// El bucle se detiene y se avanza a mano (determinista). Dueño: qa-tester.
+import { assert, waitFor } from '../lib.mjs';
+
+let E, adv, pad;
+const press = async (b) => { await pad.down(b); await adv(40); await pad.up(b); await adv(60); };
+const near = (x, z, yaw = 0) => E(([x, z, yaw]) => window.__game.teleport(x, z, yaw), [x, z, yaw]);
+
+export default {
+  name: 'Horda',
+  waitState: 'menu',
+  async setup(ctx) {
+    const { page } = ctx;
+    pad = ctx.pad;
+    E = (fn, a) => page.evaluate(fn, a);
+    adv = (ms) => E((ms) => window.__adv(ms), ms);
+    assert.eq(await E(() => window.__game.config.difficultyOrder.join()), 'facil,normal,dificil,insano', 'dificultades');
+    await pad.press('A', 80);
+    await waitFor(page, () => window.__game.player && window.__game.state === 'playing', { timeout: 10000, what: 'partida' });
+    await E(() => {
+      const g = window.__game; g.loop.stop();
+      const dt = g.loop.fixedDt;
+      window.__adv = (ms) => {
+        const n = Math.max(1, Math.round(ms / 1000 / dt));
+        for (let i = 0; i < n; i++) { g.loop.stepN(1); for (const s of g.systems) if (s.update && (g.state === 'playing' || s.alwaysRun)) s.update(dt, 1); }
+      };
+    });
+    await pad.reset(); await adv(200);
+  },
+  cases: [
+    {
+      name: 'empezar entra en la horda: preparación de la oleada 1 con puntos iniciales',
+      async run() {
+        const r = await E(() => ({ m: window.__game.session.mode, p: window.__game.horde.phase, w: window.__game.horde.wave, pts: window.__game.economy.points, walk: window.__game.enemies.nav.stats().walkable }));
+        assert.eq(r.m, 'horde'); assert.eq(r.p, 'prep'); assert.eq(r.w, 1); assert.eq(r.pts, 1000); assert.gt(r.walk, 10000, 'celdas transitables');
+      },
+    },
+    {
+      name: 'las 3 entradas tienen camino hasta el jugador en la base',
+      async run() {
+        const r = await E(() => { const g = window.__game, n = g.enemies.nav; const f = n.field('t', 0, 21); return g.level.data.spawns.map((s) => ({ id: s.id, ...n.next(f, s.pos[0], s.pos[2]) })); });
+        for (const s of r) { assert.ok(s.ok, `sin camino desde ${s.id}`); assert.lt(s.dist, 200, s.id); }
+      },
+    },
+    {
+      name: 'X abre el fabricador; comprar una barrera, girarla y colocarla en el cuello A',
+      async run({ shot }) {
+        await near(0, 24.8, Math.PI); await adv(100);
+        await press('X');
+        assert.eq(await E(() => window.__game.hud.panel), 'shop', 'panel');
+        await E(() => window.__game.renderer.render(window.__game.scene, window.__game.camera));
+        await shot('tienda');
+        await press('A');
+        assert.eq(await E(() => window.__game.forts.carrying && window.__game.forts.carrying.type), 'barrier', 'pieza en manos');
+        assert.eq(await E(() => window.__game.economy.points), 700);
+        await near(-10, -5.9, 0); await adv(100);
+        assert.ok(await E(() => window.__game.forts.carrying.ok), 'fantasma válido');
+        await pad.trigger('RT', 1); await adv(60); await pad.trigger('RT', 0); await adv(60);
+        const f = await E(() => window.__game.forts.list.map((f) => ({ t: f.type, l: f.level, x: f.pos.x, z: f.pos.z })));
+        assert.eq(f.length, 1); assert.near(f[0].x, -10, 0.01, 'ajuste al hueco'); assert.near(f[0].z, -8.5, 0.01);
+        assert.eq(await E(() => window.__game.player.controlLock), null, 'control devuelto');
+      },
+    },
+    {
+      name: 'B cancela la pieza en manos y devuelve su coste',
+      async run() {
+        await near(0, 24.8, Math.PI); await adv(100);
+        await press('X'); await press('A');
+        assert.ok(await E(() => !!window.__game.forts.carrying), 'en manos'); assert.eq(await E(() => window.__game.economy.points), 400);
+        await press('B');
+        assert.eq(await E(() => window.__game.forts.carrying), null); assert.eq(await E(() => window.__game.economy.points), 700, 'reembolso');
+        assert.eq(await E(() => window.__game.player.controlLock), null);
+      },
+    },
+    {
+      name: 'los niveles se desbloquean con puntos y la pieza se mejora hasta Nv4 en las 4 defensas',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, E = g.economy, F = g.forts, out = {};
+          const b = F.list[0];
+          E.add(200000, 'test');
+          out.locked = F.options(b).find((o) => o.id === 'upgrade').enabled;
+          for (const t of g.config.forts.order) for (let i = 0; i < 3; i++) E.buy(`unlock:${t}`);
+          out.over = E.buy('unlock:barrier');
+          const list = [b, F.add('turret', 1, -3, 0, 4), F.add('sentry', 1, 3, 0, 4), F.add('decoy', 1, 0, 0, -3)];
+          for (const f of list) for (let i = 0; i < 3; i++) F.act(f, 'upgrade');
+          out.levels = list.map((f) => f.level);
+          out.max = F.act(b, 'upgrade');
+          return out;
+        });
+        assert.eq(r.locked, false, 'mejora sin desbloquear'); assert.eq(r.over, null); assert.eq(r.levels.join(), '4,4,4,4'); assert.eq(r.max, false);
+      },
+    },
+    {
+      name: 'mantener X repara cobrando puntos; toque abre el menú de la pieza',
+      async run({ shot }) {
+        await E(() => { const f = window.__game.forts.list[2]; f.hp = 100; });
+        await near(3, 6, 0); await adv(100);
+        const p0 = await E(() => window.__game.economy.points);
+        await pad.down('X'); await adv(1500); await pad.up('X'); await adv(60);
+        const r = await E(() => ({ hp: window.__game.forts.list[2].hp, p: window.__game.economy.points, panel: window.__game.hud.panel }));
+        assert.gt(r.hp, 180, 'HP'); assert.lt(r.p, p0, 'cobra'); assert.eq(r.panel, null, 'mantener no abre el menú');
+        await press('X');
+        assert.eq(await E(() => window.__game.hud.panel), 'fort');
+        await E(() => window.__game.renderer.render(window.__game.scene, window.__game.camera));
+        await shot('menu-pieza');
+        await press('B');
+        assert.eq(await E(() => window.__game.hud.panel), null);
+      },
+    },
+    {
+      name: 'comprar armas: escopeta, francotirador, ametralladora y lanzacohetes disparan y dañan',
+      async run() {
+        await near(-10, 2, 0);
+        for (const id of ['shotgun', 'sniper', 'hmg', 'launcher']) {
+          const r = await E((id) => {
+            const g = window.__game;
+            g.economy.buy(`weapon:${id}`); window.__adv(1200);
+            const e = g.enemies.spawn('brute', [-10, 0, -6]); window.__adv(700);
+            const c = g.service('camera'); c.setYawPitch(0, 0); window.__adv(50);
+            e.stunT = 99;
+            const dx = e.pos.x - g.player.pos.x;
+            c.setYawPitch(Math.atan2(-(e.pos.x - g.camera.position.x), -(e.pos.z - g.camera.position.z)), 0.0);
+            return { w: g.player.weapon.id, hp: e.hp, dx };
+          }, id);
+          assert.eq(r.w, id, 'arma equipada');
+          await pad.trigger('LT', 1); await adv(300); await pad.trigger('RT', 1); await adv(500); await pad.reset(); await adv(500);
+          const hp = await E(() => { const e = window.__game.enemies.list.find((e) => e.type === 'brute'); const h = e ? e.hp : 0; window.__game.enemies.clear(); return h; });
+          assert.lt(hp, r.hp, `${id} no hace daño`);
+        }
+      },
+    },
+    {
+      name: 'LB lanza una granada que explota',
+      async run() {
+        const n0 = await E(() => { window.__boom = 0; window.__game.events.on('combat:explosion', () => window.__boom++); return window.__game.player.grenades; });
+        await press('LB'); await adv(2200);
+        assert.eq(await E(() => window.__game.player.grenades), n0 - 1); assert.gt(await E(() => window.__boom), 0);
+      },
+    },
+    {
+      name: 'torreta manual: montar, disparar, calentar y bajar',
+      async run({ shot }) {
+        await near(-3, 6, 0);
+        await E(() => { const g = window.__game; g.forts.act(g.forts.list[1], 'mount'); window.__adv(100); const e = g.enemies.spawn('grunt', [-3, 0, -5]); e.stunT = 99; window.__e = e; window.__h0 = e.hp; });
+        await pad.trigger('RT', 1); await adv(1000);
+        await E(() => window.__game.renderer.render(window.__game.scene, window.__game.camera)); await shot('torreta');
+        const r = await E(() => ({ heat: window.__game.forts.list[1].heat, hp: window.__e.hp, h0: window.__h0, m: !!window.__game.forts.mounted }));
+        await pad.trigger('RT', 0); await press('B');
+        assert.ok(r.m); assert.gt(r.heat, 0.02); assert.lt(r.hp, r.h0);
+        assert.eq(await E(() => window.__game.forts.mounted), null);
+        await adv(100); assert.eq(await E(() => window.__game.player.controlLock), null);
+        await E(() => window.__game.enemies.clear());
+      },
+    },
+    {
+      name: 'mantener ↑ empieza la oleada; los robots llegan, las defensas matan y se cobran puntos',
+      async run({ shot }) {
+        await near(0, 21.5, 0);
+        await pad.down('Up'); await adv(900); await pad.up('Up');
+        assert.eq(await E(() => window.__game.horde.phase), 'wave');
+        const p0 = await E(() => window.__game.economy.points);
+        await E(() => { window.__game.player.damageTaken = 0; });
+        for (let i = 0; i < 24 && await E(() => window.__game.horde.phase === 'wave'); i++) await adv(5000);
+        const r = await E(() => ({ ph: window.__game.horde.phase, w: window.__game.horde.wave, k: window.__game.horde.stats.kills, p: window.__game.economy.points, left: window.__game.enemies.list.map((e) => [e.type, e.mode, e.pos.x.toFixed(1), e.pos.y.toFixed(1), e.pos.z.toFixed(1)].join(' ')) }));
+        assert.ok(r.ph !== 'wave', `la oleada no termina: ${r.left.join(' | ')}`);
+        assert.gt(r.k, 5, 'bajas'); assert.gt(r.p, p0, 'puntos');
+      },
+    },
+    {
+      name: 'todos los tipos de robot aparecen y se dibujan (captura)',
+      async run({ shot }) {
+        await E(() => {
+          const g = window.__game; g.enemies.clear(); g.teleport(0, 6, 0);
+          ['grunt', 'runner', 'sniper', 'exploder', 'brute', 'coloso', 'matriarca'].forEach((t, i) => { const e = g.enemies.spawn(t, [-7.5 + i * 2.5, 0, i > 4 ? -6 : -2], { yaw: Math.PI }); e.stunT = 99; e.frozenT = 0; });
+          g.service('camera').setYawPitch(0, 0.02); window.__adv(1000);
+          g.renderer.render(g.scene, g.camera);
+        });
+        await shot('robots');
+        await E(() => window.__game.enemies.clear());
+      },
+    },
+    {
+      name: 'nadie se queda atascado: el Tirador baja de la torre y el Coloso no pisotea a través de un muro',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, o = {}; g.player.damageTaken = 0; g.enemies.clear();
+          g.teleport(-5, 16.8, 0); window.__adv(100);
+          const s = g.enemies.spawn('sniper', [29.5, 6, -34], { fixed: true });
+          for (let i = 0; i < 60 && s.pos.y > 1; i++) window.__adv(1000);
+          o.y = s.pos.y; const x = s.pos.x, z = s.pos.z; window.__adv(4000); o.moved = Math.hypot(s.pos.x - x, s.pos.z - z);
+          g.enemies.clear();
+          const c = g.enemies.spawn('coloso', [0, 0, -30]); c.hp = c.maxHp = 1e9;
+          for (let i = 0; i < 40; i++) window.__adv(1000);
+          const t = c.target; o.d = Math.hypot(c.pos.x - t.pos.x, c.pos.z - t.pos.z); o.los = c.los; o.k = `${t.kind || t.type} ${c.pos.toArray().map((v) => v.toFixed(1))}`;
+          g.enemies.clear(); return o;
+        });
+        assert.lt(r.y, 1, 'el Tirador deja la torre'); assert.gt(r.moved, 2, 'y avanza');
+        assert.lt(r.d, 8, `el Coloso llega a su objetivo (${r.k})`); assert.ok(r.los, 'y lo ve');
+      },
+    },
+    {
+      name: 'la partida se guarda al preparar cada oleada',
+      async run() {
+        const r = await E(() => { const g = window.__game; g.horde.jump(9); window.__adv(200); const s = JSON.parse(localStorage.getItem(g.config.horde.saveKey) || 'null'); return { s, n: g.forts.list.length, p: g.economy.points }; });
+        assert.ok(r.s, 'guardado'); assert.eq(r.s.wave, 9); assert.ok(JSON.stringify(r.s).includes(String(r.p)), 'puntos');
+      },
+    },
+    {
+      name: 'morir → pantalla de fin → reintentar restaura puntos y defensas',
+      async run({ shot }) {
+        await E(() => { const g = window.__game; g.horde.jump(7); g.horde.ready(); window.__adv(500); g.economy.add(500, 'x'); g.player.damageTaken = 1; window.__snap = g.forts.list.length; g.player.applyDamage(1e6, { source: null }); });
+        await adv(2500);
+        assert.eq(await E(() => window.__game.hud.panel), 'end');
+        await E(() => window.__game.renderer.render(window.__game.scene, window.__game.camera)); await shot('fin');
+        await press('A'); await adv(100);
+        const r = await E(() => ({ ph: window.__game.horde.phase, w: window.__game.horde.wave, alive: window.__game.player.alive, hp: window.__game.player.hp, n: window.__game.forts.list.length, s: window.__snap, panel: window.__game.hud.panel, mode: window.__game.player.move.mode }));
+        assert.eq(r.ph, 'prep'); assert.eq(r.w, 7); assert.ok(r.alive); assert.gt(r.hp, 0); assert.eq(r.n, r.s); assert.eq(r.panel, null); assert.eq(r.mode, 'idle');
+      },
+    },
+    {
+      name: 'insano: vida ×3 y daño ×3 frente a normal; fácil ×0,5',
+      async run() {
+        const r = await E(() => { const g = window.__game, o = {}; for (const d of g.config.difficultyOrder) { g.session.difficulty = d; g.horde.jump(1); g.horde.ready(); const e = g.enemies.spawn('grunt', [0, 0, -30]); o[d] = [e.maxHp, g.enemies.scale.damage]; g.enemies.clear(); } g.session.difficulty = 'normal'; return o; });
+        assert.near(r.insano[0] / r.normal[0], 3, 1e-6); assert.near(r.insano[1] / r.normal[1], 3, 1e-6); assert.near(r.facil[0] / r.normal[0], 0.5, 1e-6); assert.near(r.facil[1], 0.5, 1e-6);
+      },
+    },
+    {
+      name: 'victoria al superar la oleada 50',
+      async run() {
+        await E(() => { const g = window.__game; g.horde.jump(50); g.horde.ready(); window.__adv(100); g.horde.skipSpawns(); g.enemies.clear(); });
+        await adv(2500);
+        assert.eq(await E(() => window.__game.horde.phase), 'victory'); assert.eq(await E(() => window.__game.hud.panel), 'end');
+      },
+    },
+  ],
+};

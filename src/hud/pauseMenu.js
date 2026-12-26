@@ -8,25 +8,24 @@ import { glyph, padGlyph } from './glyphs.js';
 const CONTROLS = [
   [['LS'], 'Mover', 'Navegar'],
   [['RS'], 'Cámara', '—'],
-  [['L3'], 'Sin función', '—'],
+  [['L3'], 'Agacharse / levantarse', '—'],
   [['R3'], 'Cambiar de hombro', '—'],
   [['A'], 'Cobertura · A + dirección en cobertura = SWAT / deslizar a la contigua · sin cobertura a tiro = maroma (quieto: hacia delante) · doble toque = maroma', 'Seleccionar / comprar'],
   [['Y'], 'Saltar · trepar · saltar sobre cobertura', '—'],
-  [['B'], 'Golpe cuerpo a cuerpo · cargando pieza: soltarla', 'Atrás / cerrar'],
-  [['X'], 'Interactuar · mantener sobre aliado derribado = revivir · toque sobre fortificación = radial', '—'],
-  [['RB'], 'Recargar (toque de nuevo = recarga activa)', 'Pestaña →'],
-  [['LB'], 'Toque = granada rápida · mantener = Tac-Com', 'Pestaña ←'],
+  [['B'], 'Golpe cuerpo a cuerpo · cargando pieza: cancelar · en torreta: bajar', 'Atrás / cerrar'],
+  [['X'], 'Fabricador · toque sobre una defensa = menú (mejorar, mover, montar) · mantener = reparar', '—'],
+  [['RB'], 'Recargar (toque de nuevo = recarga activa) · cargando pieza: girar', 'Pestaña →'],
+  [['LB'], 'Granada · cargando pieza: girar', 'Pestaña ←'],
   [['LT'], 'Apuntar', '—'],
   [['RT'], 'Disparar · cargando pieza: colocar', '—'],
   [['Left', 'Right'], 'Rifle de asalto / arma comprada', 'Navegar'],
-  [['Down'], 'Pistola (o pistola de reparación)', 'Navegar'],
-  [['Up'], 'Mantener = radial de comodines (elegir con RS, soltar = activar)', 'Navegar'],
-  [['View'], 'Mantener = marcador', '—'],
+  [['Down'], 'Pistola', 'Navegar'],
+  [['Up'], 'Mantener en la preparación = empezar la oleada ya', 'Navegar'],
   [['Menu'], 'Pausa', 'Pausa'],
 ];
 
 const KEYBOARD_NOTE = 'Teclado (respaldo): WASD mover · ratón mirar · Espacio cobertura · C saltar · '
-  + 'F melee · R recargar · clic der. apuntar · clic izq. disparar · Q hombro · 1/2/3 armas · Esc pausa · Enter confirmar.';
+  + 'F melee · R recargar · clic der. apuntar · clic izq. disparar · Q hombro · Z agacharse · E interactuar · G granada · 1/2/3 armas · 4 mantener = empezar oleada · Esc pausa · Enter confirmar.';
 
 export function createControlsPanel(parent) {
   const el = document.createElement('div');
@@ -90,7 +89,7 @@ export function createPauseMenu(parent, { onResume, onControls, onQuit }) {
       <div class="hz-modal hz-panel hz-confirm">
         <div class="hz-hazard"></div>
         <h3>¿Salir al menú?</h3>
-        <p>Se perderá el progreso de la partida.</p>
+        <p>La partida se guarda al empezar cada preparación: podrás continuar desde esa oleada.</p>
         <div class="hz-pause-list"><div class="hz-item" data-c="0">Cancelar</div><div class="hz-item" data-c="1">Salir</div></div>
       </div>
     </div>

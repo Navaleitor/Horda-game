@@ -203,6 +203,8 @@ function faceTo(x, z, tx, tz) {
 }
 
 const playerStart = { pos: [0.65, 0, 14], yaw: 0 };
+/** Inicio en modo Horda: sobre la base, delante del fabricador. */
+const hordeStart = { pos: [0, BASE_Y, 21.5], yaw: 0 };
 const PX = playerStart.pos[0];
 const PZ = playerStart.pos[2];
 
@@ -281,6 +283,7 @@ const outpost = {
   fabricator,
   sniperPositions,
   playerStart,
+  hordeStart,
   targets,
 };
 

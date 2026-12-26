@@ -9,6 +9,26 @@ import { createInventory } from './inventory.js';
 const _promptCover = { swat: false, adjacent: false };
 const _q = new THREE.Vector3();
 
+/**
+ * Filtro de entrada según e.controlLock (arquitectura §3.6): null = todo · 'menu' / 'mounted' = nada ·
+ * 'carry' = solo moverse, saltar y cambiar de hombro (LB/RB/RT/B los usa fortifications).
+ */
+const LOCK_ALLOW = { menu: [], mounted: [], carry: ['jump', 'shoulder'] };
+const ZERO_AXIS = Object.freeze({ x: 0, y: 0 });
+function createInputGate(input, e) {
+  const ok = (a) => !e.controlLock || LOCK_ALLOW[e.controlLock].includes(a);
+  return {
+    down: (a) => ok(a) && input.down(a),
+    pressed: (a) => ok(a) && input.pressed(a),
+    released: (a) => ok(a) && input.released(a),
+    heldTime: (a) => (ok(a) ? input.heldTime(a) : 0),
+    lastHeld: (a) => input.lastHeld(a),
+    doubleTap: (a) => ok(a) && input.doubleTap(a),
+    axis: (n) => (n === 'move' && e.controlLock && e.controlLock !== 'carry' ? ZERO_AXIS : input.axis(n)),
+    rumble: (s, w, ms) => input.rumble(s, w, ms),
+  };
+}
+
 export function createPlayerController(game, e) {
   const P = game.config.player;
   const CC = game.config.cover;
@@ -17,7 +37,7 @@ export function createPlayerController(game, e) {
 
   const ctx = {
     game, e,
-    input: game.service('input'),
+    input: createInputGate(game.service('input'), e),
     physics: game.service('physics'),
     camera: null,
     camYaw: e.yaw, camPitch: 0,
@@ -107,6 +127,7 @@ export function createPlayerController(game, e) {
   }
   function updatePrompts(dt) {
     promptT -= dt;
+    if (e.controlLock) { hideAllPrompts(); return; }
     if (promptT > 0) return;
     promptT = P.promptInterval;
     const ph = ctx.physics;
@@ -148,9 +169,28 @@ export function createPlayerController(game, e) {
     body.max.set(x + r, y + h - hs * 2, z + r);
   }
 
+  let deadShown = false;
+  function stepDead() {
+    const it = e.intent;
+    it.aim = it.fire = it.firePressed = it.reloadPressed = it.meleePressed = it.grenadePressed = false;
+    e.aiming = false;
+    e.vel.set(0, 0, 0);
+    if (deadShown) return;
+    deadShown = true;
+    cover.reset(); movement.reset(); hideAllPrompts();
+    setMode('death');
+    rigKey = 'death'; upperKey = 'none';
+    if (e.rig) { e.rig.setUpper('none', rigParams); e.rig.setState('death', rigParams); }
+    for (const h of e.hitboxes) { h.min.set(0, -99, 0); h.max.set(0, -99, 0); }
+  }
+
   // ── Paso ─────────────────────────────────────────────────────────────────
   function step(dt) {
     const I = ctx.input;
+    if (!e.alive) { stepDead(); return; }
+    if (e.controlLock === 'mounted' || e.controlLock === 'carry') {
+      if (cover.inCover) cover.reset();
+    }
     if (!ctx.camera && game.hasService('camera')) ctx.camera = game.service('camera');
     const cam = ctx.camera;
     ctx.camYaw = cam ? cam.yaw : e.yaw;
@@ -195,6 +235,7 @@ export function createPlayerController(game, e) {
     it.firePressed = I.pressed('fire') && !blocked;
     it.reloadPressed = I.pressed('reload') && e.move.mode !== 'vault' && e.move.mode !== 'climb';
     it.meleePressed = I.pressed('melee') && !blocked;
+    it.grenadePressed = I.pressed('lb') && !blocked;
     e.aiming = it.aim;
 
     updateHitboxes();
@@ -207,6 +248,7 @@ export function createPlayerController(game, e) {
   function teleport(x, z, yaw = e.yaw, y = null) {
     cover.reset();
     movement.reset();
+    deadShown = false;
     let gy = y;
     if (gy == null) {
       _o.set(x, P.teleportProbeHeight, z);

@@ -88,12 +88,12 @@ export function createTpsCamera(game) {
     const aiming = !!p.aiming;
 
     // ── Mirar (RS / ratón) ────────────────────────────────────────────────
-    if (playing && dt > 0) {
+    if (playing && dt > 0 && p.controlLock !== 'menu' && p.alive !== false) {
       const look = input.axis('look');
       const m = Math.hypot(look.x, look.y);
       if (m > 0) {
         const curved = Math.pow(m, IN.lookCurve) / m;
-        const sens = aiming ? IN.lookSensitivityAim : IN.lookSensitivity;
+        const sens = (aiming ? IN.lookSensitivityAim : IN.lookSensitivity) * Math.min(1, st.fov / C.fovAim);
         const A = IN.lookAccel;
         if (m >= A.threshold && !aiming) st.lookAccelT += dt; else st.lookAccelT = 0;
         const accel = 1 + (A.max - 1) * clamp((st.lookAccelT - A.delay) / A.time, 0, 1);
@@ -106,7 +106,7 @@ export function createTpsCamera(game) {
       }
       const mouse = input.consumeMouseLook();
       if (mouse.x || mouse.y) {
-        const ms = IN.mouseSensitivity * (aiming ? IN.mouseAimScale : 1);
+        const ms = IN.mouseSensitivity * Math.min(1, st.fov / C.fovAim) * (aiming ? IN.mouseAimScale : 1);
         st.yaw -= mouse.x * ms;
         st.pitch -= mouse.y * ms * (IN.lookInvertY ? -1 : 1);
       }
@@ -127,7 +127,8 @@ export function createTpsCamera(game) {
       st.off.y += (_target.y - st.off.y) * k;
       st.off.z += (_target.z - st.off.z) * k;
       st.side += (wantSide - st.side) * expK(C.shoulderSwapSpeed, dt);
-      const fovT = aiming ? C.fovAim : C.fov;
+      const wc = p.weapon && game.config.weapons[p.weapon.id];
+      const fovT = aiming ? ((wc && wc.fovAim) || C.fovAim) : C.fov;
       st.fov += (fovT - st.fov) * expK(C.fovLerpSpeed, dt);
     }
 

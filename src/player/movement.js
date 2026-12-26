@@ -181,6 +181,7 @@ export function createMovement(ctx) {
       else if (mag < P.stickRunMin) { target = P.speed.jog; mode = 'jog'; }
       else { target = P.speed.run; mode = 'run'; }
     }
+    target *= e.speedMult || 1;   // peso del arma, pieza en manos, clase
     const tx = ctx.wish.x * target, tz = ctx.wish.z * target;
     const dvx = tx - e.vel.x, dvz = tz - e.vel.z;
     const dv = Math.hypot(dvx, dvz);

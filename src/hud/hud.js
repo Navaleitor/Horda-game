@@ -37,7 +37,6 @@ export function createGameHud(parent, game) {
     <div class="hz-toast"></div>
     <div class="hz-wpn">
       <div class="hz-slots">
-        <div class="hz-slot s3"><span>Comodín</span></div>
         <div class="hz-slot s0"><span></span></div><div class="hz-slot s1"><span></span></div><div class="hz-slot s2"><span></span></div>
       </div>
       <div class="hz-wbox hz-panel">
@@ -101,7 +100,8 @@ export function createGameHud(parent, game) {
   }
   function shortName(id) {
     if (!id) return 'Vacía';
-    return weaponName(id).split(' ')[0];
+    const w = cfg.weapons[id];
+    return (w && w.short) || weaponName(id).split(' ')[0];
   }
 
   function renderSlots() {

@@ -28,7 +28,7 @@ const _fallbackRay = { origin: new THREE.Vector3(), dir: new THREE.Vector3() };
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
 
-const rayOpts = { ignore: null, entities: true };
+const rayOpts = { ignore: null, ignoreTeam: null, entities: true };
 
 // Copia propia del impacto (physics puede reutilizar su objeto entre llamadas).
 const hit = {
@@ -86,7 +86,7 @@ function ensureAmmo(game, entity, id) {
   let a = entity.ammo[id];
   if (!a) {
     const c = weaponCfg(game, id);
-    a = entity.ammo[id] = { mag: c.magSize, reserve: c.reserve, buffT: 0 };
+    a = entity.ammo[id] = { mag: c.magSize, reserve: Math.round(c.reserve * (entity.reserveMult || 1)), buffT: 0 };
   }
   return a;
 }
@@ -327,24 +327,26 @@ export function getAimRay(game, entity, camera) {
   return _fallbackRay;
 }
 
-function fire(game, entity, c, ctx) {
-  const w = entity.weapon;
-  if (!ctx.infiniteAmmo) { w.mag--; syncAmmo(entity); }
-  w.shots++;
-  // Fuego continuo: se arrastra el sobrante (< 1 paso). Tras reposo, se parte de 0.
-  if (w.fireT <= -game.config.core.fixedDt + 1e-9) w.fireT = 0;
-  w.fireT += 1 / c.fireRate;
+/** Multiplicador por distancia (escopeta). */
+function falloff(c, d) {
+  if (!c.falloffStart || d <= c.falloffStart) return 1;
+  const k = Math.min(1, (d - c.falloffStart) / (c.falloffEnd - c.falloffStart));
+  return 1 - (1 - c.falloffMin) * k;
+}
 
-  const aim = getAimRay(game, entity, ctx.camera);
+/** Un rayo del disparo (los perdigones llaman varias veces). Devuelve el impacto o null. */
+function castShot(game, entity, c, ctx, aim, first) {
+  const w = entity.weapon;
   _aimDir.copy(aim.dir).normalize();
   applySpread(_aimDir, currentSpread(game, entity, c), game.rng);
-  computeMuzzle(game, entity, _aimDir, _muzzle);
+  if (first) computeMuzzle(game, entity, _aimDir, _muzzle);
 
   // 1) rayo de la mira, empezando a la altura de la boca del cañón
   const t0 = Math.max(0, _rayOrigin.subVectors(_muzzle, aim.origin).dot(_aimDir));
   _rayOrigin.copy(aim.origin).addScaledVector(_aimDir, t0);
   const physics = ctx.physics;
   rayOpts.ignore = entity;
+  rayOpts.ignoreTeam = entity.team || null;
   let result = null;
   const h1 = physics ? physics.raycast(_rayOrigin, _aimDir, c.range, rayOpts) : null;
   if (h1) { result = copyHit(h1); _aimPoint.copy(hit.point); }
@@ -360,9 +362,15 @@ function fire(game, entity, c, ctx) {
   } else {
     _shotDir.copy(_aimDir);
   }
-  _end.copy(result ? result.point : _aimPoint);
 
-  emitFx(game, 'muzzle', _muzzle, _shotDir, null);
+  if (c.projectile) {
+    if (ctx.launch) ctx.launch(entity, c, _muzzle, _shotDir, damageMult(game, entity, c, false));
+    emitFx(game, 'muzzle', _muzzle, _shotDir, null);
+    return null;
+  }
+
+  _end.copy(result ? result.point : _aimPoint);
+  if (first) emitFx(game, 'muzzle', _muzzle, _shotDir, null);
   emitFx(game, 'tracer', _muzzle, _shotDir, _end);
   // impact: dir = normal de la superficie; sobre entidades sin calcomanía; rojo en headshot.
   if (result) {
@@ -370,18 +378,51 @@ function fire(game, entity, c, ctx) {
     const color = onEntity && result.part === 'head' ? game.config.weapons.headshotImpactColor : undefined;
     emitFx(game, 'impact', result.point, result.normal, null, color, !onEntity);
   }
+  if (result && result.entity) {
+    const target = result.entity;
+    const d = _muzzle.distanceTo(result.point);
+    const dmg = c.damage * damageMult(game, entity, c, result.part === 'head') * falloff(c, d);
+    dealDamage(game, entity, target, dmg, result.part || 'body', result.point, w.id, false);
+    // Perforación (francotirador): sigue recto a través del objetivo.
+    let prev = target;
+    for (let n = c.pierce || 0; n > 0 && physics; n--) {
+      rayOpts.ignore = prev;
+      _rayOrigin.copy(hit.point).addScaledVector(_shotDir, 0.05);
+      const h = physics.raycast(_rayOrigin, _shotDir, c.range, rayOpts);
+      if (!h || !h.entity) break;
+      copyHit(h);
+      prev = h.entity;
+      dealDamage(game, entity, prev, c.damage * damageMult(game, entity, c, hit.part === 'head'), hit.part || 'body', hit.point, w.id, false);
+    }
+    rayOpts.ignore = entity;
+  }
+  return result;
+}
+
+function damageMult(game, entity, c, head) {
+  let m = entity.damageMult || 1;
+  if (head) m *= c.headshotMult * (entity.headshotMult || 1);
+  if (entity.weapon.buffT > 0) m *= game.config.activeReload.perfectDamageMult;
+  return m;
+}
+
+function fire(game, entity, c, ctx) {
+  const w = entity.weapon;
+  if (!ctx.infiniteAmmo) { w.mag--; syncAmmo(entity); }
+  w.shots++;
+  // Fuego continuo: se arrastra el sobrante (< 1 paso). Tras reposo, se parte de 0.
+  if (w.fireT <= -game.config.core.fixedDt + 1e-9) w.fireT = 0;
+  w.fireT += 1 / c.fireRate;
+
+  const aim = getAimRay(game, entity, ctx.camera);
+  const n = c.pellets || 1;
+  let result = null;
+  for (let i = 0; i < n; i++) result = castShot(game, entity, c, ctx, aim, i === 0) || result;
 
   pFired.who = entity;
   pFired.weaponId = w.id;
   pFired.hit = result;
   game.events.emit('weapon:fired', pFired);
-
-  if (result && result.entity) {
-    const head = result.part === 'head';
-    let dmg = c.damage * (head ? c.headshotMult : 1);
-    if (w.buffT > 0) dmg *= game.config.activeReload.perfectDamageMult;
-    dealDamage(game, entity, result.entity, dmg, result.part || 'body', result.point, w.id, false);
-  }
   emitAmmo(game, entity);
 }
 

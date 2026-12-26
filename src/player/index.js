@@ -17,12 +17,88 @@ export default function create() {
   let entity = null;
   const offs = [];
   let nextId = 1;
+  const hurt = { amount: 0, source: null };
+  const died = { who: null, by: null };
+
+  /** Vida, regeneración, velocidad y multiplicadores según clase, arma y mejoras de la tienda. */
+  function applyStats() {
+    const e = entity;
+    if (!e) return;
+    const horde = game.session.mode === 'horde';
+    const k = (horde && game.config.classes[e.classId].perks) || {};
+    const up = game.hasService('economy') && horde ? game.service('economy').upgrades : null;
+    const U = game.config.shop.upgrades;
+    const max = Math.round(game.config.player.maxHp * (k.maxHp || 1)) + (up ? up.vitality * U.vitality.step : 0);
+    if (max !== e.maxHp) { e.hp = Math.min(max, e.hp + Math.max(0, max - e.maxHp)); e.maxHp = max; }
+    e.damageMult = 1 + (up ? up.damage * U.damage.step : 0);
+    e.headshotMult = k.headshot || 1;
+    e.reserveMult = k.reserve || 1;
+    e.regenMult = k.regen || 1;
+    e.classSpeed = k.speed || 1;
+    e.grenadeMax = game.config.grenades.max + (k.grenades || 0);
+  }
+
+  function giveWeapon(id) {
+    const e = entity;
+    if (!e) return;
+    if (e.inventory.slots[1] === id) { game.service('combat').refill(e); return; }
+    delete e.ammo[id];
+    e.inventory.slots[1] = id;
+    e.inventory.current = 1;
+    game.events.emit('weapon:switchRequest', { who: e, slot: 1, weaponId: id });
+  }
+
+  const service = {
+    applyStats,
+    giveWeapon,
+    /** Estado que se guarda entre oleadas (JSON). */
+    serialize() {
+      const e = entity;
+      const ammo = {};
+      for (const id in e.ammo) ammo[id] = { mag: e.ammo[id].mag, reserve: e.ammo[id].reserve };
+      return { slots: [...e.inventory.slots], current: e.inventory.current, ammo, grenades: e.grenades };
+    },
+    /** Reaparece en el inicio con el inventario dado (reintentar oleada / continuar partida). */
+    restore(s) {
+      const e = entity;
+      applyStats();
+      e.alive = true; e.controlLock = null; e.mounted = null;
+      e.hp = e.maxHp; e.sinceHit = 99;
+      if (s) {
+        e.inventory.slots = [...s.slots];
+        e.inventory.current = s.current;
+        game.service('combat').initWeapons(e);
+        for (const id in s.ammo) e.ammo[id] = { mag: s.ammo[id].mag, reserve: s.ammo[id].reserve, buffT: 0 };
+        const w = e.weapon, a = e.ammo[w.id];
+        w.mag = a.mag; w.reserve = a.reserve;
+        e.grenades = s.grenades;
+        ctl.inventory.attachVisual(w.id);
+        game.events.emit('weapon:switched', { who: e, weaponId: w.id, slot: w.slot });
+        game.events.emit('weapon:ammo', { who: e, weaponId: w.id, mag: w.mag, reserve: w.reserve, magSize: w.magSize });
+      }
+      const st = game.service('level').hordeStart || game.service('level').playerStart;
+      ctl.teleport(st.pos[0], st.pos[2], st.yaw, st.pos[1]);
+    },
+    placeAt(x, y, z, yaw) { ctl.teleport(x, z, yaw, y); },
+  };
+
+  /** Regeneración y peso (paso fijo). */
+  function stepVitals(dt) {
+    const e = entity, V = game.config.vitals;
+    e.sinceHit += dt;
+    if (game.session.mode === 'horde' && e.alive && e.hp < e.maxHp && e.sinceHit > V.regenDelay) {
+      e.hp = Math.min(e.maxHp, e.hp + V.regenRate * e.regenMult * (e.maxHp / 100) * dt);
+    }
+    const wc = e.weapon && game.config.weapons[e.weapon.id];
+    e.speedMult = e.classSpeed * (e.controlLock === 'carry' ? game.config.forts.carrySpeed : ((wc && wc.moveMult) || 1));
+  }
 
   function despawn() {
     if (!entity) return;
     if (ctl) { ctl.hideAllPrompts(); ctl.dispose(); }
     if (entity.object3d && entity.object3d.parent) entity.object3d.parent.remove(entity.object3d);
     game.removeEntity(entity);
+    game.service('physics').removeEntity(entity);
     if (game.player === entity) game.player = null;
     entity = null;
     ctl = null;
@@ -47,9 +123,22 @@ export default function create() {
       yaw, prevYaw: yaw,
       hp: P.maxHp, maxHp: P.maxHp, alive: true,
       applyDamage(amount, info) {
-        // Fase 1a: sin derribado (llega con downed.js en Fase 2). La vida no baja de 0.
+        // En el campo de tiro (session.mode 'range') la vida no baja de 0 pero no se muere.
         if (!e.alive) return { killed: false };
-        e.hp = Math.max(0, e.hp - Math.max(0, amount || 0));
+        const dmg = Math.max(0, amount || 0) * (e.damageTaken == null ? 1 : e.damageTaken);
+        e.hp = Math.max(0, e.hp - dmg);
+        e.sinceHit = 0;
+        const src = info && info.source;
+        if (dmg > 0) {
+          hurt.amount = dmg; hurt.source = src || null;
+          game.events.emit('player:hurt', hurt);
+        }
+        if (e.hp <= 0 && game.session.mode === 'horde') {
+          e.alive = false;
+          died.who = e; died.by = src || null;
+          game.events.emit('player:died', died);
+          return { killed: true };
+        }
         return { killed: false };
       },
       hitboxes: [
@@ -67,12 +156,15 @@ export default function create() {
       aiming: false,
       shoulder: 1,
       crouched: false,
-      intent: { fire: false, firePressed: false, reloadPressed: false, meleePressed: false, aim: false },
+      intent: { fire: false, firePressed: false, reloadPressed: false, meleePressed: false, grenadePressed: false, aim: false },
       inventory: { slots: [...game.config.weapons.startSlots], current: 0 },
       weapon: null,
       ammo: {},
       weaponProp: null,
       rig: null,
+      controlLock: null,      // null | 'menu' | 'mounted' | 'carry' (ver playerController)
+      sinceHit: 99, grenades: game.config.grenades.start, grenadeMax: game.config.grenades.max,
+      damageMult: 1, headshotMult: 1, reserveMult: 1, regenMult: 1, classSpeed: 1, speedMult: 1,
     };
     soldier.root.position.copy(e.pos);
     soldier.root.rotation.y = yaw;
@@ -82,6 +174,10 @@ export default function create() {
     game.addEntity(e);
     game.player = e;
     entity = e;
+    game.service('physics').addEntity(e);   // los enemigos necesitan poder acertarle
+    applyStats();
+    e.hp = e.maxHp;
+    if (game.session.mode === 'horde') e.grenades += (game.config.classes[cls].perks || {}).grenades || 0;
     ctl = createPlayerController(game, e);
     ctl.inventory.attachVisual(e.inventory.slots[e.inventory.current]);
     ctl.teleport(e.pos.x, e.pos.z, yaw, sp[1]);
@@ -110,7 +206,19 @@ export default function create() {
     name: 'player',
     init(g) {
       game = g;
+      g.provide('player', service);
       offs.push(g.events.on('menu:start', spawn));
+      offs.push(g.events.on('shop:purchased', ({ item }) => {
+        if (!entity) return;
+        if (item.kind === 'weapon') giveWeapon(item.weaponId);
+        else if (item.kind === 'ammo') g.service('combat').refill(entity);
+        else if (item.kind === 'grenade') entity.grenades = Math.min(entity.grenadeMax, entity.grenades + 1);
+        else if (item.kind === 'upgrade') applyStats();
+      }));
+      offs.push(g.events.on('player:hurt', () => {
+        const S = g.config.vitals.hitShake;
+        if (ctl) { ctl.ctx.rumble('meleeHit'); g.service('camera').shake(S.amp, S.dur); }
+      }));
       offs.push(g.events.on('weapon:switched', (ev) => {
         if (entity && ev.who === entity && ctl) ctl.inventory.attachVisual(ev.weaponId);
       }));
@@ -133,7 +241,7 @@ export default function create() {
       }
     },
     fixedUpdate(dt) {
-      if (ctl) ctl.step(dt);
+      if (ctl) { stepVitals(dt); ctl.step(dt); }
     },
     update(dt, alpha) {
       const e = entity;

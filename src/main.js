@@ -18,6 +18,11 @@ import createPlayer from './player/index.js';
 import createCombat from './combat/index.js';
 import createCamera from './camera/index.js';
 import createHud from './hud/index.js';
+import createEconomy from './economy/index.js';
+import createForts from './fortifications/index.js';
+import createAi from './ai/index.js';
+import createAudio from './audio/index.js';
+import createHorde from './modes/hordeMode.js';
 
 /* global __DEBUG__ */
 
@@ -69,7 +74,8 @@ async function boot() {
   window.addEventListener('resize', onResize);
 
   // menu:start — core fija la sesión ANTES de que ningún sistema reciba el evento…
-  game.events.on('menu:start', ({ classId, difficulty }) => {
+  game.events.on('menu:start', ({ classId, difficulty, mode }) => {
+    game.session.mode = mode || 'range';
     game.session.classId = classId;
     game.session.difficulty = difficulty || config.defaultDifficulty;
   });
@@ -89,9 +95,14 @@ async function boot() {
   await register(createFx());               // 6
   await register(createPlayer());           // 7
   await register(createCombat());           // 8
-  await register(createCamera());           // 9 → servicio 'camera'
-  await register(createHud());              // 10
-  if (__DEBUG__) await register(createDebug()); // 11 (solo --debug)
+  await register(createEconomy());          // 9 → servicio 'economy'
+  await register(createForts());            // 10 → servicio 'forts'
+  await register(createAi());               // 11 → servicio 'enemies' (la malla de navegación necesita el mapa completo)
+  await register(createCamera());           // 12 → servicio 'camera'
+  await register(createHorde());            // 13 → servicio 'horde'
+  await register(createAudio());            // 14
+  await register(createHud());              // 15
+  if (__DEBUG__) await register(createDebug()); // 16 (solo --debug)
 
   // …y pasa a 'playing' DESPUÉS de que todos los sistemas lo hayan procesado (spawn del jugador).
   game.events.on('menu:start', () => {

@@ -1,0 +1,182 @@
+{
+  "fase": "horda",
+  "fecha": "2026-12-26T18:18:34.977Z",
+  "chromiumArgs": [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "build": {
+    "ok": "omitido (--no-build)",
+    "release": null,
+    "debug": null,
+    "sizes": {
+      "horda.html": 4837499,
+      "horda-debug.html": 5659522
+    }
+  },
+  "suites": [
+    {
+      "file": "20-horda.mjs",
+      "name": "Horda",
+      "cases": [
+        {
+          "name": "(setup)",
+          "status": "PASS",
+          "ms": 925,
+          "error": null
+        },
+        {
+          "name": "empezar entra en la horda: preparación de la oleada 1 con puntos iniciales",
+          "status": "PASS",
+          "ms": 10,
+          "error": null
+        },
+        {
+          "name": "las 3 entradas tienen camino hasta el jugador en la base",
+          "status": "PASS",
+          "ms": 18,
+          "error": null
+        },
+        {
+          "name": "X abre el fabricador; comprar una barrera, girarla y colocarla en el cuello A",
+          "status": "PASS",
+          "ms": 591,
+          "error": null
+        },
+        {
+          "name": "B cancela la pieza en manos y devuelve su coste",
+          "status": "PASS",
+          "ms": 85,
+          "error": null
+        },
+        {
+          "name": "los niveles se desbloquean con puntos y la pieza se mejora hasta Nv4 en las 4 defensas",
+          "status": "PASS",
+          "ms": 71,
+          "error": null
+        },
+        {
+          "name": "mantener X repara cobrando puntos; toque abre el menú de la pieza",
+          "status": "PASS",
+          "ms": 665,
+          "error": null
+        },
+        {
+          "name": "comprar armas: escopeta, francotirador, ametralladora y lanzacohetes disparan y dañan",
+          "status": "PASS",
+          "ms": 480,
+          "error": null
+        },
+        {
+          "name": "LB lanza una granada que explota",
+          "status": "PASS",
+          "ms": 58,
+          "error": null
+        },
+        {
+          "name": "torreta manual: montar, disparar, calentar y bajar",
+          "status": "PASS",
+          "ms": 618,
+          "error": null
+        },
+        {
+          "name": "mantener ↑ empieza la oleada; los robots llegan, las defensas matan y se cobran puntos",
+          "status": "PASS",
+          "ms": 342,
+          "error": null
+        },
+        {
+          "name": "todos los tipos de robot aparecen y se dibujan (captura)",
+          "status": "PASS",
+          "ms": 289,
+          "error": null
+        },
+        {
+          "name": "nadie se queda atascado: el Tirador baja de la torre y el Coloso no pisotea a través de un muro",
+          "status": "PASS",
+          "ms": 532,
+          "error": null
+        },
+        {
+          "name": "la partida se guarda al preparar cada oleada",
+          "status": "PASS",
+          "ms": 14,
+          "error": null
+        },
+        {
+          "name": "morir → pantalla de fin → reintentar restaura puntos y defensas",
+          "status": "PASS",
+          "ms": 219,
+          "error": null
+        },
+        {
+          "name": "insano: vida ×3 y daño ×3 frente a normal; fácil ×0,5",
+          "status": "PASS",
+          "ms": 4,
+          "error": null
+        },
+        {
+          "name": "victoria al superar la oleada 50",
+          "status": "PASS",
+          "ms": 20,
+          "error": null
+        },
+        {
+          "name": "consola sin errores",
+          "status": "PASS",
+          "ms": 0,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "consola": {
+    "errores": [],
+    "avisos": [
+      {
+        "suite": "20-horda.mjs",
+        "type": "warning",
+        "text": "THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.",
+        "where": "horda-debug.html?lowgfx:6679"
+      },
+      {
+        "suite": "20-horda.mjs",
+        "type": "warning",
+        "text": "[.WebGL-0x9640039a400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "where": "horda-debug.html?lowgfx:0"
+      },
+      {
+        "suite": "20-horda.mjs",
+        "type": "warning",
+        "text": "[.WebGL-0x9640039a400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "where": "horda-debug.html?lowgfx:0"
+      },
+      {
+        "suite": "20-horda.mjs",
+        "type": "warning",
+        "text": "[.WebGL-0x9640039a400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "where": "horda-debug.html?lowgfx:0"
+      },
+      {
+        "suite": "20-horda.mjs",
+        "type": "warning",
+        "text": "[.WebGL-0x9640039a400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+        "where": "horda-debug.html?lowgfx:0"
+      }
+    ]
+  },
+  "perf": null,
+  "resumen": {
+    "pass": 18,
+    "fail": 0,
+    "skip": 0,
+    "erroresConsola": 0,
+    "avisosConsola": 5,
+    "ok": true
+  },
+  "estricto": true
+}

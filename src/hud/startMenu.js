@@ -6,35 +6,16 @@
 import { NAV } from './nav.js';
 import { glyph, hexColor, escapeHtml } from './glyphs.js';
 
-// Texto de presentación de cada clase (GDD §3, §4, §6). Sin cifras de balance.
+// Ventaja permanente de cada clase (cifras: config.classes[id].perks).
+const pct = (k) => `${Math.round(Math.abs(k - 1) * 100)} %`;
 const CLASS_INFO = {
-  medic: {
-    role: 'Sostén del escuadrón',
-    passives: 'Revivir rápido · Vitalidad · Regeneración · Dardos curativos',
-    bot: 'Ametralladora básica',
-    mystic: 'Aura de Resurrección',
-  },
-  support: {
-    role: 'Munición y granadas',
-    passives: '+Munición · Recarga incendiaria · Granadero · Aura de daño',
-    bot: 'Ametralladora ligera',
-    mystic: 'Lluvia de Suministros',
-  },
-  engineer: {
-    role: 'Fortificaciones',
-    passives: 'Reparación experta · Blindaje · Cargador · Descuento',
-    bot: 'Subfusil',
-    mystic: 'Fortaleza Arcana',
-  },
-  recon: {
-    role: 'Precisión y movilidad',
-    passives: 'Tiro a la cabeza · Ojo marcador · Ágil · Cazarrecompensas',
-    bot: 'Rifle de francotirador',
-    mystic: 'Velo de Sombras',
-  },
+  medic: (k) => ['Aguanta más', [`+${pct(k.maxHp)} de vida máxima`, `Regeneras un ${pct(k.regen)} más rápido`]],
+  support: (k) => ['Munición y granadas', [`+${pct(k.reserve)} de munición de reserva`, `+${k.grenades} granadas`]],
+  engineer: (k) => ['Defensas', [`Construir y mejorar cuesta un ${pct(k.fortCost)} menos`, `Defensas con +${pct(k.fortHp)} de vida`, `Reparas un ${pct(k.repair)} más rápido`]],
+  recon: (k) => ['Precisión y movilidad', [`+${pct(k.speed)} de velocidad`, `+${pct(k.headshot)} de daño a la cabeza`]],
 };
 
-export const ROWS = ['class', 'difficulty', 'start', 'controls'];
+export const ROWS = ['class', 'difficulty', 'actions'];
 
 function fmtMult(v) {
   return '×' + String(Math.round(v * 100) / 100).replace('.', ',');
@@ -42,6 +23,15 @@ function fmtMult(v) {
 
 export function createStartMenu(parent, game, { onStart, onControls }) {
   const cfg = game.config;
+  const saved = game.hasService('horde') ? game.service('horde').saved() : null;
+  const actions = [];
+  if (saved) actions.push({ id: 'continue', label: `Continuar · oleada ${saved.wave}`, sub: `${cfg.classes[saved.classId].name} · ${cfg.difficulties[saved.difficulty].name}`,
+    fn: () => onStart(saved.classId, saved.difficulty, 'horde', saved.json) });
+  actions.push(
+    { id: 'start', label: saved ? 'Nueva partida' : 'Empezar', fn: () => onStart(classIds[state.classIndex], diffIds[state.diffIndex], 'horde') },
+    { id: 'range', label: 'Campo de tiro', fn: () => onStart(classIds[state.classIndex], diffIds[state.diffIndex], 'range') },
+    { id: 'controls', label: 'Controles', fn: () => onControls() },
+  );
   const classIds = cfg.classOrder.slice();
   const diffIds = cfg.difficultyOrder.slice();
 
@@ -49,6 +39,7 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
   // (↑ para cambiarlas). Un solo A / Enter arranca (lo espera scripts/smoke.mjs).
   const state = {
     row: 2,
+    btn: 0,
     classIndex: 0,
     diffIndex: Math.max(0, diffIds.indexOf(cfg.defaultDifficulty)),
   };
@@ -60,8 +51,7 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
   let rowEls = [];
   let cardEls = [];
   let diffEls = [];
-  let btnStart = null;
-  let btnCtrl = null;
+  let btnEls = [];
   let footer = null;
   let device = 'gamepad';
 
@@ -70,14 +60,12 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
     for (let i = 0; i < classIds.length; i++) {
       const id = classIds[i];
       const c = cfg.classes[id] || { name: id, color: 0x888888 };
-      const info = CLASS_INFO[id] || { role: '', passives: '', bot: '—', mystic: '—' };
+      const [role, perks] = CLASS_INFO[id](c.perks);
       cards += `<div class="hz-card" data-i="${i}" style="--cc:${hexColor(c.color)}">
         <span class="hz-tick"></span>
         <h3>${escapeHtml(c.name)}</h3>
-        <div class="hz-role">${escapeHtml(info.role)}</div>
-        <div class="hz-kv"><b>Pasivas</b>${escapeHtml(info.passives)}</div>
-        <div class="hz-kv"><b>Arma de bot</b>${escapeHtml(info.bot)}</div>
-        <div class="hz-kv"><b>Comodín</b>${escapeHtml(info.mystic)}</div>
+        <div class="hz-role">${escapeHtml(role)}</div>
+        ${perks.map((t) => `<div class="hz-kv">${escapeHtml(t)}</div>`).join('')}
       </div>`;
     }
     let diffs = '';
@@ -102,11 +90,9 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
           <div class="hz-diffs">${diffs}</div>
         </div>
         <div class="hz-actions">
-          <div class="hz-btn primary" data-row="2">${glyph('A', device, 'ui')}<span>Empezar</span></div>
-          <div class="hz-btn" data-row="3"><span>Controles</span></div>
+${actions.map((x, i) => `<div class="hz-btn ${i === 0 ? 'primary' : ''}" data-btn="${i}">${i === 0 ? glyph('A', device, 'ui') : ''}<span>${escapeHtml(x.label)}${x.sub ? `<small>${escapeHtml(x.sub)}</small>` : ''}</span></div>`).join('')}
         </div>
-        <div class="hz-note"><b>Fase 1a:</b> la clase solo cambia el aspecto del personaje; las pasivas y comodines llegarán con el fabricador.
-          Los 3 bots del escuadrón tomarán las otras clases.</div>
+        <div class="hz-note"><b>${cfg.horde.waves} oleadas</b>, jefe cada ${cfg.horde.bosses.every}. Elimina robots para ganar puntos y gástalos en el fabricador: coloca defensas, desbloquea niveles y mejóralas.</div>
       </div>
       <div class="hz-footer">
         <span class="hz-fi">${glyph('A', device, 'ui')} Seleccionar</span>
@@ -116,62 +102,37 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
     rowEls = Array.from(el.querySelectorAll('.hz-row'));
     cardEls = Array.from(el.querySelectorAll('.hz-card'));
     diffEls = Array.from(el.querySelectorAll('.hz-diff'));
-    btnStart = el.querySelector('.hz-btn.primary');
-    btnCtrl = el.querySelector('.hz-btn[data-row="3"]');
+    btnEls = Array.from(el.querySelectorAll('.hz-btn'));
     footer = el.querySelector('.hz-footer');
     refresh();
   }
 
   function refresh() {
     for (let i = 0; i < rowEls.length; i++) rowEls[i].classList.toggle('focus', state.row === i);
-    btnStart.classList.toggle('focus', state.row === 2);
-    btnCtrl.classList.toggle('focus', state.row === 3);
+    for (let i = 0; i < btnEls.length; i++) btnEls[i].classList.toggle('focus', state.row === 2 && state.btn === i);
     for (let i = 0; i < cardEls.length; i++) cardEls[i].classList.toggle('sel', state.classIndex === i);
     for (let i = 0; i < diffEls.length; i++) diffEls[i].classList.toggle('sel', state.diffIndex === i);
   }
 
-  function start() {
-    onStart(classIds[state.classIndex], diffIds[state.diffIndex]);
-  }
-
   function confirm() {
-    if (state.row === 0) state.row = 1;
-    else if (state.row === 1) state.row = 2;
-    else if (state.row === 2) { start(); return; }
-    else if (state.row === 3) { onControls(); return; }
+    if (state.row === 2) { actions[state.btn].fn(); return; }
+    state.row++;
     refresh();
   }
 
   /** Procesa las banderas NAV de este paso. */
   function handle(nav) {
     if (!nav) return;
-    let changed = false;
-    if (nav & NAV.UP) {
-      if (state.row === 3) state.row = 1;
-      else if (state.row > 0) state.row--;
-      changed = true;
-    } else if (nav & NAV.DOWN) {
-      if (state.row < 2) state.row++;
-      changed = true;
+    if (nav & (NAV.UP | NAV.BACK)) state.row = Math.max(0, state.row - 1);
+    else if (nav & NAV.DOWN) state.row = Math.min(2, state.row + 1);
+    const d = nav & NAV.LEFT ? -1 : nav & NAV.RIGHT ? 1 : 0;
+    if (d) {
+      if (state.row === 0) state.classIndex = (state.classIndex + d + classIds.length) % classIds.length;
+      else if (state.row === 1) state.diffIndex = Math.max(0, Math.min(diffIds.length - 1, state.diffIndex + d));
+      else state.btn = Math.max(0, Math.min(actions.length - 1, state.btn + d));
     }
-    if (nav & NAV.LEFT) {
-      if (state.row === 0) state.classIndex = (state.classIndex + classIds.length - 1) % classIds.length;
-      else if (state.row === 1) state.diffIndex = Math.max(0, state.diffIndex - 1);
-      else if (state.row === 3) state.row = 2;
-      changed = true;
-    } else if (nav & NAV.RIGHT) {
-      if (state.row === 0) state.classIndex = (state.classIndex + 1) % classIds.length;
-      else if (state.row === 1) state.diffIndex = Math.min(diffIds.length - 1, state.diffIndex + 1);
-      else if (state.row === 2) state.row = 3;
-      changed = true;
-    }
-    if (changed) refresh();
+    refresh();
     if (nav & NAV.CONFIRM) confirm();
-    else if (nav & NAV.BACK) {
-      if (state.row === 3) state.row = 2;
-      else if (state.row > 0) state.row--;
-      refresh();
-    }
   }
 
   // Ratón (comodidad de escritorio; el flujo principal es el mando).
@@ -181,7 +142,7 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
     const btn = e.target.closest('.hz-btn');
     if (card) { state.row = 0; state.classIndex = +card.dataset.i; refresh(); }
     else if (diff) { state.row = 1; state.diffIndex = +diff.dataset.i; refresh(); }
-    else if (btn) { state.row = +btn.dataset.row; refresh(); confirm(); }
+    else if (btn) { state.row = 2; state.btn = +btn.dataset.btn; refresh(); confirm(); }
   });
 
   function setDevice(d) {
@@ -199,7 +160,7 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
     setDevice,
     show() { el.classList.add('on'); },
     hide() { el.classList.remove('on'); },
-    get rowName() { return ROWS[state.row]; },
+    get rowName() { return state.row === 2 ? actions[state.btn].id : ROWS[state.row]; },
     get classId() { return classIds[state.classIndex]; },
     get difficulty() { return diffIds[state.diffIndex]; },
     select(classId, difficulty) {

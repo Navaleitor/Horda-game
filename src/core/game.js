@@ -21,7 +21,8 @@ export function createGame({ renderer, scene, camera }) {
     rng: createRng(config.core.seed),
 
     state: 'loading',
-    session: { classId: null, difficulty: config.defaultDifficulty },
+    // mode: 'range' (campo de tiro, sin oleadas) | 'horde'
+    session: { classId: null, difficulty: config.defaultDifficulty, mode: 'range' },
 
     entities: [],
     player: null,

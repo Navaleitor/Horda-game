@@ -223,6 +223,29 @@ const config = {
       headshotMult: 2.0,      // (prov.)
       swapTime: 0.35,
     },
+    // Armas de la tienda (ranura 1). pellets/falloff: escopeta; projectile: lanzacohetes; moveMult: peso.
+    shotgun: {
+      name: 'Escopeta', damage: 16, pellets: 9, falloffStart: 8, falloffEnd: 20, falloffMin: 0.25,
+      fireRate: 1.3, auto: true, magSize: 8, reserve: 48, reloadTime: 2.4,
+      activeWindow: [0.48, 0.6], goodWindow: [0.36, 0.74], range: 40,
+      spread: 5 * DEG, spreadAim: 3.4 * DEG, headshotMult: 1.5, swapTime: 0.5,
+    },
+    sniper: {
+      name: 'Francotirador', short: 'Franco', damage: 170, fireRate: 0.9, auto: false, magSize: 5, reserve: 35, reloadTime: 2.6,
+      activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 160, pierce: 2,
+      spread: 4 * DEG, spreadAim: 0.02 * DEG, headshotMult: 2.5, swapTime: 0.6, fovAim: 24,
+    },
+    hmg: {
+      name: 'Ametralladora pesada', short: 'Pesada', damage: 19, fireRate: 15, auto: true, magSize: 150, reserve: 450, reloadTime: 4.2,
+      activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 110,
+      spread: 2.6 * DEG, spreadAim: 1.1 * DEG, headshotMult: 1.7, swapTime: 0.8, moveMult: 0.7,
+    },
+    launcher: {
+      name: 'Lanzacohetes', short: 'Cohetes', damage: 340, fireRate: 0.8, auto: false, magSize: 1, reserve: 8, reloadTime: 2.6,
+      activeWindow: [0.5, 0.62], goodWindow: [0.38, 0.75], range: 160,
+      spread: 0.6 * DEG, spreadAim: 0.1 * DEG, headshotMult: 1, swapTime: 0.8, moveMult: 0.85,
+      projectile: { kind: 'rocket', speed: 38, gravity: 0, radius: 4.2, life: 5 },
+    },
     startSlots: ['assaultRifle', null, 'pistol'],
     // Boca del cañón en la simulación (no se lee object3d): x lateral según hombro, y altura
     // desde los pies (yLow agachado / cobertura baja sin asomar), z hacia la mira. (prov.)
@@ -255,6 +278,12 @@ const config = {
     targetRadius: 0.4,        // radio supuesto del objetivo si no tiene `radius`
     heightTolerance: 1.2,     // m de diferencia vertical máx. entre pecho y objetivo
     chestHeight: 1.2,         // m desde los pies (origen del golpe)
+  },
+
+  // ── grenades (gameplay-programmer) — LB: fragmentación al punto de mira ──
+  grenades: {
+    start: 2, max: 4, cooldown: 0.9, speed: 17, up: 4.2, gravity: 18, fuse: 1.7,
+    damage: 220, radius: 5, bounce: 0.35,
   },
 
   // ── targets (level-designer) — dianas de prueba de la Fase 1a ────────────
@@ -480,20 +509,27 @@ const config = {
   // ── classes (gameplay-programmer; color: character-artist) — GDD §3 ──────
   classes: {
     // color/accessory: character-artist (ver cabecera de src/assets/models.js)
-    medic:   { id: 'medic',   name: 'Médico',          color: 0x3fbf6f, accessory: 'medpack' },
-    support: { id: 'support', name: 'Apoyo',           color: 0xf08419, accessory: 'ammo' },
-    engineer:{ id: 'engineer',name: 'Ingeniero',       color: 0xf0c419, accessory: 'hardhat' },
-    recon:   { id: 'recon',   name: 'Reconocimiento',  color: 0x2a4fa0, accessory: 'antenna' },
+    // perks: ventaja permanente de clase (la aplican player, economy y fortifications).
+    medic:   { id: 'medic',   name: 'Médico',          color: 0x3fbf6f, accessory: 'medpack',
+      perks: { maxHp: 1.25, regen: 1.6 } },
+    support: { id: 'support', name: 'Apoyo',           color: 0xf08419, accessory: 'ammo',
+      perks: { reserve: 1.5, grenades: 2 } },
+    engineer:{ id: 'engineer',name: 'Ingeniero',       color: 0xf0c419, accessory: 'hardhat',
+      perks: { fortCost: 0.8, fortHp: 1.25, repair: 1.5 } },
+    recon:   { id: 'recon',   name: 'Reconocimiento',  color: 0x2a4fa0, accessory: 'antenna',
+      perks: { speed: 1.12, headshot: 1.25 } },
   },
   classOrder: ['medic', 'support', 'engineer', 'recon'],
 
   // ── difficulties (gameplay-programmer) — GDD §2 ──────────────────────────
+  // Fácil = todo a la mitad; Insano = vida ×3 y daño ×3.
   difficulties: {
-    casual: { id: 'casual', name: 'Casual', enemyHp: 0.75, enemyDamage: 0.6, points: 0.8 },
-    normal: { id: 'normal', name: 'Normal', enemyHp: 1.0,  enemyDamage: 1.0, points: 1.0 },
-    locura: { id: 'locura', name: 'Locura', enemyHp: 1.4,  enemyDamage: 1.6, points: 1.3 },
+    facil:   { id: 'facil',   name: 'Fácil',   enemyHp: 0.5, enemyDamage: 0.5, points: 1.0 },
+    normal:  { id: 'normal',  name: 'Normal',  enemyHp: 1.0, enemyDamage: 1.0, points: 1.0 },
+    dificil: { id: 'dificil', name: 'Difícil', enemyHp: 2.0, enemyDamage: 2.0, points: 1.5 },
+    insano:  { id: 'insano',  name: 'Insano',  enemyHp: 3.0, enemyDamage: 3.0, points: 2.0 },
   },
-  difficultyOrder: ['casual', 'normal', 'locura'],
+  difficultyOrder: ['facil', 'normal', 'dificil', 'insano'],
   defaultDifficulty: 'normal',
 
   // ── hud (ui-hud-designer) ────────────────────────────────────────────────
@@ -508,7 +544,7 @@ const config = {
 
   // ── fx (vfx-artist) ──────────────────────────────────────────────────────
   fx: {
-    tracerPool: 48,
+    tracerPool: 128,
     tracerSpeed: 220,         // m/s
     tracerLength: 3,
     muzzleFlashTime: 0.05,
@@ -520,7 +556,7 @@ const config = {
     tracerMaxDist: 80,        // m, si el payload no trae `end`
     tracerColor: 0xffc070,
     // Fogonazo + destellos (billboards aditivos, InstancedMesh) y luz compartida
-    flashPool: 32,
+    flashPool: 96,
     muzzleSize: 0.45,         // m
     muzzleMinFrames: 2,       // frames visibles como mínimo
     muzzleColor: 0xffb050,
@@ -529,7 +565,7 @@ const config = {
     muzzleLightTime: 0.06,    // s
     impactFlashSize: 0.3,     // m
     // Chispas (Points, buffer fijo)
-    sparkPool: 256,
+    sparkPool: 512,
     sparkSize: 0.07,          // m
     sparkSpeed: 5.5,          // m/s
     sparkLife: 0.35,          // s (±30 %)
@@ -546,6 +582,125 @@ const config = {
     activeReloadSize: 0.7,    // m
     activeReloadHeight: 1.3,  // m sobre los pies si el payload no trae pos
   },
+  // ── horde (gameplay-programmer) — GDD §2 y §14 ───────────────────────────
+  horde: {
+    waves: 50,
+    firstPrepTime: 45,        // s de la primera preparación
+    prepTime: 30,
+    readyHold: 0.6,           // s manteniendo D-pad ↑ para empezar ya
+    recapTime: 4,             // s de aviso «oleada superada» antes de la preparación
+    startPoints: 1000,
+    // Presupuesto de la oleada N: base + perWave·N (coste por enemigo en enemies[].cost)
+    budgetBase: 8, budgetPerWave: 3,
+    bossBudgetMult: 0.6,      // escolta en oleadas de jefe
+    maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
+    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03,
+    // Escalado por oleada (se multiplica por la dificultad)
+    hpPerWave: 0.055, damagePerWave: 0.016, speedPerWave: 0.004,
+    bonusBase: 300, bonusPerWave: 50, bonusNoLoss: 0.25,
+    headshotBonus: 0.5, meleeBonus: 0.25,
+    markLast: 4,              // con ≤ N enemigos vivos se marcan en pantalla
+    saveKey: 'horda.save.v1',
+    // Entradas activas desde la oleada N
+    spawnFrom: { north: 1, east: 3, west: 6 },
+    // Los primeros jefes llegan debilitados: fracción de vida y daño en la oleada 5 → 1 en `rampTo`
+    bossRamp: { hp: 0.4, damage: 0.5, rampFrom: 5, rampTo: 20 },
+    bosses: { every: 5, order: ['coloso', 'matriarca'], final: ['coloso', 'matriarca'] },
+  },
+
+  // ── vitals (gameplay-programmer) — vida del jugador en la horda ──────────
+  vitals: { regenDelay: 4, regenRate: 28, hitShake: { amp: 0.012, dur: 0.18 } },
+
+  // ── enemies (ai-engineer) — GDD §8. targets: peso base por tipo de objetivo (§9) ─
+  enemies: {
+    maxPerType: 48,
+    retarget: 0.5, hysteresis: 1.2, losInterval: 0.2, flinchFraction: 0.3, flinchTime: 0.35,
+    corpseTime: 1.6, spawnTime: 0.6, turnRate: 9, coverSearch: 8, muzzleY: 1.35,
+    elevatedReach: 2.4,       // m de altura extra que alcanza el cuerpo a cuerpo (nadie está a salvo subido a una caja)
+    types: {
+      grunt: { name: 'Rasero', ai: 'ranged', hp: 110, speed: 3.4, radius: 0.42, height: 1.8, points: 50, cost: 1, from: 1, weight: 10,
+        prefer: [8, 17], damage: 5, burst: 5, fireRate: 7, pause: [1.2, 2.2], windup: 0.35, spread: 2.4 * DEG, range: 45, useCover: true,
+        targets: { player: 1, turret: 0.7, sentry: 0.7, decoy: 0.7, barrier: 0 } },
+      runner: { name: 'Corredor', ai: 'melee', hp: 55, speed: 6.2, radius: 0.36, height: 1.5, points: 30, cost: 0.6, from: 1, weight: 7,
+        damage: 12, reach: 1.5, windup: 0.28, attackCd: 0.9,
+        targets: { player: 1, turret: 0.45, sentry: 0.45, decoy: 0.7, barrier: 0 } },
+      sniper: { name: 'Tirador', ai: 'sniper', hp: 95, speed: 3, radius: 0.38, height: 1.9, points: 80, cost: 2, from: 3, weight: 1.6, max: 3,
+        prefer: [24, 36], damage: 28, aimTime: 1.6, lockTime: 0.35, postTime: 12, postMax: 40, pause: [2.6, 4], spread: 0.25 * DEG, range: 90,
+        targets: { player: 1.4, turret: 0.6, sentry: 0.8, decoy: 0.25, barrier: 0 } },
+      brute: { name: 'Bruto', ai: 'brute', hp: 620, speed: 2.6, radius: 0.62, height: 2.4, points: 200, cost: 4, from: 7, weight: 1.5, armor: 0.15,
+        damage: 30, reach: 2.2, windup: 0.5, attackCd: 1.4, fortMult: 3,
+        shotDamage: 7, pellets: 6, shotSpread: 5 * DEG, shotRange: 13, shotCd: 2.6,
+        targets: { player: 0.8, turret: 1.3, sentry: 1.3, decoy: 1, barrier: 1 } },
+      exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
+        damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
+        targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },
+      coloso: { name: 'Coloso', ai: 'coloso', boss: true, hp: 4600, speed: 2.1, radius: 0.9, height: 4.2, points: 1000, cost: 0, from: 5,
+        damage: 38, reach: 4.2, windup: 0.8, attackCd: 3.2, blast: 5.5, fortMult: 4, weakBack: 2,
+        cannonCd: 4.5, cannonDamage: 28, cannonRadius: 3.6, cannonSpeed: 22, cannonRange: 45,
+        targets: { player: 1.2, turret: 1, sentry: 1, decoy: 0.8, barrier: 0.4 } },
+      matriarca: { name: 'Matriarca', ai: 'matriarca', boss: true, hp: 3400, speed: 2.5, radius: 0.8, height: 3.4, points: 1000, cost: 0, from: 10,
+        damage: 15, prefer: [12, 20], shotCd: 2.6, volley: 3, boltSpeed: 20, boltRadius: 2, range: 45,
+        summonCd: 11, summonTime: 3, summonCount: 3, shieldFactor: 0.45,
+        targets: { player: 1.2, turret: 0.8, sentry: 0.8, decoy: 0.8, barrier: 0 } },
+    },
+  },
+
+  // ── forts (fortifications-engineer) — GDD §10–11 ─────────────────────────
+  forts: {
+    maxLevel: 4,
+    placeDistance: 2.4, snapDistance: 1.8, minSpawnDistance: 9, minFabDistance: 2.6,
+    interactRange: 2.6, carrySpeed: 0.7,
+    repairRate: 90, repairHpPerPoint: 4, instantRepairMult: 1.5, rebuildFraction: 0.5,
+    repairHold: 0.3,          // s de X mantenida para reparar (toque = menú)
+    retarget: 0.25,
+    order: ['barrier', 'turret', 'sentry', 'decoy'],
+    unlock: [0, 0, 1000, 2500, 5000],   // desbloquear Nv2 / Nv3 / Nv4 de cada tipo
+    types: {
+      barrier: { name: 'Barrera', button: 'pinchos → alambre → láser → láser azul', radius: 0.9, width: 2.6, depth: 1.2, height: 0.9,
+        cost: [0, 300, 450, 800, 1200], wear: 0.2,   // wear: HP perdidos por punto de daño infligido
+        levels: [null,
+          { name: 'Pinchos', hp: 400, slow: 0.3, dps: 14 },
+          { name: 'Concertina', hp: 750, slow: 0.5, dps: 30 },
+          { name: 'Láser rojo', hp: 1200, slow: 0.4, dps: 85 },
+          { name: 'Láser azul', hp: 2000, slow: 0.6, dps: 140, freeze: 1.5 }] },
+      turret: { name: 'Torreta manual', button: 'la disparas tú', radius: 0.6, height: 1.4,
+        cost: [0, 700, 600, 1000, 1500], cool: 0.5, overheatTime: 2.5, spread: 0.7 * DEG, range: 90, muzzleY: 1.25,
+        levels: [null,
+          { name: 'Ametralladora', hp: 600, damage: 30, rate: 9, heat: 4 },
+          { name: 'Blindada', hp: 900, damage: 42, rate: 10, heat: 6, shield: 0.5 },
+          { name: 'Cañón pesado', hp: 1400, damage: 60, rate: 12, heat: 8, shield: 0.5, slow: 0.15 },
+          { name: 'Explosiva', hp: 2000, damage: 70, rate: 12, heat: 10, shield: 0.6, slow: 0.15, splash: 1.6, splashDamage: 45 }] },
+      sentry: { name: 'Centinela', button: 'dispara sola', radius: 0.5, height: 1.3,
+        cost: [0, 1000, 800, 1300, 2000], spread: 1.4 * DEG, turnRate: 5, muzzleY: 1.1,
+        levels: [null,
+          { name: 'Básico', hp: 400, range: 15, arc: 120, damage: 10, rate: 4 },
+          { name: 'Rastreador', hp: 650, range: 20, arc: 180, damage: 16, rate: 5 },
+          { name: 'Blindado', hp: 1000, range: 22, arc: 360, damage: 24, rate: 6, armor: 0.25 },
+          { name: 'Incendiario', hp: 1500, range: 26, arc: 360, damage: 32, rate: 8, armor: 0.3, burn: 20, burnTime: 3 }] },
+      decoy: { name: 'Señuelo', button: 'atrae enemigos', radius: 0.45, height: 1.8,
+        cost: [0, 400, 400, 700, 1000],
+        levels: [null,
+          { name: 'Maniquí', hp: 500, aggro: 8, weight: 3 },
+          { name: 'Reforzado', hp: 1000, aggro: 12, weight: 4 },
+          { name: 'Trampa', hp: 1600, aggro: 15, weight: 5, blast: 4, blastDamage: 220 },
+          { name: 'Pulso', hp: 2500, aggro: 18, weight: 6, blast: 5, blastDamage: 350, pulse: 8, pulseRadius: 5, stun: 1.2 }] },
+    },
+  },
+
+  // ── shop (gameplay-programmer) — GDD §5 ──────────────────────────────────
+  shop: {
+    range: 3.2,
+    weapons: { shotgun: 800, sniper: 1200, hmg: 1800, launcher: 2200 },
+    ammo: 200, grenade: 150,
+    // Mejoras del arsenal: también por niveles
+    upgrades: {
+      damage: { name: 'Munición perforante', desc: '+20 % de daño de tus armas por nivel', step: 0.2, cost: [800, 1600, 2800, 4500, 7000] },
+      vitality: { name: 'Blindaje corporal', desc: '+20 de vida máxima por nivel', step: 20, cost: [700, 1400, 2500, 4000, 6000] },
+    },
+  },
+
+  // ── audio (vfx-artist) — todo sintetizado con WebAudio ───────────────────
+  audio: { master: 0.5, maxDistance: 60, minInterval: 0.035 },
 };
 
 export default config;

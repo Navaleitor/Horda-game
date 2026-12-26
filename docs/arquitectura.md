@@ -49,7 +49,18 @@ Contratos clave (documentados en `docs/arquitectura.md`, dueño: game-architect)
 - `Damageable` (hp, team, `applyDamage`), `Targetable` (posición, `aggroWeight`, `isAlive`, `isVisible`), `Buildable` (tipo, nivel, `upgradeCost`, `repairCostPerHp`), `Carryable` (pieza en manos).
 - Todas las cifras de balance en `core/config.js`.
 
-### Catálogo inicial de eventos
+### Eventos de la Horda (vigentes)
+| Evento | Emite → escuchan |
+|---|---|
+| `horde:phase` · `wave:started` · `wave:ended` | modes → hud, audio, economy |
+| `enemy:killed` · `enemy:fired` · `enemy:melee` | combat / ai → economy, modes, audio, hud |
+| `points:changed` · `shop:purchased` · `unlock:bought` | economy → hud, audio |
+| `fort:placed` · `fort:upgraded` · `fort:repaired` · `fort:destroyed` · `fort:changed` · `fort:fired` · `turret:overheat` | fortifications → ai (rejilla), modes, hud, audio |
+| `player:hurt` · `player:died` · `player:spawned` | player → modes, hud, audio |
+| `grenade:thrown` · `combat:explosion` | combat → fx, audio |
+| `ui:open` · `ui:close` | hud / fortifications → player |
+
+### Catálogo inicial de eventos (diseño)
 | Evento | Payload | Emite → escuchan |
 |---|---|---|
 | `enemy:killed` | `{ enemy, killer, headshot, melee }` | combat → economy, hud, waves |
@@ -135,16 +146,23 @@ export default function createXxx() {
 | 4 | `level/index.js` | `level` | level-designer |
 | 5 | `anim/core/index.js` | `anim` | animation-engineer |
 | 6 | `fx/index.js` | — | vfx-artist |
-| 7 | `player/index.js` (controlador, movimiento, cobertura, inventario) | — | controls-camera-engineer |
-| 8 | `combat/index.js` (hitscan, recarga activa, melee, daño) | — | gameplay-programmer |
-| 9 | `camera/index.js` | `camera` | controls-camera-engineer |
-| 10 | `hud/index.js` (menú de inicio, HUD, pausa, prompts) | — | ui-hud-designer |
-| 11 | `core/debug.js` (solo `--debug`) | — | game-architect |
+| 7 | `player/index.js` (controlador, movimiento, cobertura, inventario, vida) | `player` | controls-camera-engineer |
+| 8 | `combat/index.js` (hitscan, proyectiles, explosiones, recarga activa, melee, daño) | `combat` | gameplay-programmer |
+| 9 | `economy/index.js` (bolsa, tienda, desbloqueos) | `economy` | gameplay-programmer |
+| 10 | `fortifications/index.js` (cargar, colocar, niveles, reparar) | `forts` | fortifications-engineer |
+| 11 | `ai/index.js` (enemigos, rejilla de navegación) | `enemies` | ai-engineer |
+| 12 | `camera/index.js` | `camera` | controls-camera-engineer |
+| 13 | `modes/hordeMode.js` (preparación → oleada → recompensa, guardado) | `horde` | gameplay-programmer |
+| 14 | `audio/index.js` (WebAudio sintetizado) | — | vfx-artist |
+| 15 | `hud/index.js` (menú de inicio, HUD, tienda, pausa, prompts) | — | ui-hud-designer |
+| 16 | `core/debug.js` (solo `--debug`) | — | game-architect |
 
 Cada dueño exporta `default` desde su `index.js`. Los stubs iniciales llevan `// STUB: lo reemplaza <agente>`; al reemplazarlos se mantiene la interfaz pública.
 
 **Arranque y estados** (main.js): estado inicial `'loading'` → tras registrar todo, `'menu'` y arranca el loop.
 - `menu:start`: core fija `game.session` **antes** de que ningún sistema reciba el evento (listener registrado antes de los `init`) y pasa a `'playing'` **después** de que todos lo hayan procesado (listener registrado tras los `init`). Así player ya ha hecho spawn cuando llega `game:state {state:'playing'}`.
+- `menu:start` lleva `{ classId, difficulty, mode, save? }`: `mode: 'horde'` arranca la Horda (con `save`, desde la partida guardada); sin `mode` es el campo de tiro (`'range'`).
+- `player.controlLock`: `null` · `'menu'` · `'mounted'` · `'carry'`. Mientras no sea `null`, player ignora las acciones de combate que ese modo usa para otra cosa.
 - `game:pauseToggle`: `'playing'` ↔ `'paused'`. Lo emite **hud** (es `alwaysRun`, así que también puede despausar; player no corre en pausa). Player no lo emite para evitar dobles toggles con el botón Menu.
 - Errores de carga: se muestran en `#boot` y en consola.
 

@@ -37,26 +37,28 @@ Fase de referencia: **1a** (base jugable: menú, movimiento, cobertura, armas, d
 | Y (3) en el aire | Trepar en el aire | correr hacia el bloque de 2 m (fuera del alcance de Y) + Y → `air` → `climb` → arriba; barra 0,9 m → acaba al otro lado; contenedor 2,6 m → no se agarra; subida agarrado en el aire ∝ altura que falta (0,35–0,8 s) | auto (humo 1a.1 + suite 10) | 1a.3 | ✅ |
 | Y (3) | Saltar sobre cobertura / trepar | en cobertura `low` + Y → `vault`, termina al otro lado; muro alto → `climb` | auto (TODO) | 1a | pendiente |
 | D-pad ← (14) | Rifle de asalto | `press('Left')` → `inventory.current=0`, `weapon.id='assaultRifle'` | auto | 1a | pendiente |
-| D-pad → (15) | Arma comprada | Fase 1a: ranura vacía → no cambia de arma (o HUD "vacía") | auto | 1a | pendiente |
+| D-pad → (15) | Arma comprada | ranura vacía → no cambia de arma; con arma comprada → la saca | auto | 1a / horda | ✅ |
 | D-pad ↓ (13) | Pistola | `press('Down')` → `inventory.current=2`, `weapon.id='pistol'` | auto | 1a | pendiente |
 | D-pad ↓ (13) | Pistola de reparación (si comprada) | la reemplaza en la ranura 2 | auto | 2+ | — |
-| D-pad ↑ (12) | Radial de comodines (mantener, RS elegir, soltar activa; tiempo al 50 %) | `hold('Up')` + `stick('RS',…)` + `up('Up')` | auto | 3+ | — |
-| X (2) | Interactuar (fabricador, torreta, recoger) | prompt `X` + acción | auto | 2+ | — |
+| D-pad ↑ (12) mantener | En preparación, empezar la oleada ya | fase `prep` → `wave` | auto+manual | horda | pendiente de mando real |
+| D-pad ↑ (12) | Radial de comodines en oleada | — | auto | futuro | — |
+| X (2) | Interactuar (fabricador, defensas) | prompt `X` + acción | auto (suite 20) | horda | ✅ |
 | X (2) mantener | Revivir aliado derribado | `hold('X', ms)` sobre aliado → revive | auto | 3+ | — |
-| X (2) toque sobre fortificación | Radial de fortificación | — | auto | 2+ | — |
-| LB (4) toque | Granada rápida | `press('LB',80)` → granada al punto de mira | auto | 2+ | — |
+| X (2) toque sobre defensa | Menú de la pieza (mejorar, reparar, mover, rotar, montar, reconstruir) | suite 20 | auto | horda | ✅ |
+| X (2) mantener sobre defensa | Reparar, también en oleada | la vida de la pieza sube y bajan los puntos | manual | horda | pendiente |
+| LB (4) | Granada de fragmentación | explosión en el punto de mira | auto+manual | horda | pendiente de mando real |
 | LB (4) mantener | Tac-Com | `hold('LB',600)` → overlay activo; soltar → se cierra | auto | 2+ | — |
 | View (8) mantener | Marcador | `hold('View',…)` | auto | 2+ | — |
 | Menu (9) | Pausa / reanudar | `press('Menu')` → `state='paused'`, el jugador no se mueve con LS; otra vez → `playing` | auto | 1a | pendiente |
 
-## Cargando fortificación (Fase 2+)
+## Cargando fortificación
 
 | Botón | Acción | Cómo se verifica | Verif. | Fase | Estado |
 |---|---|---|---|---|---|
 | LS | Mover más lento | velocidad < velocidad normal | auto | 2+ | — |
 | RS | Apuntar el lugar | fantasma sigue la mira | auto+manual | 2+ | — |
 | RT | Colocar (fantasma verde) | fortificación creada en `__game` | auto | 2+ | — |
-| B | Soltar en el suelo | pieza en el suelo, recogible con X | auto | 2+ | — |
+| B | Cancelar | pieza nueva → se devuelve el coste; movida → vuelve a su sitio | manual | horda | pendiente |
 | RB / LB | Rotar ±45° | yaw del fantasma ±π/4 | auto | 2+ | — |
 | Menu | Pausa | `state='paused'` | auto | 2+ | — |
 

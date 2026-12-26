@@ -28,18 +28,18 @@ export const E_DAY_DEFAULT = Object.freeze({
   pad: {
     // Combate
     cover: [PAD.A],          // cobertura · A+dir en cobertura = SWAT/deslizar · sin cobertura = maroma (quieto: hacia delante) · doble toque = maroma
-    melee: [PAD.B],          // golpe cuerpo a cuerpo (con pieza en manos: soltar — Fase 1b)
-    interact: [PAD.X],       // interactuar (Fase 1b+)
+    melee: [PAD.B],          // golpe cuerpo a cuerpo (con pieza en manos: cancelar · en torreta: desmontar)
+    interact: [PAD.X],       // fabricador · defensa: toque = menú, mantener = reparar
     jump: [PAD.Y],           // saltar · trepar · saltar sobre cobertura
-    lb: [PAD.LB],            // toque = granada · mantener = Tac-Com (Fase 2)
-    reload: [PAD.RB],        // recargar (toque de nuevo = recarga activa)
+    lb: [PAD.LB],            // granada · con pieza en manos: rotar −45° · futuro: mantener = Tac-Com
+    reload: [PAD.RB],        // recargar (toque de nuevo = recarga activa) · con pieza en manos: rotar +45°
     aim: [PAD.LT],
     fire: [PAD.RT],
     view: [PAD.View],        // mantener = marcador (Fase 4)
     pause: [PAD.Menu],
     shoulder: [PAD.R3],
     crouch: [PAD.L3],        // alterna agachado / de pie (fuera de cobertura)
-    dpadUp: [PAD.Up],        // radial de comodines (Fase 4)
+    dpadUp: [PAD.Up],        // preparación: mantener = empezar la oleada · futuro: radial de comodines
     dpadDown: [PAD.Down],    // pistola / pistola de reparación
     dpadLeft: [PAD.Left],    // rifle de asalto (ranura 0)
     dpadRight: [PAD.Right],  // arma comprada (ranura 1)

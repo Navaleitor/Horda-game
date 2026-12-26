@@ -85,13 +85,22 @@ export default function create() {
       lighting = createLighting(g, src);
       api.data = { ...src, coverEdges: built.coverEdges, boxIds: built.boxIds };
       api.playerStart = src.playerStart;
+      api.hordeStart = src.hordeStart;
       g.provide('level', api);
       targets = createTargets(g, src.targets);
       api.targets = targets.list;
+      // Modo Horda: fuera dianas y marcadores (volver al menú recarga la página).
+      g.events.on('menu:start', () => {
+        if (g.session.mode !== 'horde' || !targets) return;
+        targets.dispose();
+        targets = null;
+        api.targets = [];
+        built.setMarkersVisible(false);
+      });
       g.debug.register('level', createDebugApi());
     },
     fixedUpdate(dt) {
-      targets.fixedUpdate(dt);
+      if (targets) targets.fixedUpdate(dt);
     },
     update(dt, alpha) {},
     dispose() {

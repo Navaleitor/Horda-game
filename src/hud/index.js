@@ -20,6 +20,8 @@ import { createStartMenu } from './startMenu.js';
 import { createPauseMenu, createControlsPanel } from './pauseMenu.js';
 import { createGameHud } from './hud.js';
 import { createPrompts } from './prompts.js';
+import { createHordeHud } from './hordeHud.js';
+import { createShopMenu, createFortMenu, createEndScreen } from './shopMenu.js';
 
 const KEY_NAV = {
   ArrowUp: NAV.UP, ArrowDown: NAV.DOWN, ArrowLeft: NAV.LEFT, ArrowRight: NAV.RIGHT,
@@ -35,6 +37,10 @@ export default function create() {
   let controls = null;
   let gameHud = null;
   let prompts = null;
+  let horde = null, shop = null, fortMenu = null, end = null;
+  let panel = null;             // panel abierto en partida: shop | fortMenu | null
+  let panelTick = 0;            // se ignora la entrada del paso en que se abre
+  let endT = -1, panelRefreshT = 0;
   const offs = [];
 
   let keyNav = 0;               // banderas del respaldo de teclado, se consumen en fixedUpdate
@@ -60,21 +66,51 @@ export default function create() {
     else setScreen('loading');
     const inGame = state === 'playing' || state === 'paused';
     if (inGame) gameHud.show(); else gameHud.hide();
+    if (inGame && game.session.mode === 'horde') horde.show(); else horde.hide();
     prompts.el.style.display = state === 'playing' ? '' : 'none';
   }
 
-  function emitStart(classId, difficulty) {
+  function emitStart(classId, difficulty, mode = 'horde', save = null) {
     if (started || game.state !== 'menu') return;
     started = true;
     gameHud.setClass(classId);
     const d = game.config.difficulties[difficulty];
     const c = game.config.classes[classId];
-    pauseMenu.setInfo(`${c ? c.name : classId} · ${d ? d.name : difficulty}`);
-    game.events.emit('menu:start', { classId, difficulty });
+    pauseMenu.setInfo(`${c ? c.name : classId} · ${mode === 'horde' ? (d ? d.name : difficulty) : 'Campo de tiro'}`);
+    lockPointer();
+    game.events.emit('menu:start', { classId, difficulty, mode, save });
+  }
+
+  /** Con teclado, captura el ratón sin esperar al primer clic (que dispararía). */
+  function lockPointer() {
+    if (device !== 'keyboard') return;
+    try { const p = game.renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* sin gesto */ }
+  }
+
+  function openPanel(u) {
+    panel = u.kind === 'shop' ? shop : fortMenu;
+    panel.open(u.fort);
+    panelTick = game.time.tick;
+    if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+  }
+  function closePanel() {
+    if (!panel) return;
+    panel.close();
+    panel = null;
+    if (game.state === 'playing' && game.player && game.player.alive) lockPointer();
+  }
+  function onPhase({ phase }) {
+    if (phase === 'dead' || phase === 'victory') { endT = 1.8; return; }
+    endT = -1;
+    if (end.on) { end.close(); lockPointer(); }
   }
 
   function togglePause() {
     if (game.state === 'playing' || game.state === 'paused') game.events.emit('game:pauseToggle', {});
+  }
+
+  function onPointerLock() {
+    if (!document.pointerLockElement && game.state === 'playing' && !panel && !end.on && game.player && game.player.alive) togglePause();
   }
 
   function onKey(e) {
@@ -97,7 +133,7 @@ export default function create() {
     if (input) {
       if (input.pressed('pause')) nav |= NAV.PAUSE;
       const st = game.state;
-      if (st === 'menu' || st === 'paused') {
+      if (st === 'menu' || st === 'paused' || panel || end.on) {
         if (input.pressed('uiUp')) nav |= NAV.UP;
         if (input.pressed('uiDown')) nav |= NAV.DOWN;
         if (input.pressed('uiLeft')) nav |= NAV.LEFT;
@@ -118,6 +154,7 @@ export default function create() {
     controls.setDevice(d);
     gameHud.setDevice(d);
     prompts.setDevice(d);
+    horde.setDevice(d); shop.setDevice(d); fortMenu.setDevice(d); end.setDevice(d);
   }
 
   const debugApi = {
@@ -146,6 +183,8 @@ export default function create() {
         hp: debugApi.hp, aiming: debugApi.aiming, crouched: debugApi.crouched };
     },
     select(classId, difficulty) { startMenu.select(classId, difficulty); },
+    get panel() { return panel === shop && shop ? 'shop' : panel ? 'fort' : end && end.on ? 'end' : null; },
+    get shop() { return shop.state; },
   };
 
   return {
@@ -164,7 +203,15 @@ export default function create() {
       host.appendChild(root);
 
       gameHud = createGameHud(root, game);
+      horde = createHordeHud(root, game);
       prompts = createPrompts(root);
+      const closeUi = () => game.service('forts').closeUi();
+      shop = createShopMenu(root, game, closeUi);
+      fortMenu = createFortMenu(root, game, closeUi);
+      end = createEndScreen(root, game, { onRetry: () => game.service('horde').retry(), onQuit: () => location.reload() });
+      offs.push(game.events.on('ui:open', openPanel));
+      offs.push(game.events.on('ui:close', closePanel));
+      offs.push(game.events.on('horde:phase', onPhase));
       startMenu = createStartMenu(root, game, {
         onStart: emitStart,
         onControls: () => setScreen('menuControls'),
@@ -188,6 +235,8 @@ export default function create() {
       offs.push(game.events.on('menu:start', ({ classId }) => { started = true; gameHud.setClass(classId); }));
 
       window.addEventListener('keydown', onKey);
+      // Esc suelta el ratón antes de llegar como tecla: perder la captura en partida = pausa.
+      document.addEventListener('pointerlockchange', onPointerLock);
       game.debug.register('hud', debugApi);
       onState({ state: game.state });
     },
@@ -199,7 +248,18 @@ export default function create() {
       const st = game.state;
 
       if (st === 'playing') {
-        if (nav & NAV.PAUSE) { togglePause(); return; }
+        if (end.on) { end.handle(nav); return; }
+        if (panel) {
+          if (game.time.tick > panelTick) {
+            const dir = input.pressed('uiTabNext') ? 1 : input.pressed('uiTabPrev') ? -1 : 0;
+            panel.handle(nav & NAV.PAUSE ? nav | NAV.BACK : nav, dir);
+          }
+          if (panel) { panelRefreshT -= dt; if (panelRefreshT <= 0) { panelRefreshT = 0.5; panel.refresh(); } }
+        } else if (nav & NAV.PAUSE) { togglePause(); return; }
+        if (game.session.mode === 'horde') {
+          horde.fixedUpdate(dt);
+          if (endT > 0) { endT -= dt; if (endT <= 0) { end.open(game.service('horde').phase === 'victory'); if (document.pointerLockElement) document.exitPointerLock(); } }
+        }
         gameHud.fixedUpdate(dt, input ? !!input.down('aim') : false);
         return;
       }
@@ -215,10 +275,11 @@ export default function create() {
       }
     },
 
-    update(dt, alpha) {},
+    update(dt, alpha) { if (game.state === 'playing' && game.session.mode === 'horde') horde.update(dt); },
 
     dispose() {
       window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerlockchange', onPointerLock);
       for (const off of offs) off();
       offs.length = 0;
       if (gameHud) gameHud.dispose();

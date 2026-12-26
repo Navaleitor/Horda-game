@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { createTracers } from './tracers.js';
 import { createFlashes } from './muzzle.js';
 import { createSparks, createDecals } from './impacts.js';
+import { createRings } from './rings.js';
 import {
   makeTracerTexture, makeFlashTexture, makeSparkTexture, makeDecalTexture, createFxRng,
 } from './textures.js';
@@ -40,6 +41,9 @@ export default function create() {
   const colSpark = new THREE.Color();
   const colMelee = new THREE.Color();
   const colReload = new THREE.Color();
+  const colBoom = new THREE.Color(0xff8a30);
+  let rings = null;
+  let rng = null;
 
   /** Devuelve `_c` con el color del payload o el de por defecto. */
   function pickColor(color, fallback) {
@@ -80,6 +84,31 @@ export default function create() {
         sparks.emit(e.pos, e.dir || null, cfg.sparkCount, pickColor(e.color, colSpark));
         break;
       }
+      case 'explosion': {
+        const s = e.size || 3;
+        const col = pickColor(e.color, colBoom);
+        flashes.spawn(e.pos, s * 1.1, 0.16, _white, 2, false);
+        flashes.spawn(e.pos, s * 1.7, 0.32, col, 2, true);
+        for (let i = 0; i < 4; i++) {
+          _a.set((rng.next() - 0.5) * s * 0.8, rng.next() * s * 0.4, (rng.next() - 0.5) * s * 0.8).add(e.pos);
+          flashes.spawn(_a, s * (0.5 + rng.next() * 0.5), 0.25 + rng.next() * 0.3, col, 2, true);
+        }
+        _a.copy(e.pos);
+        sparks.emit(_a, null, 34, col, cfg.sparkSpeed * 1.8);
+        flashes.flashLight(_a, col, 60, 0.35);
+        rings.spawn(_a, s, 0.4, col);
+        break;
+      }
+      case 'ring': rings.spawn(e.pos, e.size || 3, 0.5, pickColor(e.color, colReload)); break;
+      case 'puff': flashes.spawn(e.pos, 0.45 * (e.size || 1), 0.3, pickColor(e.color, colTracer), 1, false); break;
+      case 'spawn': {
+        const s = e.size || 1;
+        const col = pickColor(e.color, colReload);
+        flashes.spawn(e.pos, 1.8 * s, 0.35, col, 2, true);
+        sparks.emit(e.pos, null, 14, col, cfg.sparkSpeed);
+        rings.spawn(e.pos, 1.4 * s, 0.4, col);
+        break;
+      }
       default: break;
     }
   }
@@ -115,7 +144,7 @@ export default function create() {
       colMelee.set(cfg.meleeSparkColor);
       colReload.set(cfg.activeReloadColor);
 
-      const rng = createFxRng(g.config.core.seed ^ 0xf00d);
+      rng = createFxRng(g.config.core.seed ^ 0xf00d);
       const tTracer = makeTracerTexture();
       const tFlash = makeFlashTexture();
       const tSpark = makeSparkTexture();
@@ -126,6 +155,7 @@ export default function create() {
       tracers = createTracers(g.scene, cfg, tTracer);
       flashes = createFlashes(g.scene, cfg, tFlash, rng);
       sparks = createSparks(g.scene, cfg, tSpark, rng);
+      rings = createRings(g.scene);
 
       offs.push(
         g.events.on('fx:spawn', onSpawn),
@@ -149,6 +179,7 @@ export default function create() {
       tracers.update(dt, cam);
       flashes.update(dt, cam);
       sparks.update(dt);
+      rings.update(dt);
       decals.update(dt);
     },
 

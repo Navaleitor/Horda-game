@@ -2,6 +2,8 @@
 
 > Todas las cifras viven en `src/core/config.js`; este documento es la referencia de diseño. Valores marcados *(prov.)* son provisionales y se ajustan con pruebas/telemetría de QA.
 
+> **Estado (rama `horda-50-oleadas`)**: la Horda de 50 oleadas es jugable en solitario. Hecho: §1, §2, §5 (Defensas, Niveles, Armas, Equipo), §7–§14. Pendiente, con el diseño conservado: pasivas por rangos (§3), comodines (§4), bots espejo y derribado (§6), Tac-Com, pistola de reparación, granadas incendiaria y aturdidora. Las cifras vigentes son las de `src/core/config.js`.
+
 ## 1. Controles (E-Day Default adaptado, 3ª persona fija)
 Índices de la API Gamepad (standard mapping) entre paréntesis.
 
@@ -13,15 +15,15 @@
 | R3 (11) | Cambiar hombro | — | — |
 | A (0) | Cobertura a tiro = entrar (corre a velocidad normal y se pega; sin slide) · **sin cobertura a tiro = maroma** en la dirección del stick (quieto: hacia delante, a donde mira el personaje) · doble toque = maroma (alias) · maroma que choca con una cobertura = se pega a ella · A+dirección en cobertura = SWAT turn / deslizar a la cobertura contigua | — | Seleccionar / comprar |
 | Y (3) | Saltar (+50 %: cima ≈ 1,3 m) · trepar · saltar sobre cobertura · **en el aire, se agarra solo** a un borde saltable/trepable delante (cima ≤ 2,4 m sobre el suelo) | — | — |
-| B (1) | Golpe cuerpo a cuerpo | **Soltar** la pieza en el suelo | Atrás / cerrar |
-| X (2) | Interactuar: fabricador, montar torreta, recoger, **mantener sobre aliado derribado = revivir**. **Toque sobre fortificación** → radial de fortificación (§12) | — | — |
+| B (1) | Golpe cuerpo a cuerpo · desmontar torreta | **Cancelar**: pieza nueva = se devuelve su coste; pieza movida = vuelve a su sitio | Atrás / cerrar |
+| X (2) | Interactuar: fabricador, montar torreta, recoger, *(futuro)* mantener sobre aliado derribado = revivir. **Toque sobre defensa** → menú de la pieza (§12) · **mantener sobre defensa = reparar** (1 punto por 4 HP, también en plena oleada) | — | — |
 | RB (5) | Recargar (toque de nuevo = recarga activa) | Rotar +45° | Pestaña → |
-| LB (4) | **Toque = granada rápida** (al punto de mira) · **mantener = Tac-Com** | Rotar −45° | Pestaña ← |
+| LB (4) | **Granada** de fragmentación al punto de mira · *(futuro)* mantener = Tac-Com | Rotar −45° | Pestaña ← |
 | LT (6) | Apuntar | — | — |
 | RT (7) | Disparar | **Colocar** (válido = fantasma verde) | — |
 | D-pad ←/→ (14/15) | Armas principales: rifle de asalto / arma comprada (si la ranura está vacía, el arma **no cambia** y el HUD muestra "Vacía" un instante) | — | Navegar |
-| D-pad ↓ (13) | Pistola, o **pistola de reparación** si la compraste (la reemplaza) | — | Navegar |
-| D-pad ↑ (12) | **Mantener** = radial de comodines místicos; elegir con RS; **soltar = activar** (tiempo al 50% con el radial abierto) | — | Navegar |
+| D-pad ↓ (13) | Pistola | — | Navegar |
+| D-pad ↑ (12) | En preparación, **mantener = empezar la oleada ya** · *(futuro)* en oleada, radial de comodines | — | Navegar |
 | View (8) | Mantener = marcador | — | — |
 | Menu (9) | Pausa | Pausa | Pausa |
 
@@ -29,31 +31,34 @@
 - **L3 agacharse**: alterna agachado/de pie fuera de cobertura (en cobertura manda su pose y L3 no hace nada; al salir sigue de pie). Y y A levantan (y saltan / hacen la maroma); correr a fondo no levanta. Sin hueco encima no se levanta. Agachado, la cámara baja 0,35 m (`camera.crouch`, transición suave). Si cae de un borde agachado, al aterrizar se pone de pie.
 - **Trepar en el aire**: saltando o cayendo, si delante (stick, o dirección de movimiento, o cara) hay un borde de vault/trepar con la cima ≤ 2,4 m sobre el suelo bajo el jugador, se agarra y lo sube (vault si es bajo y estrecho). La subida dura en proporción a la altura que falta: entre 0,35 y 0,8 s.
 - **A + dirección en el extremo de una cobertura**: si el hueco hasta la siguiente cobertura es de **≤1,5 m** → **SWAT turn**; si es **mayor** → **deslizar a la cobertura contigua**.
-- **Tac-Com** (mantener LB): resalta a través de paredes a aliados, fabricador y fortificaciones (con su salud), dibuja rutas de spawn, enemigos restantes y composición de la siguiente oleada.
-- **Pistola de reparación**: RT mantenido, haz sobre fortificación (≤6 m).
-- **Torreta manual**: X para montar; LT/RT apuntar/disparar; RB cohete (Nv4); B o X desmontar.
+- **Tac-Com** *(futuro; mantener LB)*: resalta a través de paredes a aliados, fabricador y fortificaciones (con su salud), dibuja rutas de spawn, enemigos restantes y composición de la siguiente oleada.
+- **Pistola de reparación** *(futuro)*: RT mantenido, haz sobre fortificación (≤6 m).
+- **Torreta manual**: se monta desde el menú de la pieza (X → Montar); LT/RT apuntar/disparar; B o X desmontar. Usa calor en vez de munición; las balas de Nv4 explotan.
 
 ## 2. Flujo de partida
-1. **Menú de inicio**: elegir **clase** (obligatorio) y **dificultad**. Los 3 bots toman las otras 3 clases.
-2. `Preparación (30 s, saltable desde pausa → "Listo")` → `Oleada N` → `Recompensa (+bono)` → repetir.
-3. **25 oleadas** en 5 sets de 5. Jefe en 5, 10, 15, 20; la 25 es doble jefe → **victoria**.
-4. Cada set sube modificadores enemigos: HP ×1.20, daño ×1.15, presupuesto ×1.25.
+1. **Menú de inicio**: elegir **clase** y **dificultad** → *Empezar* (o *Continuar* si hay partida guardada). *Campo de tiro* es un modo aparte, con dianas.
+2. `Preparación (45 s la primera, 30 s las demás; mantener D-pad ↑ para empezar ya)` → `Oleada N` → `Recompensa (+bono)` → repetir.
+3. **50 oleadas**. Jefe cada 5 (Coloso y Matriarca alternos); en la 50, los dos a la vez → **victoria**.
+4. Cada oleada sube la cantidad y la fuerza de los enemigos (§14).
 
-**Dificultad**
-| | Casual | Normal | Locura |
-|---|---|---|---|
-| HP enemigo | ×0.75 | ×1 | ×1.4 |
-| Daño enemigo | ×0.6 | ×1 | ×1.6 |
-| Puntos | ×0.8 | ×1 | ×1.3 |
+**Dificultad** (multiplica la vida y el daño de todos los enemigos)
+| | Fácil | Normal | Difícil | Insano (extra) |
+|---|---|---|---|---|
+| HP enemigo | ×0.5 | ×1 | ×2 | **×3** |
+| Daño enemigo | ×0.5 | ×1 | ×2 | **×3** |
+| Puntos | ×1 | ×1 | ×1.5 | ×2 |
 
-**Derribado, muerte y reaparición**
-- Vida a 0 → **derribado** 15 s (te arrastras despacio, sin disparar). Un aliado lo revive manteniendo X 3 s → vuelves con 30% de vida.
-- Si nadie llega → **mueres** y reapareces en el fabricador al terminar la oleada.
-- Al morir **pierdes**: armas compradas, granadas, pistola de reparación, cargas de comodines y la fortificación que cargabas (cae al suelo, cualquiera la recoge). **Conservas** las pasivas de clase.
-- Si los 4 están derribados/muertos a la vez → **fin de partida**.
-- Bots: mismas reglas de derribado, pero **no pierden** sus cargas de comodines ni su arma de clase.
+**Vida y muerte (en solitario)**
+- La vida se regenera tras 4 s sin recibir daño.
+- Vida a 0 → pantalla de derrota: **reintentar la misma oleada** con los puntos, defensas y mejoras que tenías al empezarla.
+- La partida se guarda sola al empezar cada preparación (`localStorage`, clave `horda.save.v1`).
+- *(Futuro, con bots)* Derribado 15 s, revivir con X y reaparición al final de la oleada.
 
 ## 3. Clases y pasivas
+**Hecho** — cada clase tiene ventajas fijas: Médico (+25 % vida, regenera un 60 % más rápido) · Apoyo (+50 % munición de reserva, +2 granadas) · Ingeniero (defensas un 20 % más baratas, +25 % de vida y reparación un 50 % más rápida) · Reconocimiento (+12 % velocidad, +25 % daño a la cabeza).
+
+**Futuro** — pasivas por rangos:
+
 Clase obligatoria al inicio: **Médico, Apoyo, Ingeniero, Reconocimiento**. Las pasivas se compran en el fabricador (pestaña Clase), **rangos 1–5**, y son **permanentes** (no se pierden al morir). Coste por rango *(prov.)*: 300 / 600 / 1000 / 1500 / 2200.
 
 Cada clase tiene 4 pasivas en ranuras P1–P4. La ranura sirve para el reflejo en los bots (§6).
@@ -65,7 +70,7 @@ Cada clase tiene 4 pasivas en ranuras P1–P4. La ranura sirve para el reflejo e
 | P3 | **Regeneración**: +10% velocidad de regeneración y −0.3 s de espera/rango | **Granadero**: +1 granada máx. en R1, R3, R5 | **Cargador**: +10% velocidad al cargar fortificaciones/rango | **Ágil**: +3% velocidad de movimiento/rango |
 | P4 | **Dardos curativos**: la pistola cura a aliados 5 HP × rango por impacto | **Aura de daño**: +3% daño a aliados en 8 m/rango | **Descuento**: −4% coste de construir y mejorar/rango | **Cazarrecompensas**: +4% puntos por baja/rango |
 
-## 4. Comodines místicos (radial D-pad ↑)
+## 4. Comodines místicos (radial D-pad ↑) — futuro
 - Se compran **cargas** en el fabricador (pestaña Místicas), **máx. 2 por comodín**. Usar uno gasta una carga. **Cooldown global de 10 s** entre comodines.
 - **Se pierden al morir** (los bots no los pierden).
 - El radial muestra solo los comodines con carga; los que están en cooldown salen en gris.
@@ -83,22 +88,18 @@ Cada clase tiene 4 pasivas en ranuras P1–P4. La ranura sirve para el reflejo e
 Solo puedes comprar el exclusivo de tu clase.
 
 ## 5. Fabricador y tienda
-Único lugar donde se compra. X para abrir. Menú con pestañas (LB/RB); LS/D-pad navegan, A compra, B sale. Muestra coste, nivel actual y si alcanza la bolsa (gris si no).
+Único lugar donde se compra. X para abrir. Menú con pestañas (LB/RB); LS/D-pad navegan, A compra, B sale. Abierto en plena oleada, el juego sigue.
 
 | Pestaña | Contenido |
 |---|---|
-| **Fortificaciones** | Barrera, torreta manual, centinela, señuelo. **Siempre salen en Nv1** a su precio base. Al comprar, la pieza pasa a tus manos. |
-| **Desbloqueos** | Por tipo de fortificación: desbloquear Nv2, Nv3, Nv4 (en orden). Habilita mejorar las piezas de ese tipo hasta ese nivel. Precios *(prov., se ajustan con pruebas)*: Nv2 1000 · Nv3 2500 · Nv4 5000. |
-| **Armas** | Escopeta, rifle de francotirador, lanzacohetes, ametralladora pesada (ocupan la 2ª ranura principal; comprar otra reemplaza). Pistola de reparación (reemplaza la pistola). |
-| **Munición / Granadas** | Rellenar munición; granadas de fragmentación, incendiarias o aturdidoras. |
-| **Clase** | Pasivas de tu clase, rangos 1–5. |
-| **Místicas** | Cargas de comodines. |
+| **Defensas** | Barrera 300 · torreta manual 700 · centinela 1000 · señuelo 400. **Siempre salen en Nv1**. Al comprar, la pieza pasa a tus manos. |
+| **Niveles** | Por tipo de defensa: desbloquear Nv2 (1000), Nv3 (2500) y Nv4 (5000), en orden. Habilita mejorar las piezas de ese tipo hasta ese nivel. |
+| **Armas** | Escopeta 800 · francotirador 1200 · ametralladora pesada 1800 · lanzacohetes 2200 (2ª ranura principal; comprar otra reemplaza). |
+| **Equipo** | Munición 200 · granada 150 · **Munición perforante** (+20 % de daño por nivel, 5 niveles) · **Blindaje corporal** (+20 de vida por nivel, 5 niveles). |
 
-**Precios de equipo** *(prov.)*: escopeta 800 · francotirador 1200 · ametralladora pesada 1800 · lanzacohetes 2000 · pistola de reparación 400 · rellenar munición 200 · granada frag 150 c/u · incendiaria 200 c/u · aturdidora 200 c/u.
+*(Futuro)*: pestañas Clase y Místicas, pistola de reparación, granadas incendiarias y aturdidoras.
 
-**Granadas**: un tipo a la vez, máx. 4 (más con la pasiva Granadero). Comprar otro tipo reemplaza al anterior.
-
-## 6. Escuadrón: bots espejo
+## 6. Escuadrón: bots espejo — futuro
 - 3 bots con las 3 clases que no elegiste. **Progresan contigo**:
   - Compras rango N de tu pasiva en ranura Pk → cada bot sube a rango N la pasiva Pk de **su** clase.
   - Compras 1 carga de comodín **compartido** → cada bot recibe 1 carga del mismo.
@@ -145,16 +146,17 @@ Solo puedes comprar el exclusivo de tu clase.
 - Cifras *(prov.)*: headshot **×2.0** (rifle de asalto y pistola), golpe cuerpo a cuerpo **50** de daño, munición de reserva inicial **240** (rifle) y **72** (pistola).
 - **Granadas**: fragmentación 150 de daño en r4 · incendiaria con zona de fuego de 6 s (20/s) · aturdidora aturde 2 s en r5 (no a jefes).
 
-## 8. Enemigos (robots, `RobotExpressive.glb` + geometría)
-| Tipo | HP | Vel. | Daño | Rol / IA | Puntos |
-|---|---|---|---|---|---|
-| Rasero (soldado) | 150 | 3.5 m/s | 8 × rifle | Avanza de cobertura en cobertura, flanquea | 50 |
-| Corredor | 60 | 6 | 15 melee | Rush directo; muy frenado por barreras | 30 |
-| Tirador | 120 | 3 | 45 (cada 2.5 s, láser de aviso) | Se queda lejos, prioriza objetivos expuestos | 80 |
-| Bruto | 700 | 2.5 | 40 melee / escopeta | Prioriza fortificaciones; daño ×3 a barreras | 200 |
-| Explosivo | 40 | 5 | 120 en r3 | Busca señuelos/barreras/torretas y se inmola | 40 |
-| **Jefe: Coloso** (oleadas 5, 15, 25) | 5000 | 2 | Pisotón AoE + cañón | Punto débil en la espalda; destruye barreras al pasar | 1000 |
-| **Jefe: Matriarca** (oleadas 10, 20, 25) | 4000 | 2.5 | Invoca Corredores | Se protege tras escudo; vulnerable al invocar | 1000 |
+## 8. Enemigos (robots procedurales, `src/assets/props/enemies.js`)
+Cifras base en Normal, oleada 1; §14 las escala.
+| Tipo | Desde | HP | Vel. | Daño | Rol / IA | Puntos |
+|---|---|---|---|---|---|---|
+| Rasero | 1 | 110 | 3.4 m/s | 5 por bala, ráfagas de 5 | Avanza y se cubre tras cajas bajas | 50 |
+| Corredor | 1 | 55 | 6.2 | 12 melee | Va directo; muy frenado por barreras | 30 |
+| Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: rodar entonces lo esquiva. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
+| Bruto | 7 | 620 | 2.6 | 30 melee / escopeta | Prioriza defensas; daño ×3 a ellas | 200 |
+| Explosivo | 8 | 45 | 5.2 | 65 en r3.6 | Busca defensas y se inmola | 40 |
+| **Jefe: Coloso** (5, 15, 25, 35, 45, 50) | 5 | 4600 | 2.1 | Pisotón 38 + cañón 28 | Punto débil en la espalda (×2) | 1000 |
+| **Jefe: Matriarca** (10, 20, 30, 40, 50) | 10 | 3400 | 2.5 | Salvas de 3 × 15 | Escudo (recibe 45 %); vulnerable al invocar Corredores | 1000 |
 
 ## 9. IA: selección de objetivo
 Utilidad, re-evaluación cada 0.5 s, histéresis +20% al objetivo actual.
@@ -165,12 +167,12 @@ score(t) = base[tipoEnemigo][tipoObjetivo] × aggroWeight(t) × visibilidad(t)
 - Candidatos: jugador, bots, señuelos, torretas/centinelas, barreras. Objetivos invisibles (Velo de Sombras) se excluyen.
 - **Señuelo**: dentro de su radio, `aggroWeight` alto (Nv1 ×3 … Nv4 ×6) → atrae a casi todos salvo Tirador (resiste) y quien recibió daño en los últimos 2 s.
 - **Barreras** no son objetivo preferente salvo para Bruto/Explosivo; son **obstáculos** con costo alto en el navGrid. Si la ruta más barata cruza la barrera, el enemigo se detiene y la ataca (y sufre su daño/ralentización).
-- Movimiento: A* sobre grilla de 1 m, flow-field por ruta de spawn, separación local entre agentes.
+- Movimiento: rejilla de 0,5 m con campos de flujo (Dijkstra) por objetivo y separación local. Quien se atasca se recoloca en la celda más cercana **con camino al objetivo**: ninguna oleada puede quedarse sin terminar.
 
 ## 10. Economía
 - **Bolsa de equipo**: las bajas del jugador y de los bots suman a una bolsa común que gasta el jugador.
 - Bajas: tabla §8; **headshot +50%**, **melee +25%**; × multiplicador de dificultad.
-- Bono fin de oleada: `200 + 50·N`; +25% si ninguna fortificación fue destruida. Puntos iniciales: **600**.
+- Bono fin de oleada: `300 + 50·N`; +25% si ninguna defensa fue destruida. Puntos iniciales: **1000**.
 - **Fortificaciones**: comprar (siempre Nv1) y mejorar **por pieza, en sitio** (X → Mejorar), solo hasta el nivel desbloqueado para su tipo en el fabricador.
 
 | Fortificación | Comprar (Nv1) | Mejorar →Nv2 | →Nv3 | →Nv4 |
@@ -180,61 +182,60 @@ score(t) = base[tipoEnemigo][tipoObjetivo] × aggroWeight(t) × visibilidad(t)
 | Centinela | 1000 | 800 | 1300 | 2000 |
 | Señuelo | 400 | 400 | 700 | 1000 |
 
-- **Reparar**: 1 punto por cada 4 HP con la pistola de reparación; en preparación también desde el radial de fortificación (reparación instantánea a ×1.5).
+- **Reparar**: 1 punto por cada 4 HP manteniendo X junto a la pieza; en preparación también desde su menú (reparación instantánea a ×1.5).
 - **Destruida**: queda un armazón; X → Reconstruir al 50% del coste acumulado, conserva nivel.
 - **Mover**: gratis, solo en preparación, conserva nivel. **No se vende.** **Sin límite** de piezas.
 
 ## 11. Fortificaciones por nivel (máx. 4)
-**Barreras** (frenan, dañan y se desgastan con cada contacto)
-| Nv | Forma | HP | Ralentiza | DPS contacto | Especial |
+**Barreras** (frenan, dañan y se desgastan con el daño que hacen)
+| Nv | Forma | HP | Ralentiza | DPS | Especial |
 |---|---|---|---|---|---|
-| 1 | Pinchos | 400 | 30% | 10 | — |
-| 2 | Concertina (alambre redondo) | 700 | 50% | 20 | Enganche 0.5 s |
-| 3 | Láser rojo | 1000 | 40% | 60 | Corredores no pueden cruzar |
-| 4 | Láser azul (control) | 1500 | 60% | 80 | Congela 1.5 s al cruzar |
+| 1 | Pinchos | 400 | 30% | 14 | — |
+| 2 | Concertina | 750 | 50% | 30 | — |
+| 3 | Láser rojo | 1200 | 40% | 85 | — |
+| 4 | Láser azul | 2000 | 60% | 140 | Congela 1.5 s |
 
 **Torreta manual** (sobrecalentamiento en vez de munición)
 | Nv | Daño/bala | Cadencia | Calor máx | HP | Especial |
 |---|---|---|---|---|---|
-| 1 | 25 | 8/s | 4 s | 600 | — |
-| 2 | 32 | 10/s | 6 s | 800 | Escudo frontal |
-| 3 | 40 | 12/s | 8 s | 1100 | Ralentiza 15% al impactar |
-| 4 | 40 + explosivo r1.5 | 12/s | 10 s | 1500 | Cohete alterno (RB) |
+| 1 Ametralladora | 30 | 9/s | 4 s | 600 | — |
+| 2 Blindada | 42 | 10/s | 6 s | 900 | Escudo frontal (−50% daño) |
+| 3 Cañón pesado | 60 | 12/s | 8 s | 1400 | Ralentiza 15% |
+| 4 Explosiva | 70 + 45 en r1.6 | 12/s | 10 s | 2000 | Escudo −60% |
 
 **Centinela** (automática)
 | Nv | Alcance | Arco | Daño | Cadencia | HP | Especial |
 |---|---|---|---|---|---|---|
-| 1 | 15 m | 120° | 8 | 4/s | 400 | — |
-| 2 | 20 m | 180° | 12 | 5/s | 600 | Prioriza Explosivos |
-| 3 | 22 m | 360° | 15 | 6/s | 900 | Blindaje (−25% daño recibido) |
-| 4 | 25 m | 360° | 18 | 8/s | 1200 | Balas incendiarias (DoT 10/s, 3 s) |
+| 1 Básico | 15 m | 120° | 10 | 4/s | 400 | — |
+| 2 Rastreador | 20 m | 180° | 16 | 5/s | 650 | — |
+| 3 Blindado | 22 m | 360° | 24 | 6/s | 1000 | −25% daño recibido |
+| 4 Incendiario | 26 m | 360° | 32 | 8/s | 1500 | −30% daño; quema 20/s, 3 s |
 
-**Señuelo / maniquí**
+**Señuelo**
 | Nv | HP | Radio aggro | Peso | Especial |
 |---|---|---|---|---|
-| 1 | 500 | 8 m | ×3 | — |
-| 2 | 900 | 12 m | ×4 | — |
-| 3 | 1400 | 15 m | ×5 | Explota al destruirse (150 de daño, r4) |
-| 4 | 2000 | 18 m | ×6 | Pulso de choque cada 8 s (aturde 1 s, r5) |
+| 1 Maniquí | 500 | 8 m | ×3 | — |
+| 2 Reforzado | 1000 | 12 m | ×4 | — |
+| 3 Trampa | 1600 | 15 m | ×5 | Explota al destruirse (220, r4) |
+| 4 Pulso | 2500 | 18 m | ×6 | Explota (350, r5) y aturde 1.2 s cada 8 s |
 
 **Desgaste**: las barreras pierden HP al dañar/frenar (los láseres consumen "energía" = HP). Torretas, centinelas y señuelos solo pierden HP por daño enemigo.
 
 ## 12. Construcción con control
-1. **Comprar**: en el fabricador (X) → pestaña Fortificaciones → A. La pieza (Nv1) pasa a **tus manos**: caminas más lento y no puedes disparar.
-2. **Fantasma**: al acercarte a un lugar válido aparece el fantasma con *snap*: barreras a **slots de barrera** (cuellos de botella), centinelas y señuelos a **zonas de construcción** (rejilla de 1 m), torretas manuales a **plataformas**. Verde = válido, rojo = inválido.
-3. **Rotar** LB/RB ±45°. **Colocar** RT. **Soltar** B (la pieza queda en el suelo; X para recogerla).
-4. **Radial de fortificación**: toque X sobre una pieza (≤3 m) → radial. Apuntas con RS (o LS), **A confirma**, **B cierra**. El tiempo **no** se ralentiza (no sirve de pausa en plena oleada) y el jugador queda quieto mientras está abierto. El **centro** muestra nombre, nivel, HP y la comparación de stats con el siguiente nivel.
+1. **Comprar** en el fabricador → pestaña Defensas → A. La pieza (Nv1) pasa a **tus manos**: caminas más lento y no puedes disparar.
+2. **Fantasma**: colocación **libre** sobre cualquier suelo válido, con *snap* suave a los slots de barrera y plataformas cercanos. Verde = válido, rojo = inválido (choca, demasiado cerca de una entrada enemiga o del fabricador).
+3. **Rotar** LB/RB ±45°. **Colocar** RT. **Cancelar** B.
+4. **Menú de la pieza**: toque X sobre ella (≤ 2,6 m). A confirma, B cierra. El juego **no** se detiene.
 
 | Opción | Disponible | Efecto |
 |---|---|---|
-| **Mejorar** | Siempre, si el siguiente nivel está desbloqueado para el tipo | Sube un nivel pagando el coste de la tabla §10. Si no está desbloqueado: gris con "Desbloquéalo en el fabricador". |
-| **Reparar** | Solo en preparación | Repara al 100% al instante a **×1.5** el coste de la pistola de reparación (la pistola sigue siendo la opción barata y la única durante la oleada). |
-| **Mover** | Solo en preparación | La pieza vuelve a tus manos con su nivel. |
-| **Rotar 90°** | Solo en preparación | Gira la pieza en sitio, si la nueva orientación es válida. |
-| **Opción de tipo** | Siempre | Torreta manual: **Montar**. Centinela: **Prioridad** (más cercano → más fuerte → Explosivos primero, cíclico). Señuelo: **Provocar** (Nv2+: duplica su radio de aggro 5 s; cooldown 30 s). Barrera: **Info de desgaste** (HP/s perdido en la última oleada). |
-| **Reconstruir** | Solo si está destruida (sustituye a todas las demás) | Reconstruye al 50% del coste acumulado, conserva nivel. |
+| **Mejorar** | Si el siguiente nivel está desbloqueado para el tipo | Sube un nivel pagando el coste de §10 |
+| **Reparar** | Solo en preparación | Al 100 % al instante, a ×1.5 del coste |
+| **Mover** / **Rotar** | Solo en preparación | Conserva el nivel; gratis |
+| **Montar** | Torreta manual | La disparas tú |
+| **Reconstruir** | Solo si está destruida | 50 % del coste acumulado, conserva nivel |
 
-5. **Reparar en oleada**: pistola de reparación, RT mantenido; el HUD muestra HP y coste/s.
+5. **Reparar en oleada**: mantener X junto a la pieza.
 
 ## 13. Mapa fijo: "Puesto Avanzado" (~90×90 m)
 - Base central elevada con **fabricador**, 2 plataformas de torreta manual y 3 zonas de construcción.
@@ -243,21 +244,24 @@ score(t) = base[tipoEnemigo][tipoObjetivo] × aggroWeight(t) × visibilidad(t)
 - Iluminación: HemisphereLight + DirectionalLight con sombras (mapa 2048), niebla, focos en el fabricador, emisivos en láseres. Atardecer industrial.
 - Datos en `level/maps/outpost.js`: `boxes[]`, `coverEdges[]` (generado), `spawns[]`, `routes[]`, `barrierSlots[]`, `buildZones[]`, `turretPads[]`, `fabricator`, `playerStart`.
 
-## 14. Tabla de oleadas (presupuesto del director)
-Coste por enemigo: Rasero 1 · Corredor 0.6 · Tirador 2 · Bruto 4 · Explosivo 1.2. Presupuesto `B(N) = 8 + 3·N`, ×1.25 por set. Simultáneos máx. `10 + N` (tope 30).
-| Oleada | Disponibles | Notas |
-|---|---|---|
-| 1–2 | Rasero, Corredor | Solo Norte |
-| 3–4 | + Tirador | Norte + Este |
-| 5 | **Coloso** + escolta pequeña | Jefe |
-| 6–9 | + Bruto, + Explosivo (8+) | 3 entradas |
-| 10 | **Matriarca** + Corredores | Jefe |
-| 11–24 | Todos, modificadores por set | Jefes en 15 y 20 |
-| 25 | **Coloso + Matriarca** | Final → victoria |
+## 14. Tabla de oleadas (`src/waves/waveTable.js`, cifras en `config.horde`)
+Coste por enemigo: Rasero 1 · Corredor 0.6 · Tirador 2 · Bruto 4 · Explosivo 1.2. Presupuesto `B(N) = 8 + 3·N` (×0.6 en oleadas de jefe). Simultáneos `9 + 0.6·N`, tope 32.
+
+Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, velocidad +0.4 % (oleada 50: HP ×3.7, daño ×1.8). Los jefes llegan debilitados (40 % de vida y 50 % de daño en la 5) y alcanzan su fuerza plena en la 20.
+
+| Oleada | Novedad |
+|---|---|
+| 1–2 | Rasero, Corredor; solo entrada Norte |
+| 3–4 | + Tirador; + entrada Este |
+| 5 | **Coloso** |
+| 6–9 | + entrada Oeste; + Bruto (7), + Explosivo (8) |
+| 10 | **Matriarca** |
+| 11–49 | Todos; jefe cada 5 |
+| 50 | **Coloso + Matriarca** → victoria |
 
 ## 15. Personajes y modelos (ligeros, ejemplos de three.js)
 - Jugador y bots: **`Xbot.glb`** (maniquí estilizado de los ejemplos de three.js, tag r170, esqueleto Mixamo `mixamorig`; clips idle/walk/run) + poses procedurales, IK de brazos; color por clase en el material/placas y accesorio por clase.
-- Enemigos: `RobotExpressive.glb` (Idle, Walking, Running, Death, Jump, Punch…) teñido/escalado por tipo; Bruto ×1.4, jefes ×2.5 con piezas añadidas.
+- Enemigos: robots **procedurales** instanciados (`src/ai/enemyRender.js`), con silueta y color propios por tipo.
 - Armas, torretas, barreras (pinchos, concertina con TubeGeometry helicoidal), láseres (shader aditivo), señuelo (maniquí de cápsulas), fabricador: **geometría procedural**.
 
 ## Fuentes del esquema de control (E-Day)

@@ -72,6 +72,7 @@ function setup({ target = null, part = 'body', wall = null } = {}) {
   const game = {
     events, config, rng: createRng(1), entities: [], player: null,
     time: { now: 0, tick: 0 },
+    scene: { add() {} }, provide: (n, v) => services.set(n, v),
     hasService: (n) => services.has(n),
     service: (n) => services.get(n),
     debug: { register: (n, v) => debugEntries.set(n, v), entries: debugEntries, enabled: false },

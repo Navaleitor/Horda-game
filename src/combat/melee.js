@@ -65,7 +65,7 @@ function resolveHit(game, entity, ctx) {
     _point.copy(_center);
   }
   if (!best) return null;
-  dealDamage(game, entity, best, m.damage, 'body', _point, 'melee', true);
+  dealDamage(game, entity, best, m.damage * (entity.damageMult || 1), 'body', _point, 'melee', true);
   pHit.who = entity;
   pHit.target = best;
   pHit.point = _point;
