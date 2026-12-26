@@ -28,10 +28,10 @@ export const E_DAY_DEFAULT = Object.freeze({
   pad: {
     // Combate
     cover: [PAD.A],          // cobertura · A+dir en cobertura = SWAT/deslizar · sin cobertura: nada
-    melee: [PAD.B],          // golpe cuerpo a cuerpo (con pieza en manos: cancelar · en torreta: desmontar)
+    melee: [PAD.B],          // golpe cuerpo a cuerpo (con LB mantenido: guardar la granada · con pieza en manos: cancelar · en torreta: desmontar)
     interact: [PAD.X],       // fabricador · defensa: toque = menú, mantener = reparar
     jump: [PAD.Y],           // saltar · trepar · saltar sobre cobertura
-    lb: [PAD.LB],            // granada · con pieza en manos: rotar −45° · futuro: mantener = Tac-Com
+    lb: [PAD.LB],            // granada: toque = lanzar · mantener = trayectoria y soltar = lanzar · con pieza en manos: rotar −45°
     reload: [PAD.RB],        // recargar (toque de nuevo = recarga activa) · con pieza en manos: rotar +45°
     aim: [PAD.LT],
     fire: [PAD.RT],          // sin LT: disparo desde la cadera (config.hipfire)

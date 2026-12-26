@@ -156,7 +156,7 @@ export default function create() {
       aiming: false,
       shoulder: 1,
       crouched: false,
-      intent: { fire: false, firePressed: false, reloadPressed: false, meleePressed: false, grenadePressed: false, aim: false },
+      intent: { fire: false, firePressed: false, reloadPressed: false, meleePressed: false, grenadePressed: false, grenadeHeld: false, grenadeReleased: false, grenadeCancel: false, aim: false },
       inventory: { slots: [...game.config.weapons.startSlots], current: 0 },
       weapon: null,
       ammo: {},

@@ -81,5 +81,67 @@ export default {
         assert.eq(r.peek, 'peek/fire'); assert.eq(r.open, 'idle/fire');
       },
     },
+    {
+      name: 'granada: un toque la lanza con su gesto y sin enseñar la trayectoria; recargando no corta la pose',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, o = {}; g.teleport(0, 6, 0); p.grenades = 4; p.grenadeCd = 0; window.__adv(100);
+          window.__pad.down('LB'); window.__adv(60); o.arc = window.__arc().visible; o.before = p.grenades; window.__pad.up('LB'); window.__adv(40); o.after = p.grenades; o.pose = window.__rig();
+          window.__adv(1500); o.end = window.__rig();
+          window.__game.combat.setAmmo(5); window.__tap('RB'); window.__tap('LB'); o.reload = window.__rig(); o.left = p.grenades; window.__adv(4000); return o;
+        });
+        assert.eq(r.arc, false, 'trayectoria con un toque'); assert.eq(r.before, 4, 'sale al soltar'); assert.eq(r.after, 3); assert.eq(r.pose, 'idle/grenade'); assert.eq(r.end, 'idle/none');
+        assert.eq(r.reload, 'idle/reload'); assert.eq(r.left, 2);
+      },
+    },
+    {
+      name: 'granada: la trayectoria acaba justo donde explota (cadera, apuntando, contra un muro, rebotando y a un enemigo)',
+      async run({ shot }) {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, out = []; let boom = null;
+          const off = g.events.on('combat:explosion', (e) => { if (e.source === p) boom = [e.pos.x, e.pos.y, e.pos.z]; });
+          const go = (name, { yaw = 0, pitch = -0.1, aim = false, enemy = false, move = false }) => {
+            g.enemies.clear(); g.teleport(0, 12, yaw); p.grenades = 4; p.grenadeCd = 0; g.service('camera').setYawPitch(yaw, pitch); window.__adv(300);
+            if (enemy) { const e = g.enemies.spawn('brute', [0, 0, 2], { yaw: Math.PI }); e.stunT = 99; e.hp = e.maxHp = 1e6; }
+            if (aim) window.__pad.trigger('LT', 1);
+            if (move) window.__pad.stick('LS', 1, 0);
+            window.__pad.down('LB'); window.__adv(700);
+            const vis = window.__arc().visible;
+            boom = null; window.__pad.up('LB');
+            // La última trayectoria dibujada usa la cámara de este mismo paso: se compara con la del lanzamiento.
+            const want = p.grenadeAim.end.toArray(); window.__adv(17); window.__pad.stick('LS', 0, 0); window.__pad.trigger('LT', 0); window.__adv(2000);
+            out.push({ name, vis, thrown: p.grenades === 3, d: boom ? Math.hypot(boom[0] - want[0], boom[1] - want[1], boom[2] - want[2]) : 99, far: Math.hypot(want[0] - p.pos.x, want[2] - p.pos.z) });
+          };
+          go('cadera', {}); go('arriba', { pitch: 0.6 }); go('al suelo', { pitch: -0.7 }); go('apuntando', { aim: true, pitch: 0.1 });
+          for (let i = 1; i < 8; i++) go(`giro ${i}`, { yaw: i * Math.PI / 4, pitch: 0.05 });
+          go('enemigo', { enemy: true, pitch: -0.12 }); go('en marcha', { move: true });
+          off(); g.enemies.clear();
+          g.teleport(0, 12, 0); p.grenadeCd = 0; g.service('camera').setYawPitch(0, -0.05); window.__pad.down('LB'); window.__adv(600); g.renderer.render(g.scene, g.camera);
+          return out;
+        });
+        await shot('trayectoria');
+        await E(() => { window.__tap('B'); window.__pad.reset(); window.__adv(100); });
+        for (const c of r) { assert.ok(c.vis, `${c.name}: se ve`); assert.ok(c.thrown, `${c.name}: se lanza`); assert.lt(c.d, c.name === 'en marcha' ? 0.25 : 0.02, `${c.name}: distancia a la explosión`); }
+        assert.gt(Math.max(...r.map((c) => c.far)), 10, 'alcance');
+      },
+    },
+    {
+      name: 'granada: B la guarda sin golpear; sin granadas, cargando una pieza o muerto no hay trayectoria ni lanzamiento',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, o = {}; let swings = 0; const off = g.events.on('melee:swing', () => swings++);
+          const start = (n) => { window.__pad.reset(); g.teleport(0, 6, 0); p.grenades = n; p.grenadeCd = 0; window.__adv(800); window.__pad.down('LB'); window.__adv(300); };
+          start(3); const on = [...document.querySelectorAll('*')].some((e) => !e.children.length && /Guardar la granada/.test(e.textContent)); o.prompt = on; o.vis = window.__arc().visible;
+          window.__tap('B'); o.cancelled = window.__arc().visible; window.__pad.up('LB'); window.__adv(100); o.kept = p.grenades; o.swings = swings;
+          window.__tap('B'); window.__adv(50); o.melee = swings; window.__adv(900);
+          start(0); o.none = window.__arc().visible; window.__pad.up('LB'); window.__adv(50); o.zero = p.grenades;
+          start(3); g.events.emit('shop:purchased', { item: { kind: 'fort', fortType: 'barrier' }, cost: 0 }); window.__adv(50); o.carry = window.__arc().visible; window.__pad.up('LB'); window.__adv(50); o.carryKept = p.grenades; g.forts.cancelCarry(); window.__adv(100);
+          start(3); p.applyDamage(1e6, {}); window.__adv(50); o.dead = window.__arc().visible; window.__pad.up('LB'); window.__adv(50); o.deadKept = p.grenades;
+          off(); window.__pad.reset(); return o;
+        });
+        assert.ok(r.vis); assert.ok(r.prompt, 'aviso de B'); assert.eq(r.cancelled, false); assert.eq(r.kept, 3); assert.eq(r.swings, 0, 'B no golpea'); assert.eq(r.melee, 1, 'B vuelve a golpear');
+        assert.eq(r.none, false); assert.eq(r.zero, 0); assert.eq(r.carry, false); assert.eq(r.carryKept, 3); assert.eq(r.dead, false); assert.eq(r.deadKept, 3);
+      },
+    },
   ],
 };

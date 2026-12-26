@@ -136,6 +136,8 @@ export function createPlayerController(game, e) {
     cover: { id: 'player.cover', button: 'A', text: 'Cubrirse', on: false },
     jump: { id: 'player.jump', button: 'Y', text: 'Saltar', on: false },
     swat: { id: 'player.swat', button: 'A', text: 'Cambiar de cobertura', on: false },
+    grenade: { id: 'player.grenade', button: 'LB', text: 'Suelta para lanzar', on: false },
+    grenadeOff: { id: 'player.grenadeOff', button: 'B', text: 'Guardar la granada', on: false },
   };
   let promptT = 0;
   function setPrompt(p, on, text) {
@@ -195,7 +197,7 @@ export function createPlayerController(game, e) {
   let deadShown = false;
   function stepDead() {
     const it = e.intent;
-    it.aim = it.fire = it.firePressed = it.reloadPressed = it.meleePressed = it.grenadePressed = false;
+    it.aim = it.fire = it.firePressed = it.reloadPressed = it.meleePressed = it.grenadePressed = it.grenadeHeld = it.grenadeReleased = it.grenadeCancel = false;
     e.aiming = false;
     e.vel.set(0, 0, 0);
     if (deadShown) return;
@@ -258,7 +260,16 @@ export function createPlayerController(game, e) {
     it.firePressed = I.pressed('fire') && !blocked;
     it.reloadPressed = I.pressed('reload') && e.move.mode !== 'vault' && e.move.mode !== 'climb';
     it.meleePressed = I.pressed('melee') && !blocked;
+    // Granada: LB la prepara, soltarlo la lanza y B, con LB mantenido, la guarda en vez de golpear.
     it.grenadePressed = I.pressed('lb') && !blocked;
+    it.grenadeHeld = I.down('lb');
+    it.grenadeReleased = I.released('lb') && !blocked;
+    const nade = e.grenadeAim && e.grenadeAim.armed && it.grenadeHeld;
+    it.grenadeCancel = !!nade && I.pressed('melee');
+    if (it.grenadeCancel) it.meleePressed = false;
+    const nadeOn = !!nade && !it.grenadeCancel && e.grenades > 0 && !(e.grenadeCd > 0) && e.grenadeAim.t >= game.config.grenades.preview.delay;
+    setPrompt(prompts.grenade, nadeOn, null);
+    setPrompt(prompts.grenadeOff, nadeOn, null);
     e.aiming = it.aim;
 
     updateHitboxes();

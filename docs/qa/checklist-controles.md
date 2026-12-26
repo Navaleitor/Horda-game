@@ -45,8 +45,10 @@ Fase de referencia: **1a** (base jugable: menú, movimiento, cobertura, armas, d
 | X (2) mantener | Revivir aliado derribado | `hold('X', ms)` sobre aliado → revive | auto | 3+ | — |
 | X (2) toque sobre defensa | Menú de la pieza (mejorar, reparar, mover, rotar, montar, reconstruir) | suite 20 | auto | horda | ✅ |
 | X (2) mantener sobre defensa | Reparar, también en oleada | la vida de la pieza sube y bajan los puntos | manual | horda | pendiente |
-| LB (4) | Granada de fragmentación | explosión en el punto de mira | auto+manual | horda | pendiente de mando real |
-| LB (4) mantener | Tac-Com | `hold('LB',600)` → overlay activo; soltar → se cierra | auto | 2+ | — |
+| LB (4) toque | Lanzar granada | sale al soltar, sin enseñar trayectoria (suites 20 y 26) | auto+manual | horda | auto ✅ · pendiente de mando real |
+| LB (4) mantener | Ver la trayectoria; soltar lanza | la explosión cae a menos de 2 cm de la marca (suite 26) | auto+manual | horda | auto ✅ · pendiente de mando real |
+| B (1) con LB mantenido | Guardar la granada | no golpea ni la gasta (suite 26) | auto+manual | horda | auto ✅ · pendiente de mando real |
+| Por decidir | Tac-Com | — | auto | futuro | — |
 | View (8) mantener | Marcador | `hold('View',…)` | auto | 2+ | — |
 | Menu (9) | Pausa / reanudar | `press('Menu')` → `state='paused'`, el jugador no se mueve con LS; otra vez → `playing` | auto | 1a | pendiente |
 

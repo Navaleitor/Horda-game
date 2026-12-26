@@ -17,10 +17,10 @@
 | R3 (11) | Cambiar hombro | — | — |
 | A (0) | Cobertura a tiro = entrar (corre a velocidad normal y se pega; sin slide) · sin cobertura a tiro: nada · A+dirección en cobertura = SWAT turn / deslizar a la cobertura contigua | — | Seleccionar / comprar |
 | Y (3) | Saltar (+50 %: cima ≈ 1,3 m) · trepar · saltar sobre cobertura · **en el aire, se agarra solo** a un borde saltable/trepable delante (cima ≤ 2,4 m sobre el suelo) | — | — |
-| B (1) | Golpe cuerpo a cuerpo · desmontar torreta | **Cancelar**: pieza nueva = se devuelve su coste; pieza movida = vuelve a su sitio | Atrás / cerrar |
+| B (1) | Golpe cuerpo a cuerpo · desmontar torreta · con LB mantenido, guardar la granada | **Cancelar**: pieza nueva = se devuelve su coste; pieza movida = vuelve a su sitio | Atrás / cerrar |
 | X (2) | Interactuar: fabricador, montar torreta, recoger, *(futuro)* mantener sobre aliado derribado = revivir. **Toque sobre defensa** → menú de la pieza (§12) · **mantener sobre defensa = reparar** (1 punto por 4 HP, también en plena oleada) | — | — |
 | RB (5) | Recargar (toque de nuevo = recarga activa) | Rotar +45° | Pestaña → |
-| LB (4) | **Granada** de fragmentación al punto de mira · *(futuro)* mantener = Tac-Com | Rotar −45° | Pestaña ← |
+| LB (4) | **Granada**: toque = lanzar · **mantener = ver la trayectoria**, soltar = lanzar, B = guardarla ([ficha 2.4](modulos/2-combate/2.4-granadas.md)) | Rotar −45° | Pestaña ← |
 | LT (6) | Apuntar | — | — |
 | RT (7) | Disparar · **sin LT, dispara solo al enemigo más cercano dentro del círculo de la mira** ([ficha 2.1](modulos/2-combate/2.1-disparo.md)) | **Colocar** (válido = fantasma verde) | — |
 | D-pad ←/→ (14/15) | Armas principales: rifle de asalto / arma comprada (si la ranura está vacía, el arma **no cambia** y el HUD muestra "Vacía" un instante) | — | Navegar |
@@ -33,7 +33,7 @@
 - **L3 agacharse**: alterna agachado/de pie fuera de cobertura (en cobertura manda su pose y L3 no hace nada; al salir sigue de pie). Y levanta y salta; A levanta al entrar en cobertura; correr a fondo no levanta. Sin hueco encima no se levanta. Agachado, la cámara baja 0,35 m (`camera.crouch`, transición suave). Si cae de un borde agachado, al aterrizar se pone de pie.
 - **Trepar en el aire**: saltando o cayendo, si delante (stick, o dirección de movimiento, o cara) hay un borde de vault/trepar con la cima ≤ 2,4 m sobre el suelo bajo el jugador, se agarra y lo sube (vault si es bajo y estrecho). La subida dura en proporción a la altura que falta: entre 0,35 y 0,8 s.
 - **A + dirección en el extremo de una cobertura**: si el hueco hasta la siguiente cobertura es de **≤1,5 m** → **SWAT turn**; si es **mayor** → **deslizar a la cobertura contigua**.
-- **Tac-Com** *(futuro; mantener LB)*: resalta a través de paredes a aliados, fabricador y fortificaciones (con su salud), dibuja rutas de spawn, enemigos restantes y composición de la siguiente oleada.
+- **Tac-Com** *(futuro; botón por decidir: LB mantenido ya es la trayectoria de la granada; propuesta: View)*: resalta a través de paredes a aliados, fabricador y fortificaciones (con su salud), dibuja rutas de spawn, enemigos restantes y composición de la siguiente oleada.
 - **Pistola de reparación** *(futuro)*: RT mantenido, haz sobre fortificación (≤6 m).
 - **Torreta manual**: se monta desde el menú de la pieza (X → Montar); LT/RT apuntar/disparar; B o X desmontar. Usa calor en vez de munición; las balas de Nv4 explotan.
 

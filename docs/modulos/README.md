@@ -9,7 +9,7 @@ Cada módulo se divide en submódulos y cada submódulo tiene **una ficha**, que
 | Módulo | Submódulos | Fichas |
 |---|---|---|
 | **1. Movilidad** | General · Coberturas · Parkour · En combate · Cargando y en torreta | [Escritas](1-movilidad/README.md) |
-| 2. Combate | Disparo y retroceso · Recarga activa · Cuerpo a cuerpo y ejecuciones · Granadas · Daño, vida y muerte | [2.1 Disparo](2-combate/2.1-disparo.md); resto pendientes |
+| 2. Combate | Disparo y retroceso · Recarga activa · Cuerpo a cuerpo y ejecuciones · Granadas · Daño, vida y muerte | [2.1 Disparo y retroceso](2-combate/2.1-disparo.md) · [2.4 Granadas](2-combate/2.4-granadas.md); resto pendientes |
 | 3. Defensas | Colocar · Niveles · Barreras · Torretas · Señuelos · Reparar | [3.1 Colocar](3-defensas/3.1-colocar.md); resto pendientes |
 | 4. Enemigos | Comportamiento · Robots · Jefes · Escudero | [Escritas](4-enemigos/README.md) |
 | 5. Horda | Oleadas · Dificultad · Puntos y tienda · Guardado | Pendientes |

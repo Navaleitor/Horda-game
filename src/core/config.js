@@ -26,7 +26,7 @@ const config = {
     stickDeadzone: 0.18,      // radial
     triggerThreshold: 0.35,   // LT/RT cuentan como "down" a partir de aquí
     doubleTapWindow: 0.28,    // s entre dos pulsaciones = doble toque
-    holdThreshold: 0.25,      // s para considerar "mantener" (LB Tac-Com, X revivir…)
+    holdThreshold: 0.25,      // s para considerar "mantener" (X revivir…)
     menuRepeatDelay: 0.4,     // s antes de autorepetir en menús
     menuRepeatRate: 0.12,     // s entre repeticiones
     mouseSensitivity: 0.0022, // rad por píxel
@@ -300,10 +300,17 @@ const config = {
     chestHeight: 1.2,         // m desde los pies (origen del golpe)
   },
 
-  // ── grenades (gameplay-programmer) — LB: fragmentación al punto de mira ──
+  // ── grenades (gameplay-programmer) — LB: mantener = ver la trayectoria, soltar = lanzar ──
   grenades: {
     start: 2, max: 4, cooldown: 0.9, speed: 17, up: 4.2, gravity: 18, fuse: 1.7,
     damage: 220, radius: 5, bounce: 0.35,
+    preview: {                // trayectoria (src/combat/grenadeArc.js)
+      delay: 0.15,            // s de LB mantenido hasta mostrarla (un toque rápido no la enseña)
+      color: 0xffa050,
+      spacing: 0.45, skip: 0.9, maxDots: 80,        // m entre puntos, m sin puntos junto a la mano
+      dotMin: 0.03, dotMax: 0.15, dotPerMeter: 0.006,
+      ringWidth: 0.12, wall: 0.5, spot: 0.7,        // m: borde del alcance, su altura y marca del centro
+    },
   },
 
   // ── targets (level-designer) — dianas de prueba de la Fase 1a ────────────
