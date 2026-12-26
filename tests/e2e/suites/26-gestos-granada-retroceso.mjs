@@ -165,6 +165,26 @@ export default {
       },
     },
     {
+      name: 'granada: soltar LB en pleno salto de cobertura la lanza al terminar (una sola vez); B antes de acabar la guarda',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, P = window.__pad, o = {};
+          const go = (cancel) => {
+            P.reset(); window.__adv(50); o.cover = window.__cover('low', 0.5); p.grenades = 3; p.grenadeCd = 0; window.__adv(50);
+            P.down('LB'); window.__adv(300); P.down('Y'); window.__adv(50); P.up('Y'); const mode = p.move.mode;
+            window.__adv(50); P.up('LB'); window.__adv(50); const during = p.grenades, still = p.move.mode;
+            if (cancel) window.__tap('B');
+            window.__adv(900); const after = p.grenades; window.__adv(1500);
+            return { mode, still, during, after, end: p.grenades, armed: p.grenadeAim.armed };
+          };
+          o.late = go(false); o.cancel = go(true); P.reset(); return o;
+        });
+        assert.ok(r.cover); assert.eq(r.late.mode, 'vault'); assert.eq(r.late.still, 'vault', 'se suelta durante el salto');
+        assert.eq(r.late.during, 3, 'no sale a mitad'); assert.eq(r.late.after, 2, 'sale al acabar'); assert.eq(r.late.end, 2, 'solo una'); assert.eq(r.late.armed, false);
+        assert.eq(r.cancel.end, 3, 'B la guarda'); assert.eq(r.cancel.armed, false);
+      },
+    },
+    {
       name: 'retroceso: cada arma empuja distinto, vuelve solo salvo su parte fija, y desde la cadera apenas se nota',
       async run() {
         const r = await E(() => {
