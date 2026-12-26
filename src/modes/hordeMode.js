@@ -70,14 +70,14 @@ export default function create() {
     if (T.max && en.list.filter((e) => e.alive && e.type === type).length >= T.max) { queue.push('grunt'); return; }
     if (type === 'sniper') {
       // Los puestos elevados primero; si están ocupados entra andando.
-      const s = lvl.sniperPositions.find((q) => !en.list.some((e) => e.alive && Math.hypot(e.pos.x - q.pos[0], e.pos.z - q.pos[2]) < 2.5));
+      const s = lvl.sniperPositions.find((q) => !en.list.some((e) => e.alive && Math.hypot(e.pos.x - q.pos[0], e.pos.y - q.pos[1], e.pos.z - q.pos[2]) < 2.5));
       if (s && wave >= 5) { en.spawn(type, s.pos, { yaw: s.yaw, fixed: true }); return; }
     }
     const doors = lvl.spawns.filter((s) => wave >= H.spawnFrom[s.id]);
     const door = T.boss ? lvl.spawns[0] : doors[Math.floor(game.rng.next() * doors.length)];
     const [w, d] = door.id === 'north' ? [11, 3] : [2, 2.4];
     const nav = en.nav;
-    const c = nav.nearest(door.pos[0] + (game.rng.next() - 0.5) * w, door.pos[2] + (game.rng.next() - 0.5) * d, 10);
+    const c = nav.nearest(door.pos[0] + (game.rng.next() - 0.5) * w, door.pos[2] + (game.rng.next() - 0.5) * d, 10, null, door.pos[1]);
     const q = nav.center(c);
     en.spawn(type, [q.x, q.y, q.z], { yaw: door.yaw });
   }

@@ -153,8 +153,8 @@ export default function create() {
       for (let i = 0; i < fl.length; i++) {
         const f = fl[i];
         if (!f.alive) continue;
-        // Las barreras solo interesan de cerca (están en el camino).
-        if (f.type === 'barrier' && Math.hypot(f.pos.x - e.pos.x, f.pos.z - e.pos.z) > 7) continue;
+        // Las barreras solo interesan de cerca y en el mismo piso (están en el camino).
+        if (f.type === 'barrier' && (Math.hypot(f.pos.x - e.pos.x, f.pos.z - e.pos.z) > 7 || Math.abs(f.pos.y - e.pos.y) > 2.6)) continue;
         let s = scoreOf(e, f);
         if (f === e.target) s *= cfg.hysteresis;
         if (s > bs) { bs = s; best = f; }
@@ -202,10 +202,10 @@ export default function create() {
     turn(e, Math.atan2(-(t.pos.x - e.pos.x), -(t.pos.z - e.pos.z)), dt);
   }
 
-  const targetField = (t) => nav.field(t.kind === 'player' ? 'player' : t.id, t.pos.x, t.pos.z);
+  const targetField = (t) => nav.field(t.kind === 'player' ? 'player' : t.id, t.pos.x, t.pos.z, t.pos.y);
   /** Recoloca en la celda más cercana desde la que SÍ hay camino al objetivo (hay islas: torre, tejados). */
   function relocate(e, x, z) {
-    const n = nav.nearest(x, z, 24, targetField(e.target));
+    const n = nav.nearest(x, z, 24, targetField(e.target), e.pos.y);
     if (n >= 0) { const q = nav.center(n); e.pos.set(q.x, q.y, q.z); e.prevPos.copy(e.pos); }
   }
 
@@ -216,7 +216,7 @@ export default function create() {
     if (e.wayT <= 0) {
       e.wayT = 0.12 + rnd() * 0.06;
       const f = targetField(t);
-      const n = f && nav.next(f, e.pos.x, e.pos.z);
+      const n = f && nav.next(f, e.pos.x, e.pos.z, e.pos.y);
       if (n && n.ok) { e.wayX = n.x; e.wayZ = n.z; e.pathD = n.dist; e.hasWay = true; }
       else { e.wayX = t.pos.x; e.wayZ = t.pos.z; e.pathD = 99; }
     }
@@ -239,7 +239,7 @@ export default function create() {
     for (const c of level.data.coverEdges) {
       if (c.height !== 'low' || c.len < 1.2) continue;
       const x = (c.a[0] + c.b[0]) / 2 + c.normal[0] * 0.55, z = (c.a[1] + c.b[1]) / 2 + c.normal[1] * 0.55;
-      const y = nav.heightAt(x, z);
+      const y = nav.heightAt(x, z, c.baseY);
       if (!(y === y) || Math.abs(y - c.baseY) > 0.4) continue;
       coverSpots.push({ x, y, z, nx: c.normal[0], nz: c.normal[1], by: null });
     }
@@ -331,7 +331,7 @@ export default function create() {
       if (!e.cover && !firing) {
         // Desplazamiento lateral corto entre ráfagas
         const sx = Math.cos(e.yaw) * e.strafe, sz = -Math.sin(e.yaw) * e.strafe;
-        if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e) * 0.5, dt, false);
+        if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e) * 0.5, dt, false);
         else { e.strafe = -e.strafe; halt(e, dt); }
       } else halt(e, dt);
       e.noLosT = e.los || e.low ? 0 : e.noLosT + dt;
@@ -399,7 +399,7 @@ export default function create() {
       if (e.fixed && (e.noLosT > c.postTime || e.postT > c.postMax)) {
         e.fixed = false;
         const f = targetField(e.target);
-        if (!f || !nav.reaches(f, e.pos.x, e.pos.z) || Math.abs(nav.heightAt(e.pos.x, e.pos.z) - e.pos.y) > 1) relocate(e, e.pos.x, e.pos.z + 3);
+        if (!f || !nav.reaches(f, e.pos.x, e.pos.z, e.pos.y) || Math.abs(nav.heightAt(e.pos.x, e.pos.z, e.pos.y) - e.pos.y) > 1) relocate(e, e.pos.x, e.pos.z + 3);
       }
       if (!e.fixed && (!e.los || dist > e.prefer) && !e.laserOn) { e.aimK = 0; advance(e, dt); return; }
       halt(e, dt); faceTarget(e, dt);
@@ -468,7 +468,7 @@ export default function create() {
           e.attackT = 0; e.shielded = true; e.cd3 = c.summonCd;
           for (let i = 0; i < c.summonCount; i++) {
             const a = (i / c.summonCount) * Math.PI * 2;
-            const n = nav.nearest(e.pos.x + Math.cos(a) * 2.2, e.pos.z + Math.sin(a) * 2.2, 6);
+            const n = nav.nearest(e.pos.x + Math.cos(a) * 2.2, e.pos.z + Math.sin(a) * 2.2, 6, null, e.pos.y);
             if (n >= 0 && list.length < game.config.horde.maxAliveCap + 8) { const q = nav.center(n); spawn('runner', [q.x, q.y, q.z]).summoned = true; }
           }
         }
@@ -587,7 +587,7 @@ export default function create() {
       offs.push(g.events.on('fort:changed', () => {
         const fl = forts();
         if (!fl) return;
-        nav.setObstacles(fl.filter((f) => f.alive).map((f) => ({ x: f.pos.x, z: f.pos.z, r: f.type === 'barrier' ? 1.4 : 0.8, cost: f.type === 'barrier' ? 25 : 60 })));
+        nav.setObstacles(fl.filter((f) => f.alive).map((f) => ({ x: f.pos.x, y: f.pos.y, z: f.pos.z, r: f.type === 'barrier' ? 1.4 : 0.8, cost: f.type === 'barrier' ? 25 : 60 })));
         for (const id of [...(api._fids || [])]) if (!fl.some((f) => f.id === id && f.alive)) nav.drop(id);
         api._fids = fl.map((f) => f.id);
       }));
@@ -595,6 +595,7 @@ export default function create() {
       if (g.debug.enabled) g.debug.register('enemies', api);
     },
     fixedUpdate(dt) {
+      nav.update(cfg.navBudget);
       for (let i = 0; i < list.length; i++) stepEnemy(list[i], dt);
       physics.separateAgents(list.filter(isAlive));
       for (let i = list.length - 1; i >= 0; i--) {

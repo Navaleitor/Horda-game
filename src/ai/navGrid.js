@@ -1,24 +1,27 @@
-// Rejilla de navegación y campos de flujo (Dijkstra por cubos). Dueño: ai-engineer. GDD §9.
+// Navegación por celdas con varios pisos y campos de flujo (Dijkstra por cubos). Dueño: ai-engineer. GDD §9.
 //
-// - Celdas de 0,5 m con UNA altura (la primera alcanzada al inundar desde los puntos de aparición).
-// - Transición a→b válida si sube ≤ 0,36 m y baja ≤ 2,6 m: se puede saltar de la base, no subir a ella.
-// - field(id, x, y, z): distancias hasta el objetivo, en caché por id hasta que cambian la celda
-//   objetivo o los costes (fortificaciones). next() da el punto hacia el que caminar.
+// - Celdas de 0,5 m con uno o más NODOS: uno por piso pisable (suelo, galería encima, pasarela…).
+// - Paso a→b válido si sube ≤ 0,36 m y baja ≤ 2,6 m: se puede saltar de la base, no subir a ella.
+// - Un nodo exige 2,5 m libres encima (la cápsula más alta, la de los jefes, mide 2,4).
+// - Las consultas aceptan `y` (altura de los pies) para elegir piso; sin ella usan el primero que se alcanzó.
+// - field(id, x, z, y): distancias hasta el objetivo, en caché por id. La primera vez se calcula al
+//   momento; si luego cambia el objetivo o los costes, se recalcula por partes en update() y mientras
+//   tanto sirve el anterior (en mapas grandes, hacerlo de golpe daría tirones).
 
 export const CELL = 0.5;
 const UP = 0.36, DOWN = 2.6;
-const R = 0.4, H = 1.75;
+const R = 0.4, H = 2.5;
+const FEET = 0.6;            // m: un nodo hasta esto por encima de los pies sigue siendo «mi piso»
 const INF = 0xffff;
 const NB = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+const ORTH = [null, null, null, null, [0, 2], [0, 3], [1, 2], [1, 3]];   // laterales de cada diagonal
 const BUCKETS = 512;
 
 export function createNavGrid(physics, bounds, seeds) {
   const x0 = bounds.min[0], z0 = bounds.min[2];
   const W = Math.ceil((bounds.max[0] - x0) / CELL), D = Math.ceil((bounds.max[2] - z0) / CELL);
-  const N = W * D;
-  const h = new Float32Array(N).fill(NaN);     // altura del suelo; NaN = no transitable
-  const wall = new Uint8Array(N);              // coste extra junto a paredes
-  const extra = new Uint8Array(N);             // coste extra de fortificaciones
+  const first = new Int32Array(W * D).fill(-1);     // celda → primer nodo
+  const cell = [], hs = [], sib = [];               // nodo → celda, altura, siguiente nodo de la celda
   const fields = new Map();
   let version = 0;
 
@@ -26,152 +29,227 @@ export function createNavGrid(physics, bounds, seeds) {
     const cx = Math.floor((x - x0) / CELL), cz = Math.floor((z - z0) / CELL);
     return cx < 0 || cz < 0 || cx >= W || cz >= D ? -1 : cz * W + cx;
   };
-  const cxOf = (i) => x0 + ((i % W) + 0.5) * CELL;
-  const czOf = (i) => z0 + (Math.floor(i / W) + 0.5) * CELL;
-  const walkable = (i) => i >= 0 && h[i] === h[i];
+  const cxOf = (c) => x0 + ((c % W) + 0.5) * CELL;
+  const czOf = (c) => z0 + (Math.floor(c / W) + 0.5) * CELL;
+  const beside = (c, k) => {
+    const nx = (c % W) + NB[k][0], nz = Math.floor(c / W) + NB[k][1];
+    return nx < 0 || nz < 0 || nx >= W || nz >= D ? -1 : nz * W + nx;
+  };
+  /** Nodo más alto de la celda con altura en [lo, hi]; -1 si no hay. */
+  function top(c, lo, hi) {
+    let best = -1;
+    if (c >= 0) for (let n = first[c]; n >= 0; n = sib[n]) if (hs[n] >= lo && hs[n] <= hi && (best < 0 || hs[n] > hs[best])) best = n;
+    return best;
+  }
+  /** Nodo de la celda para unos pies a la altura y (sin y: el primero que se alcanzó). */
+  const nodeIn = (c, y) => (c < 0 ? -1 : y === undefined ? first[c] : top(c, y - DOWN - UP, y + FEET));
 
   // ── Inundación ──────────────────────────────────────────────────────────
   const queue = [];
+  function addNode(c, y) {
+    const n = cell.length;
+    cell.push(c); hs.push(y); sib.push(-1);
+    if (first[c] < 0) first[c] = n;
+    else { let k = first[c]; while (sib[k] >= 0) k = sib[k]; sib[k] = n; }
+    queue.push(n);
+  }
   for (const s of seeds) {
     const i = idx(s[0], s[2]);
-    if (i >= 0 && !walkable(i)) { h[i] = s[1]; queue.push(i); }
+    if (i >= 0 && top(i, s[1] - UP, s[1] + UP) < 0) addNode(i, s[1]);
     while (queue.length) {
-      const c = queue.pop();
-      const cx = c % W, cz = (c - cx) / W;
+      const a = queue.pop();
       for (let k = 0; k < 4; k++) {
-        const nx = cx + NB[k][0], nz = cz + NB[k][1];
-        if (nx < 0 || nz < 0 || nx >= W || nz >= D) continue;
-        const n = nz * W + nx;
-        if (walkable(n)) continue;
-        const px = cxOf(n), pz = czOf(n);
-        const top = physics.supportTop(px, pz, 0.05, h[c] - DOWN, h[c] + UP);
-        if (top === -Infinity || !freeAt(px, top, pz)) continue;
-        h[n] = top;
-        queue.push(n);
+        const c = beside(cell[a], k);
+        if (c < 0 || top(c, hs[a] - UP, hs[a] + UP) >= 0) continue;
+        const px = cxOf(c), pz = czOf(c);
+        const y = physics.supportTop(px, pz, 0.05, hs[a] - DOWN, hs[a] + UP);
+        // Cabe un robot aquí, tolerando escalones de hasta UP a su alrededor.
+        if (y === -Infinity || top(c, y - 0.05, y + 0.05) >= 0 || !physics.capsuleFree(px, y + UP, pz, R, H - UP)) continue;
+        addNode(c, y);
       }
     }
   }
-  /** Cabe un robot aquí, tolerando escalones de hasta UP a su alrededor. */
-  function freeAt(x, y, z) { return physics.capsuleFree(x, y + UP, z, R, H - UP); }
 
-  for (let i = 0; i < N; i++) {
-    if (!walkable(i)) continue;
-    const cx = i % W, cz = (i - cx) / W;
-    for (const [dx, dz] of NB) {
-      const nx = cx + dx, nz = cz + dz;
-      if (nx < 0 || nz < 0 || nx >= W || nz >= D || !walkable(nz * W + nx)) { wall[i] = 6; break; }
+  // ── Grafo ───────────────────────────────────────────────────────────────
+  const N = cell.length;
+  const h = Float32Array.from(hs);
+  const wall = new Uint8Array(N);              // coste extra junto a paredes y bordes de un piso alto
+  const extra = new Uint8Array(N);             // coste extra de fortificaciones
+  const fwd = new Int32Array(N * 8).fill(-1);  // paso desde cada nodo en las 8 direcciones
+  for (let n = 0; n < N; n++) {
+    let open = 0;
+    for (let k = 0; k < 8; k++) {
+      const c = beside(cell[n], k);
+      if (top(c, h[n] - DOWN, h[n] + DOWN) >= 0) open |= 1 << k;
+      if (k >= 4 && !(open & (1 << ORTH[k][0]) && open & (1 << ORTH[k][1]))) continue;   // no cortar esquinas
+      fwd[n * 8 + k] = top(c, h[n] - DOWN, h[n] + UP);
     }
+    if (open !== 255) wall[n] = 6;
   }
+  // Pasos al revés (el campo se propaga desde el objetivo): rev[revAt[n] .. revAt[n + 1]] = origen * 8 + dirección.
+  const revAt = new Int32Array(N + 1);
+  for (let i = 0; i < fwd.length; i++) if (fwd[i] >= 0) revAt[fwd[i] + 1]++;
+  for (let n = 0; n < N; n++) revAt[n + 1] += revAt[n];
+  const rev = new Int32Array(revAt[N]), fill = revAt.slice(0, N);
+  for (let i = 0; i < fwd.length; i++) if (fwd[i] >= 0) rev[fill[fwd[i]]++] = i;
 
-  const canStep = (a, b) => h[b] - h[a] <= UP && h[a] - h[b] <= DOWN;
-
-  /** Celda transitable más cercana a (x, z) en anillos; -1 si no hay en maxRing. */
-  function nearest(x, z, maxRing = 8, f = null) {
-    const ok = f ? (n) => walkable(n) && f.dist[n] !== INF : walkable;   // con campo: solo celdas con camino al objetivo
+  /**
+   * Nodo más cercano a (x, z) en anillos; -1 si no hay en maxRing. Con campo `f`, solo nodos con camino
+   * al objetivo. Con `y`, primero en ese piso y, si no hay, en cualquiera.
+   */
+  function nearest(x, z, maxRing = 8, f = null, y = undefined) {
     const i = idx(Math.max(x0 + 0.1, Math.min(x0 + W * CELL - 0.1, x)), Math.max(z0 + 0.1, Math.min(z0 + D * CELL - 0.1, z)));
-    if (ok(i)) return i;
+    const n = search(i, maxRing, f, y);
+    return n >= 0 || y === undefined ? n : search(i, maxRing, f, undefined);
+  }
+  function pick(c, f, y) {
+    const lo = y === undefined ? -Infinity : y - DOWN - UP, hi = y === undefined ? Infinity : y + FEET;
+    let best = -1;
+    for (let n = first[c]; n >= 0; n = sib[n]) {
+      if (h[n] < lo || h[n] > hi || (f && f.dist[n] === INF)) continue;
+      if (y === undefined) return n;
+      if (best < 0 || h[n] > h[best]) best = n;
+    }
+    return best;
+  }
+  function search(i, maxRing, f, y) {
+    const own = pick(i, f, y);
+    if (own >= 0) return own;
     const cx = i % W, cz = (i - cx) / W;
     for (let r = 1; r <= maxRing; r++) {
       let best = -1, bd = Infinity;
       for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-        const nx = cx + dx, nz = cz + dz;
-        if (nx < 0 || nz < 0 || nx >= W || nz >= D) continue;
-        const n = nz * W + nx, d = dx * dx + dz * dz;
-        if (ok(n) && d < bd) { bd = d; best = n; }
+        const nx = cx + dx, nz = cz + dz, d = dx * dx + dz * dz;
+        if (nx < 0 || nz < 0 || nx >= W || nz >= D || d >= bd) continue;
+        const n = pick(nz * W + nx, f, y);
+        if (n >= 0) { bd = d; best = n; }
       }
       if (best >= 0) return best;
     }
     return -1;
   }
 
-  // ── Dijkstra con cubos circulares ───────────────────────────────────────
+  // ── Dijkstra con cubos circulares, interrumpible ────────────────────────
   const buckets = Array.from({ length: BUCKETS }, () => []);
-  function compute(goal, dist) {
+  let job = null;                              // { f, goal, version, dist, d, pending }
+  let spare = null;                            // memoria del último campo sustituido
+  const jobs = [];                             // campos a la espera de recálculo
+
+  function begin(f) {
+    const dist = spare || new Uint16Array(N);
+    spare = null;
     dist.fill(INF);
-    dist[goal] = 0;
-    buckets[0].push(goal);
-    let pending = 1;
-    for (let d = 0; pending > 0; d++) {
-      const b = buckets[d % BUCKETS];
+    dist[f.want] = 0;
+    buckets[0].push(f.want);
+    job = { f, goal: f.want, version, dist, d: 0, pending: 1 };
+  }
+  /** Avanza el trabajo en curso hasta `budget` nodos; al acabar entrega el campo. */
+  function run(budget) {
+    const { dist } = job;
+    while (job.pending > 0) {
+      const b = buckets[job.d % BUCKETS];
       while (b.length) {
+        if (budget-- <= 0) return 0;
         const c = b.pop();
-        pending--;
-        if (dist[c] !== d) continue;
-        const cx = c % W, cz = (c - cx) / W;
-        for (let k = 0; k < 8; k++) {
-          const dx = NB[k][0], dz = NB[k][1];
-          const nx = cx + dx, nz = cz + dz;
-          if (nx < 0 || nz < 0 || nx >= W || nz >= D) continue;
-          const n = nz * W + nx;
-          if (!walkable(n) || !canStep(n, c)) continue;      // se camina de n hacia c
-          if (k >= 4 && (!walkable(cz * W + nx) || !walkable(nz * W + cx))) continue;
-          const nd = d + NB[k][2] + wall[n] + extra[n];
-          if (nd < dist[n] && nd < INF) { dist[n] = nd; buckets[nd % BUCKETS].push(n); pending++; }
+        job.pending--;
+        if (dist[c] !== job.d) continue;
+        for (let i = revAt[c]; i < revAt[c + 1]; i++) {      // se camina de n hacia c
+          const n = rev[i] >> 3;
+          const nd = job.d + NB[rev[i] & 7][2] + wall[n] + extra[n];
+          if (nd < dist[n] && nd < INF) { dist[n] = nd; buckets[nd % BUCKETS].push(n); job.pending++; }
         }
       }
+      job.d++;
     }
+    const f = job.f;
+    spare = f.dist;
+    f.dist = dist; f.goal = job.goal; f.version = job.version;
+    job = null;
+    return budget;
   }
+  function abort() { for (const b of buckets) b.length = 0; spare = job.dist; job = null; }
 
-  function field(id, x, z) {
-    const goal = nearest(x, z, 14);
+  function field(id, x, z, y) {
+    const goal = nearest(x, z, 14, null, y);
     if (goal < 0) return null;
     let f = fields.get(id);
-    if (!f) { f = { goal: -1, version: -1, dist: new Uint16Array(N) }; fields.set(id, f); }
-    if (f.goal !== goal || f.version !== version) {
-      f.goal = goal; f.version = version;
-      compute(goal, f.dist);
+    if (!f) {
+      f = { goal: -1, want: goal, version: -1, dist: null, queued: false };
+      fields.set(id, f);
+      if (job) { const g = job.f; abort(); if (fields.has(g.id)) { g.queued = true; jobs.unshift(g); } }
+      f.id = id;
+      begin(f); run(Infinity);
+      return f;
     }
+    f.want = goal;
+    if ((f.goal !== goal || f.version !== version) && !f.queued && !(job && job.f === f)) { f.queued = true; jobs.push(f); }
     return f;
   }
 
+  /** Recalcula por partes los campos pendientes. Llamar una vez por paso fijo. */
+  function update(budget) {
+    while (budget > 0) {
+      if (!job) {
+        const f = jobs.shift();
+        if (!f) return;
+        f.queued = false;
+        if (fields.get(f.id) !== f || (f.goal === f.want && f.version === version)) continue;
+        begin(f);
+      }
+      budget = run(budget);
+    }
+  }
+
   const out = { x: 0, z: 0, dist: 0, ok: false };
-  /** Punto al que caminar desde (x, z) siguiendo el campo (mira `look` celdas por delante). */
-  function next(f, x, z, look = 3) {
-    let c = idx(x, z);
-    if (!walkable(c) || f.dist[c] === INF) c = nearest(x, z, 6, f);
-    if (c < 0 || f.dist[c] === INF) { out.ok = false; return out; }
+  /** Punto al que caminar desde (x, y, z) siguiendo el campo (mira `look` celdas por delante). */
+  function next(f, x, z, y, look = 3) {
+    let c = nodeIn(idx(x, z), y);
+    if (c < 0 || f.dist[c] === INF) c = nearest(x, z, 6, f, y);
+    if (c < 0) { out.ok = false; return out; }
     out.dist = f.dist[c] / 20;       // ≈ metros
     for (let s = 0; s < look; s++) {
-      const cx = c % W, cz = (c - cx) / W;
       let best = c, bd = f.dist[c];
       for (let k = 0; k < 8; k++) {
-        const nx = cx + NB[k][0], nz = cz + NB[k][1];
-        if (nx < 0 || nz < 0 || nx >= W || nz >= D) continue;
-        const n = nz * W + nx;
-        if (f.dist[n] >= bd || !canStep(c, n)) continue;
-        if (k >= 4 && (!walkable(cz * W + nx) || !walkable(nz * W + cx))) continue;
-        bd = f.dist[n]; best = n;
+        const n = fwd[c * 8 + k];
+        if (n >= 0 && f.dist[n] < bd) { bd = f.dist[n]; best = n; }
       }
       if (best === c) break;
       c = best;
     }
-    out.x = cxOf(c); out.z = czOf(c); out.ok = true;
+    out.x = cxOf(cell[c]); out.z = czOf(cell[c]); out.ok = true;
     return out;
   }
 
-  /** Costes extra por fortificaciones: list = [{ x, z, r, cost }]. */
+  /** Costes extra por fortificaciones: list = [{ x, y, z, r, cost }]. Solo afectan a su piso. */
   function setObstacles(list) {
     extra.fill(0);
     for (const o of list) {
-      const n = Math.ceil(o.r / CELL);
-      for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
+      const m = Math.ceil(o.r / CELL);
+      for (let dz = -m; dz <= m; dz++) for (let dx = -m; dx <= m; dx++) {
         if (Math.hypot(dx, dz) * CELL > o.r) continue;
-        const i = idx(o.x + dx * CELL, o.z + dz * CELL);
-        if (i >= 0) extra[i] = Math.min(120, extra[i] + o.cost);
+        const c = idx(o.x + dx * CELL, o.z + dz * CELL);
+        if (c < 0) continue;
+        for (let n = first[c]; n >= 0; n = sib[n]) {
+          if (o.y === undefined || Math.abs(h[n] - o.y) < 1.5) extra[n] = Math.min(120, extra[n] + o.cost);
+        }
       }
     }
     version++;
   }
 
   return {
-    field, next, nearest, setObstacles,
+    field, next, nearest, setObstacles, update,
     drop(id) { fields.delete(id); },
-    /** ¿Hay camino desde (x, z) hasta el objetivo del campo? */
-    reaches(f, x, z) { const i = idx(x, z); return walkable(i) && f.dist[i] !== INF; },
-    walkableAt(x, z) { return walkable(idx(x, z)); },
-    heightAt(x, z) { const i = idx(x, z); return walkable(i) ? h[i] : NaN; },
-    center(i) { return { x: cxOf(i), y: h[i], z: czOf(i) }; },
-    stats() { let n = 0; for (let i = 0; i < N; i++) if (walkable(i)) n++; return { cells: N, walkable: n, fields: fields.size }; },
+    /** ¿Hay camino desde (x, y, z) hasta el objetivo del campo? */
+    reaches(f, x, z, y) { const n = nodeIn(idx(x, z), y); return n >= 0 && f.dist[n] !== INF; },
+    walkableAt(x, z, y) { return nodeIn(idx(x, z), y) >= 0; },
+    heightAt(x, z, y) { const n = nodeIn(idx(x, z), y); return n >= 0 ? h[n] : NaN; },
+    center(n) { return { x: cxOf(cell[n]), y: h[n], z: czOf(cell[n]) }; },
+    stats() {
+      let walkable = 0;
+      for (let c = 0; c < first.length; c++) if (first[c] >= 0) walkable++;
+      return { cells: W * D, walkable, nodes: N, fields: fields.size };
+    },
   };
 }
