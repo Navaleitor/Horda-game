@@ -82,6 +82,53 @@ export default {
       },
     },
     {
+      name: 'a ciegas no se atraviesa el muro: en el centro de una cobertura alta da en ella; en el extremo y sobre una baja, sí se acierta',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, ph = g.service('physics'), en = g.enemies, V = p.pos.constructor, o = { center: [], edge: [], noCover: [], low: [] };
+          window.__weapon('assaultRifle'); const dt0 = p.damageTaken; p.damageTaken = 0;
+          const S = g.config.weapons, k = S.spreadBlindFireMult; S.spreadBlindFireMult = 0;
+          const shootAt = (x, z, n) => {                         // enemigo quieto al otro lado; daño recibido con 0,6 s de fuego
+            en.clear(); const e = en.spawn('grunt', [x - n[0] * 3, 0, z - n[1] * 3]); e.hp = e.maxHp = 1e6;
+            g.service('combat').refill(p); g.service('camera').setYawPitch(Math.atan2(n[0], n[1]), 0);
+            window.__pad.trigger('RT', 1); for (let i = 0; i < 12; i++) { e.pos.set(x - n[0] * 3, 0, z - n[1] * 3); e.stunT = 1; window.__adv(50); } window.__pad.trigger('RT', 0); window.__adv(100);
+            const d = e.maxHp - e.hp; en.clear(); return d;
+          };
+          const clear = (x, z, n) => { for (let d = 1.2; d < 3.4; d += 0.4) if (!ph.capsuleFree(x - n[0] * d, 0.4, z - n[1] * d, 0.3, 1.4)) return false; return true; };
+          const go = (c, at) => {
+            const x = c.a[0] + (c.b[0] - c.a[0]) * at, z = c.a[1] + (c.b[1] - c.a[1]) * at, n = c.normal;
+            g.teleport(x + n[0] * 0.7, z + n[1] * 0.7, Math.atan2(n[0], n[1])); window.__adv(100); window.__tap('A'); window.__adv(1200);
+            return !!(p.cover && p.cover.height === c.height);
+          };
+          for (const h of ['high', 'low']) for (const c of g.level.data.coverEdges) {
+            const mx = (c.a[0] + c.b[0]) / 2, mz = (c.a[1] + c.b[1]) / 2, n = c.normal;
+            if (c.height !== h || c.len < 1.8 || c.len > 8 || c.baseY > 0.1 || !clear(mx, mz, n) || (h === 'high' ? o.center : o.low).length >= 4) continue;
+            if (!go(c, 0.5)) continue;
+            const x = p.pos.x, z = p.pos.z; (h === 'high' ? o.center : o.low).push(shootAt(x, z, n));
+            if (h === 'low') continue;
+            window.__tap('B'); window.__pad.stick('LS', 0, -1); window.__adv(500); window.__pad.stick('LS', 0, 0); window.__adv(200);
+            g.teleport(x, z, Math.atan2(n[0], n[1])); window.__adv(100); if (!p.cover) o.noCover.push(shootAt(x, z, n));
+            if (!go(c, 0.8)) continue;
+            // Hasta el extremo con el stick (la cámara mira al muro)
+            g.service('camera').setYawPitch(Math.atan2(n[0], n[1]), 0);
+            const T = p.cover.info.tangent, dir = Math.sign(T.x * (c.b[0] - c.a[0]) + T.z * (c.b[1] - c.a[1]));
+            window.__pad.stick('LS', dir, 0); window.__adv(2500); window.__pad.stick('LS', 0, 0); window.__adv(100);
+            if (!p.cover) continue;
+            const t = p.cover.info.tangent, s = p.cover.info.atRightEdge ? 1 : p.cover.info.atLeftEdge ? -1 : 0;
+            const ex = p.pos.x + t.x * s * 0.5, ez = p.pos.z + t.z * s * 0.5;   // enemigo delante, medio metro hacia fuera
+            if (s && ph.lineOfSight(new V(ex, 1.42, ez), new V(ex - n[0] * 3, 1.2, ez - n[1] * 3))) for (const sh of [1, -1]) { p.shoulder = sh; o.edge.push(shootAt(ex, ez, n)); }
+            p.shoulder = 1;
+          }
+          S.spreadBlindFireMult = k; p.damageTaken = dt0; g.teleport(0, 6, 0); window.__adv(200); return o;
+        });
+        const j = JSON.stringify(r);
+        assert.gt(r.center.length, 1, `muros probados ${j}`); assert.ok(r.center.every((d) => d === 0), `el muro para las balas ${j}`);
+        assert.ok(r.noCover.every((d) => d === 0), `también de pie junto al muro ${j}`);
+        assert.gt(r.edge.length, 1, `extremos probados ${j}`); assert.ok(r.edge.every((d) => d > 0), `en el extremo se acierta ${j}`);
+        assert.gt(r.low.length, 1, `bajas probadas ${j}`); assert.ok(r.low.every((d) => d > 0), `por encima de una baja se acierta ${j}`);
+      },
+    },
+    {
       name: 'granada: un toque la lanza con su gesto y sin enseñar la trayectoria; recargando no corta la pose',
       async run() {
         const r = await E(() => {

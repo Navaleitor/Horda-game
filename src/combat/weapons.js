@@ -21,6 +21,9 @@ const _aimDir = new THREE.Vector3();
 const _rayOrigin = new THREE.Vector3();
 const _aimPoint = new THREE.Vector3();
 const _muzzle = new THREE.Vector3();
+const _from = new THREE.Vector3();
+const _seg = new THREE.Vector3();
+const _side = new THREE.Vector3();
 const _hipMuzzle = new THREE.Vector3();
 const _shotDir = new THREE.Vector3();
 const _end = new THREE.Vector3();
@@ -272,7 +275,32 @@ function isLowStance(entity) {
   return !!(c && c.height === 'low' && !c.aimingOver && !c.peeking);
 }
 
-/** Posición de la boca del cañón en la simulación, orientada según `dir` (horizontal). */
+/** Extremo de una cobertura alta en el que está la entidad: -1 izquierda, 1 derecha, 0 centro (o sin cobertura alta). */
+function coverEdge(c) {
+  if (!c || c.height !== 'high' || !c.info || !c.info.tangent) return 0;
+  const l = c.info.atLeftEdge, r = c.info.atRightEdge;
+  return l && r ? c.side : l ? -1 : r ? 1 : 0;
+}
+
+/** Recorta el tramo from→to antes de la primera caja del escenario. Devuelve true si había una. */
+function clipToWall(physics, from, to, lift, margin) {
+  _seg.subVectors(to, from);
+  const len = _seg.length();
+  if (len < 1e-4) return false;
+  _seg.multiplyScalar(1 / len);
+  from.y += lift;
+  const h = physics.raycast(from, _seg, len + margin, wallOpts);
+  from.y -= lift;
+  if (!h) return false;
+  to.copy(from).addScaledVector(_seg, Math.max(0, h.distance - margin));
+  return true;
+}
+const wallOpts = { entities: false };
+
+/**
+ * Posición de la boca del cañón en la simulación, orientada según `dir` (horizontal). Nunca queda dentro ni
+ * al otro lado de un muro: desde el centro de una cobertura alta el disparo da en ella; en un extremo sale por ese lado.
+ */
 export function computeMuzzle(game, entity, dir, out) {
   const m = game.config.weapons.muzzleOffset;
   let fx = dir.x, fz = dir.z;
@@ -287,6 +315,19 @@ export function computeMuzzle(game, entity, dir, out) {
     entity.pos.y + y,
     entity.pos.z + fx * m.x * side + fz * m.z,
   );
+  const physics = game.hasService && game.hasService('physics') ? game.service('physics') : null;
+  if (!physics) return out;
+  // Dos tramos (cuerpo → costado → delante), como sale el arma del cuerpo.
+  _from.set(entity.pos.x, out.y, entity.pos.z);
+  const edge = coverEdge(entity.cover);
+  if (edge) {
+    const t = entity.cover.info.tangent;
+    _side.set(_from.x + t.x * edge * m.edgeX, out.y, _from.z + t.z * edge * m.edgeX);
+  } else _side.set(_from.x - fz * m.x * side, out.y, _from.z + fx * m.x * side);
+  // Agachado, la boca está justo a ras de una cobertura baja: se comprueba un poco por encima.
+  const lift = isLowStance(entity) ? m.lowLift : 0;
+  if (clipToWall(physics, _from, _side, lift, m.wallGap) || edge) out.set(_side.x + fx * m.z, out.y, _side.z + fz * m.z);
+  clipToWall(physics, _side, out, lift, m.wallGap);
   return out;
 }
 

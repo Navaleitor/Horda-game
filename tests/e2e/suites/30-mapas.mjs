@@ -6,8 +6,7 @@ let page, pad, E;
 
 // Rarezas anteriores de Puesto Avanzado: la torre no tiene escalera (la IA recoloca al Tirador en el suelo).
 const KNOWN = { outpost: { noStairs: ['torre'] },
-  // Pendiente de corregir: de la barandilla al muro alto y de ahí al perímetro (docs/modulos/8-mapas/8.2, §6).
-  station: { noStairs: [], escapes: true, targets: ['D2'] }, plaza: { noStairs: [] } };
+  station: { noStairs: [], targets: ['D2'] }, plaza: { noStairs: [] } };
 
 // Mapas de dos pisos: puntos de arriba a los que deben subir los enemigos y escaleras [x, z, yaw] antes del primer peldaño.
 const UPPER = {
