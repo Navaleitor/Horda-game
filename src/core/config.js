@@ -633,9 +633,15 @@ const config = {
     startPoints: 1000,
     // Enemigos de la oleada N: base + perWave·N (siempre más que en la anterior); los jefes van aparte
     sizeBase: 11, sizePerWave: 2.4,
+    // Escuadras: entran juntas y por la misma puerta; ocupan tantos huecos como miembros
+    squads: [
+      { from: 1, weight: 4, members: ['rifleman', 'rifleman', 'assault'] },
+      { from: 3, weight: 3.4, members: ['rifleman', 'assault', 'rifleman', 'assault'] },
+      { from: 6, weight: 2.4, members: ['assault', 'assault', 'assault'] },
+    ],
     bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
     maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
-    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03, packInterval: 0.15,
+    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03, packInterval: 0.15, squadSize: 4,
     // Escalado por oleada (se multiplica por la dificultad)
     hpPerWave: 0.055, damagePerWave: 0.016, speedPerWave: 0.004,
     bonusBase: 300, bonusPerWave: 50, bonusNoLoss: 0.25,
@@ -658,6 +664,11 @@ const config = {
     retarget: 0.5, hysteresis: 1.2, losInterval: 0.2, flinchFraction: 0.3, flinchTime: 0.35,
     corpseTime: 1.6, spawnTime: 0.6, turnRate: 9, coverSearch: 8, muzzleY: 1.35,
     navBudget: 12000,         // nodos de navegación recalculados por paso fijo (reparte el coste en mapas grandes)
+    // Turnos de ataque: cuántos pueden disparar a la vez AL JUGADOR (los demás se mueven, se cubren o esperan)
+    turns: { base: 3, perWave: 0.09, max: 7, wait: [0.15, 0.4] },
+    // Cuerpo de los soldados (src/ai/humanRig.js): zancadas (m por ciclo), inclinación al correr y arma respecto al pecho
+    human: { walkSpeed: 1.7, runSpeed: 4.4, walkStride: 1.5, runStride: 3.1, lean: 0.2, kneelDrop: 0.42, kick: 0.05, kickTime: 0.08,
+      gun: { ready: [0.1, 0.0, -0.24], readyRot: [-0.55, 0.5, 0.1], aim: [0.13, 0.2, -0.28], aimRot: [0, 0, 0], grip: [0, -0.04, 0.05], support: [-0.01, 0.0, -0.3] } },
     // Rutas alternativas por mapa: cada grupo sigue una. cost = recargo por paso en los pasillos ya usados (recto = 10)
     lanes: { count: 4, radius: 3, cost: 9, free: 9, weights: [0.31, 0.25, 0.23, 0.21], group: [2, 4] },
     // Avance irregular: vaivén lateral (m, s), cambios de ritmo y quiebro al recibir un disparo
@@ -669,10 +680,10 @@ const config = {
     bound: { every: [2.5, 6], maxDist: 38, gain: 3, hold: [1.6, 3.4] },   // salto de cobertura en cobertura: s, m, m que debe ganar, s
     elevatedReach: 2.4,       // m de altura extra que alcanza el cuerpo a cuerpo (nadie está a salvo subido a una caja)
     types: {
-      grunt: { name: 'Rasero', ai: 'ranged', dodge: true, hp: 110, speed: 3.4, radius: 0.42, height: 1.8, points: 50, cost: 1, from: 1, weight: 10,
+      grunt: { name: 'Rasero', ai: 'ranged', dodge: true, hp: 110, speed: 3.4, radius: 0.42, height: 1.8, points: 50, cost: 1, from: 1, weight: 5.5,
         prefer: [8, 17], damage: 5, burst: 5, fireRate: 7, pause: [1.2, 2.2], windup: 0.35, spread: 2.4 * DEG, range: 45, useCover: true,
         targets: { player: 1, turret: 0.7, sentry: 0.7, decoy: 0.7, barrier: 0 } },
-      runner: { name: 'Corredor', ai: 'melee', dodge: true, hp: 55, speed: 6.2, radius: 0.36, height: 1.5, points: 30, cost: 0.6, from: 1, weight: 7,
+      runner: { name: 'Corredor', ai: 'melee', dodge: true, hp: 55, speed: 6.2, radius: 0.36, height: 1.5, points: 30, cost: 0.6, from: 1, weight: 6,
         damage: 12, reach: 1.5, windup: 0.28, attackCd: 0.9,
         targets: { player: 1, turret: 0.45, sentry: 0.45, decoy: 0.7, barrier: 0 } },
       sniper: { name: 'Tirador', ai: 'sniper', hp: 95, speed: 3, radius: 0.38, height: 1.9, points: 80, cost: 2, from: 3, weight: 1.6, max: 3,
@@ -705,6 +716,19 @@ const config = {
         flying: true, alt: 1.55, bodyHalf: 0.2, orbitSpeed: 0.6, turnEvery: [1, 2.4],
         prefer: [6, 10], damage: 4, burst: 1, fireRate: 4, pause: [1.7, 2.8], windup: 0.3, spread: 2.2 * DEG, range: 30,
         targets: { player: 1.2, turret: 0.6, sentry: 0.6, decoy: 0.8, barrier: 0 } },
+      // Infantería «Guardia Férrea»: humanos con arma. Entran en escuadras (config.horde.squads).
+      rifleman: { name: 'Fusilero', ai: 'soldier', human: true, group: 'squad', hp: 70, speed: 3.9, radius: 0.36, height: 1.8, points: 35, cost: 0.9, from: 1, weight: 0,
+        prefer: [14, 21], preferMin: 10, push: 0.88, engage: 40, coverChance: 0.95, think: [0.6, 1.4],
+        spotRange: 13, spotMin: 5.5, spotGain: 2, hide: [0.9, 1.9], peekMax: 1.8, peeks: 3, holdMax: 11,
+        openTime: [2, 3.5], openMove: 0.6, fireMove: 0.45, strafeEvery: [0.9, 1.8],
+        damage: 3.5, burst: 4, fireRate: 8, pause: [1, 1.8], windup: 0.32, spread: 2.4 * DEG, range: 50, dodge: true,
+        targets: { player: 1.1, turret: 0.7, sentry: 0.7, decoy: 0.7, barrier: 0 } },
+      assault: { name: 'Asaltante', ai: 'soldier', human: true, group: 'squad', flank: true, hp: 55, speed: 4.9, radius: 0.36, height: 1.8, points: 35, cost: 0.9, from: 1, weight: 0,
+        prefer: [7, 10], preferMin: 5.5, push: 0.9, engage: 26, coverChance: 0.45, think: [0.8, 1.8],
+        spotRange: 10, spotMin: 4.5, spotGain: 4, hide: [0.4, 0.9], peekMax: 1.3, peeks: 1, holdMax: 5,
+        openTime: [3, 5], openMove: 0.85, fireMove: 0.7, strafeEvery: [0.6, 1.4],
+        damage: 2.5, burst: 6, fireRate: 12, pause: [1.1, 1.9], windup: 0.25, spread: 4.5 * DEG, range: 26, dodge: true,
+        targets: { player: 1.3, turret: 0.5, sentry: 0.6, decoy: 0.7, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },

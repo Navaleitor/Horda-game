@@ -37,6 +37,15 @@ test('jefes cada 5 oleadas y doble jefe en la 50', () => {
   }
 });
 
+test('la infantería es la parte principal desde la primera oleada y los robots siguen', () => {
+  for (let n = 1; n <= 50; n++) {
+    const m = {}; let total = 0, inf = 0;
+    for (let i = 0; i < 40; i++) for (const t of W.composeWave(n, H, T, createRng(i * 53 + n))) { if (T[t].boss) continue; total++; m[t] = 1; if (T[t].human) inf++; }
+    assert.ok(inf / total > 0.45 && inf / total < 0.8, `oleada ${n}: ${(inf / total).toFixed(2)}`);
+    for (const t in T) if (!T[t].boss && T[t].from <= n && (n % 5 || T[t].cost <= H.bossEscortMaxCost)) assert.ok(m[t], `${t} no sale en la ${n}`);
+  }
+});
+
 test('los 3 jefes se turnan y ninguno sale antes de su oleada', () => {
   const seen = new Set();
   for (let n = 5; n < 50; n += 5) for (const b of W.bossesOf(n, H)) { seen.add(b); assert.ok(T[b].from <= n, `${b} en la ${n}`); }

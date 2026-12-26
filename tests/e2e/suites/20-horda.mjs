@@ -366,7 +366,7 @@ export default {
           // Una oleada solo de drones: máximo vivos y termina
           p.damageTaken = 0; g.horde.jump(20); g.horde.ready(); en.clear();
           const keep = {}; for (const t in g.config.enemies.types) { const q = g.config.enemies.types[t]; keep[t] = q.weight; if (!q.boss) q.weight = t === 'drone' ? 1 : 0; }
-          g.horde.jump(21); g.horde.ready(); for (const t in keep) g.config.enemies.types[t].weight = keep[t];
+          const sq = g.config.horde.squads; g.config.horde.squads = []; g.horde.jump(21); g.horde.ready(); g.config.horde.squads = sq; for (const t in keep) g.config.enemies.types[t].weight = keep[t];
           o.total = g.horde.remaining; let max = 0, seen = new Set(), steps = 0;
           while (g.horde.phase === 'wave' && steps++ < 2400) { window.__adv(100); let n = 0; for (const q of en.list) if (q.alive) { n++; seen.add(q.id); } max = Math.max(max, n); if (steps % 5 === 0) { const q = en.list.find((z) => z.alive); if (q) c.damage(p, q, 1e6, 'body', q.pos, 'x'); } }
           o.max = max; o.seen = seen.size; o.phase = g.horde.phase; o.lim = T.max; void H;
@@ -417,7 +417,7 @@ export default {
           en.clear();
           // Grupos: con el cupo casi lleno, los 4 entran juntos y por la misma puerta
           const keep = {}; for (const k in T) { keep[k] = T[k].weight; if (!T[k].boss) T[k].weight = k === 'drone' ? 1 : 0; }
-          g.horde.jump(21); g.horde.ready(); for (const k in keep) T[k].weight = keep[k];
+          const sq = g.config.horde.squads; g.config.horde.squads = []; g.horde.jump(21); g.horde.ready(); g.config.horde.squads = sq; for (const k in keep) T[k].weight = keep[k];
           const born = [], known = new Set(); let time = 0;
           for (let i = 0; i < 1500 && g.horde.phase === 'wave'; i++) { window.__adv(50); time += 0.05; for (const q of en.list) if (!known.has(q.id)) { known.add(q.id); born.push([time, q.pos.x, q.pos.z]); } if (i % 25 === 0) { const q = en.list.find((z) => z.alive); if (q) c.damage(p, q, 1e6, 'body', q.pos, 'x'); } }
           let split = 0; for (let i = 0; i + 3 < born.length; i += 4) if (born[i + 3][0] - born[i][0] > 1) split++;
@@ -470,6 +470,41 @@ export default {
         });
         const j = JSON.stringify(r);
         assert.eq(r.arrived, 16, `llegan todos ${j}`); assert.gt(r.used, 1, `varias rutas ${j}`); assert.lt(r.share, 7, `en fila ${j}`); assert.gt(r.dodge, 0.3, `quiebro ${j}`); assert.gt(r.cd, 1, 'con pausa entre quiebros');
+      },
+    },
+    {
+      name: 'infantería: el Fusilero se cubre, se asoma y se esconde al recibir; el Asaltante flanquea y se mueve; turnos de ataque',
+      async run({ shot }) {
+        await E(installFlat);
+        const r = await E(() => {
+          const g = window.__game, en = g.enemies, p = g.player, c = g.service('combat'), T = g.config.enemies, o = {}; en.clear(); g.horde.jump(9); g.horde.ready(); g.horde.skipSpawns(); en.clear();
+          const P = window.__flat(3.5), ph = g.service('physics'); g.teleport(-5, 16.8, 0); p.damageTaken = 0;
+          const put = (type, n) => { en.clear(); const s = g.level.data.spawns, L = []; for (let i = 0; i < n; i++) { const d = s[i % s.length], q = en.nav.center(en.nav.nearest(d.pos[0] + i * 0.5, d.pos[2], 10)); const e = en.spawn(type, [q.x, q.y, q.z], {}); e.hp = e.maxHp = 1e6; L.push(e); } return L; };
+          // Fusileros: 50 s
+          let L = put('rifleman', 10), low = 0, peek = 0, both = 0, max = 0, still = 0, hidShot = 0; const seen = new Map();
+          for (let i = 0; i < 500; i++) {
+            g.loop.stepN(6); let f = 0;
+            for (const e of L) { const m = seen.get(e) || [0, 0]; if (e.mode === 'hold') { if (e.low) { low++; m[0] = 1; if (e.burst > 0) hidShot++; } if (e.peek) { peek++; m[1] = 1; } } seen.set(e, m); if (e.burst > 0 && e.target && e.target.kind === 'player') f++; }
+            max = Math.max(max, f);
+          }
+          for (const m of seen.values()) if (m[0] && m[1]) both++;
+          o.low = low; o.peek = peek; o.both = both; o.max = max; o.hidShot = hidShot; o.turns = Math.round(T.turns.base + T.turns.perWave * 9);
+          o.far = Math.max(...L.map((e) => Math.hypot(e.pos.x - e.target.pos.x, e.pos.z - e.target.pos.z)));
+          const h = L.find((e) => e.mode === 'hold') || (() => { for (let i = 0; i < 600; i++) { g.loop.stepN(6); const e = L.find((q) => q.mode === 'hold'); if (e) return e; } })();
+          if (h) { for (let i = 0; i < 100 && !h.peek && h.mode === 'hold'; i++) g.loop.stepN(3); h.burst = 0; h.cdT = 9; if (h.peek) { c.damage(p, h, 1, 'body', h.pos, 'x'); g.loop.stepN(3); o.hide = !h.peek; } else o.hide = 'no se asomó'; }
+          // Asaltantes
+          L = put('assault', 8); o.lanes = L.every((e) => e.lane > 0); let moved = 0, n = 0;
+          for (let i = 0; i < 300; i++) { const q = L.map((e) => [e.pos.x, e.pos.z]); g.loop.stepN(6); if (i > 200) L.forEach((e, k) => { n++; if (Math.hypot(e.pos.x - q[k][0], e.pos.z - q[k][1]) > 0.05) moved++; }); }
+          o.moving = moved / n; o.close = L.filter((e) => Math.hypot(e.pos.x - e.target.pos.x, e.pos.z - e.target.pos.z) < 16).length;
+          // Dibujo: escuadra delante del jugador
+          en.clear(); g.teleport(P[0], P[2] + 3, 0); for (let i = 0; i < 5; i++) { const e = en.spawn(i % 2 ? 'assault' : 'rifleman', [P[0] + 0.7 + i * 0.75, P[1], P[2] - 2 - (i % 2)], { yaw: Math.PI }); e.hp = 1e6; } window.__adv(1100);
+          void ph; void still; g.renderer.render(g.scene, g.camera); return o;
+        });
+        await shot('infanteria'); await E(() => window.__game.enemies.clear());
+        const j = JSON.stringify(r);
+        assert.gt(r.low, 20, `se agachan ${j}`); assert.gt(r.peek, 20, `se asoman ${j}`); assert.gt(r.both, 3, `cubrirse y asomarse ${j}`); assert.eq(r.hidShot, 0, 'agachados no disparan');
+        assert.lt(r.max, r.turns + 1, `turnos ${j}`); assert.gt(r.max, 1, 'pero disparan varios'); assert.lt(r.far, 45, `todos avanzan ${j}`); assert.eq(r.hide, true, `herido se esconde ${j}`);
+        assert.ok(r.lanes, 'el Asaltante no usa la ruta corta'); assert.gt(r.moving, 0.7, `no se para ${j}`); assert.gt(r.close, 6, `llega ${j}`);
       },
     },
     {

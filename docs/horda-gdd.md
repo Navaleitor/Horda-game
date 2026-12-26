@@ -152,6 +152,8 @@ Solo puedes comprar el exclusivo de tu clase.
 Cifras base en Normal, oleada 1; §14 las escala.
 | Tipo | Desde | HP | Vel. | Daño | Rol / IA | Puntos |
 |---|---|---|---|---|---|---|
+| Fusilero (humano) | 1 | 70 | 3.9 | 3.5 por bala, ráfagas de 4 | Avanza de cobertura en cobertura, se asoma y dispara (ficha 4.7) | 35 |
+| Asaltante (humano) | 1 | 55 | 4.9 | 2.5 por bala, ráfagas de 6 | Flanquea por otra ruta y pelea a 7–10 m sin parar de moverse (ficha 4.7) | 35 |
 | Rasero | 1 | 110 | 3.4 m/s | 5 por bala, ráfagas de 5 | Avanza y se cubre tras cajas bajas | 50 |
 | Corredor | 1 | 55 | 6.2 | 12 melee | Va directo; muy frenado por barreras | 30 |
 | Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: correr de lado entonces lo esquiva. Tras disparar cambia de sitio y se acerca. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
@@ -261,7 +263,7 @@ Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, 
 
 | Oleada | Novedad |
 |---|---|
-| 1–2 | Rasero, Corredor; solo entrada Norte |
+| 1–2 | Fusilero, Asaltante, Rasero, Corredor; solo entrada Norte |
 | 3–4 | + Tirador; + entrada Este |
 | 5 | **Coloso** |
 | 6–9 | + entrada Oeste; + Escudero (6), + Bruto (7), + Explosivo (8), + Topo (9) |

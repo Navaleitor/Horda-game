@@ -3,7 +3,7 @@
 //
 // Servicio 'horde': phase ('idle'|'prep'|'wave'|'recap'|'dead'|'victory'), wave, timer, remaining, ready(), retry().
 
-import { composeWave, scalingOf, maxAliveOf, spawnIntervalOf, bonusOf, bossesOf } from '../waves/waveTable.js';
+import { composeWave, groupOf, scalingOf, maxAliveOf, spawnIntervalOf, bonusOf, bossesOf } from '../waves/waveTable.js';
 
 export default function create() {
   let game = null, H = null;
@@ -75,12 +75,13 @@ export default function create() {
     const type = queue[0];
     const lvl = svc('level').data;
     const T = game.config.enemies.types[type];
-    if (T.max && !packDoor) {
+    const TT = game.config.enemies.types, group = groupOf(TT, type);
+    if (!packDoor && (T.max || group)) {
       let n = 0, run = 1;
-      for (const e of en.list) if (e.alive && e.type === type) n++;
-      if (T.pack) while (run < T.pack && queue[run] === type) run++;
+      if (group) while (run < (T.pack || H.squadSize) && queue[run] && groupOf(TT, queue[run]) === group) run++;
+      if (T.max) for (const e of en.list) if (e.alive && e.type === type) n++;
       // Sin sitio: un grupo espera entero al final de la cola; los demás se cambian por un Rasero
-      if (n + run > T.max) { const g = queue.splice(0, run); if (T.pack) queue.push(...g); else queue.push('grunt'); return; }
+      if (T.max && n + run > T.max) { const g = queue.splice(0, run); if (group) queue.push(...g); else queue.push('grunt'); return; }
       packLeft = run;
     }
     queue.shift();
@@ -90,9 +91,9 @@ export default function create() {
       if (s && wave >= 5) { en.spawn(type, s.pos, { yaw: s.yaw, fixed: true }); return; }
     }
     const doors = lvl.spawns.filter((s) => wave >= H.spawnFrom[s.id]);
-    const door = T.boss ? lvl.spawns[0] : (T.pack && packDoor) || doors[Math.floor(game.rng.next() * doors.length)];
+    const door = T.boss ? lvl.spawns[0] : (group && packDoor) || doors[Math.floor(game.rng.next() * doors.length)];
     // Un grupo entra junto y por la misma puerta
-    packDoor = T.pack && --packLeft > 0 ? door : null;
+    packDoor = group && --packLeft > 0 ? door : null;
     if (packDoor) spawnT = H.packInterval;
     const [w, d] = door.area || (door.id === 'north' ? [11, 3] : [2, 2.4]);
     const nav = en.nav;

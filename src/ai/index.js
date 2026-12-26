@@ -11,6 +11,7 @@ import { createShield, placeShield } from './shield.js';
 import { createMole } from './mole.js';
 import { createRam } from './ram.js';
 import { createDrone, placeDrone } from './drone.js';
+import { createSoldier, stepGait } from './soldier.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -23,7 +24,7 @@ const RES = [Object.freeze({ killed: false }), Object.freeze({ killed: true })];
 
 export default function create() {
   let game = null, cfg = null, physics = null, combat = null, render = null, nav = null;
-  let level = null, mole = null, ram = null, drone = null;
+  let level = null, mole = null, ram = null, drone = null, soldier = null;
   const list = [];
   const booms = [];           // explosiones pendientes (Explosivos abatidos), fuera de la cadena de daño
   const offs = [];
@@ -32,6 +33,7 @@ export default function create() {
   const coverSpots = [];
   let nextId = 1;
   let lane = 0, laneLeft = 0;   // ruta del grupo que está entrando y cuántos quedan por asignarle
+  let turns = 3, shooters = 0;   // turnos de ataque: máximo y ocupados en este paso
   let hunt = false;           // quedan los últimos de la oleada: los Tiradores van a por el jugador
   const fx = { type: null, pos: null, dir: null, end: null, color: undefined, decal: true, size: 1 };
   const muzzleColor = 0xff6040;
@@ -48,6 +50,8 @@ export default function create() {
     if (c.sway === 0) return 0;
     if (laneLeft-- > 0) return lane;
     const L = cfg.lanes;
+    // Los que flanquean nunca van por la ruta corta
+    if (c.flank && nav.lanes > 1) return 1 + Math.floor(rnd() * (nav.lanes - 1));
     let r = rnd();
     lane = 0;
     while (lane < nav.lanes - 1 && (r -= L.weights[lane]) > 0) lane++;
@@ -75,6 +79,7 @@ export default function create() {
       cdT: 0.5 + rnd(), windT: 0, burst: 0, shotT: 0, cd2: 2 + rnd() * 2, cd3: 6 + rnd() * 3, strafe: rnd() < 0.5 ? -1 : 1,
       wayT: 0, wayX: pos[0], wayZ: pos[2], hasWay: false, stuckT: 0, stuckX: pos[0], stuckZ: pos[2], stuckN: 0,
       lane: opts.lane === undefined ? pickLane(c) : opts.lane, sway: range(cfg.sway.amp) * (c.sway === undefined ? 1 : c.sway), swayW: (Math.PI * 2) / range(cfg.sway.period), swayP: rnd() * 6.3,
+      turnT: 0, gait: rnd(), gaitK: 0, legYaw: 0, lowK: 0, kickT: 0, peek: false, peekT: 0, peeks: 0, blind: 0, fired: false, lastSpot: null, thinkT: undefined, strafeT: 0,
       pace: 1, paceT: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: 1, boundT: range(cfg.bound.every),
       fixed: !!opts.fixed, hurtBy: null, hurtT: 0,
       // Estados
@@ -319,7 +324,19 @@ export default function create() {
       const x = (c.a[0] + c.b[0]) / 2 + c.normal[0] * 0.55, z = (c.a[1] + c.b[1]) / 2 + c.normal[1] * 0.55;
       const y = nav.heightAt(x, z, c.baseY);
       if (!(y === y) || Math.abs(y - c.baseY) > 0.4) continue;
-      coverSpots.push({ x, y, z, nx: c.normal[0], nz: c.normal[1], by: null });
+      coverSpots.push({ x, y, z, nx: c.normal[0], nz: c.normal[1], px: x, pz: z, low: true, by: null });
+    }
+    // Coberturas altas: en cada esquina, escondido tras la pared y asomado por fuera
+    for (const c of level.data.coverEdges) {
+      if (c.height !== 'high' || c.len < 1) continue;
+      const ux = (c.b[0] - c.a[0]) / c.len, uz = (c.b[1] - c.a[1]) / c.len;
+      for (const [ex, ez, o] of [[c.a[0], c.a[1], 1], [c.b[0], c.b[1], -1]]) {
+        const bx = ex + c.normal[0] * 0.55, bz = ez + c.normal[1] * 0.55;
+        const x = bx + ux * o * 0.45, z = bz + uz * o * 0.45, px = bx - ux * o * 0.55, pz = bz - uz * o * 0.55;
+        const y = nav.heightAt(x, z, c.baseY), py = nav.heightAt(px, pz, c.baseY);
+        if (!(Math.abs(y - c.baseY) <= 0.4) || !(Math.abs(py - y) <= 0.2)) continue;
+        coverSpots.push({ x, y, z, nx: c.normal[0], nz: c.normal[1], px, pz, low: false, by: null });
+      }
     }
   }
   function releaseCover(e) { if (e.cover) { e.cover.by = null; e.cover = null; } }
@@ -328,7 +345,7 @@ export default function create() {
     const t = e.target, now = gain ? Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) : 0;
     let best = null, bd = gain ? cfg.coverSearch * 1.5 : cfg.coverSearch;
     for (const s of coverSpots) {
-      if (s.by) continue;
+      if (s.by || !s.low) continue;
       const d = Math.hypot(s.x - e.pos.x, s.z - e.pos.z);
       if (d >= bd || Math.abs(s.y - e.pos.y) > 0.5) continue;
       const tx = t.pos.x - s.x, tz = t.pos.z - s.z, td = Math.hypot(tx, tz);
@@ -347,6 +364,7 @@ export default function create() {
     e.aimPitch = Math.atan2(_dir.y, Math.hypot(_dir.x, _dir.z));
     // Objetivo en movimiento = más dispersión (premia moverse).
     const mv = t.move ? Math.min(1.6, (t.move.speed || 0) / 3.5) : 0;
+    e.kickT = cfg.human.kickTime;
     emitFx('muzzle', _muzzle, null, color);
     combat.hitscan(e, _muzzle, _dir, rangeM, damage * scale.damage, spread * (1 + mv), color, fortMult);
     game.events.emit('enemy:fired', e);
@@ -363,6 +381,7 @@ export default function create() {
   /** Ráfagas con pausa. Devuelve true mientras apunta o dispara. */
   function stepBurst(e, dt) {
     const c = e.cfg;
+    e.turnT = 0.25;                            // conserva su turno mientras siga apuntando o disparando
     if (e.burst > 0) {
       e.aimK = Math.min(1, e.aimK + dt * 6);
       e.windT -= dt;
@@ -376,7 +395,9 @@ export default function create() {
       return true;
     }
     e.cdT -= dt;
-    if (e.cdT <= 0) { e.burst = c.burst; e.windT = c.windup; e.shotT = 0; return true; }
+    if (e.cdT <= 0) {
+      if (e.target.kind === 'player' && !c.boss) { if (shooters >= turns) { e.cdT = range(cfg.turns.wait); return false; } shooters++; }
+      e.burst = c.burst; e.windT = c.windup; e.shotT = 0; return true; }
     return false;
   }
 
@@ -384,6 +405,7 @@ export default function create() {
   const behaviors = {
     mole(e, dt, dist) { mole.step(e, dt, dist); },
     drone(e, dt, dist) { drone(e, dt, dist); },
+    soldier(e, dt, dist) { soldier(e, dt, dist); },
     ariete(e, dt, dist) { ram.step(e, dt, dist); },
 
     ranged(e, dt, dist) {
@@ -685,6 +707,7 @@ export default function create() {
     const sp = Math.hypot(e.vel.x, e.vel.z);
     e.moveK += (Math.min(1, sp / 2) - e.moveK) * Math.min(1, dt * 10);
     e.animPhase += sp * dt * (e.cfg.boss ? 1.4 : 2.6);
+    if (e.cfg.human) stepGait(e, dt, sp, cfg.human);
     if (!(e.burst > 0) && e.cfg.ai === 'ranged') e.aimK += ((e.mode === 'fight' && !e.low ? 0.8 : 0.3) - e.aimK) * Math.min(1, dt * 6);
     if (e.type === 'mole') {
       const k = e.buried ? 1 : e.mode === 'dig' ? 1 - e.windT / e.cfg.digTime : 0;
@@ -720,6 +743,9 @@ export default function create() {
       physics = g.service('physics'); combat = g.service('combat'); level = g.service('level');
       const d = level.data;
       const seeds = [...d.spawns.slice().reverse().map((s) => s.pos), d.playerStart.pos];
+      soldier = createSoldier({ cfg, rnd, range, nav: () => nav, coverSpots, isHunting: () => hunt,
+        canSee: (x, y, z, t) => physics.lineOfSight(_a.set(x, y + cfg.muzzleY, z), targetCenter(t, _b)),
+        helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover } });
       drone = createDrone({ rnd, range, nav: () => nav, speedOf, helpers: { walk, halt, faceTarget, advance, stepBurst, setMode } });
       ram = createRam({ game: g, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } });
       nav = createNavGrid(physics, d.bounds, seeds);
@@ -739,13 +765,15 @@ export default function create() {
       offs.push(g.events.on('combat:explosion', ({ pos, radius, source }) => {
         if (source && source.team === 'player') for (const e of list) if (e.buried) mole.blastOut(e, pos, radius);
       }));
-      offs.push(g.events.on('wave:started', () => { hunt = false; }));
+      offs.push(g.events.on('wave:started', ({ n }) => { hunt = false; turns = Math.min(cfg.turns.max, Math.round(cfg.turns.base + cfg.turns.perWave * n)); }));
       offs.push(g.events.on('wave:last', () => { hunt = true; }));
       offs.push(g.events.on('game:state', ({ state }) => { if (state === 'menu') api.clear(); }));
       if (g.debug.enabled) g.debug.register('enemies', api);
     },
     fixedUpdate(dt) {
       nav.update(cfg.navBudget);
+      shooters = 0;
+      for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.turnT > 0) e.turnT -= dt; if (e.alive && e.burst > 0 && e.turnT > 0 && !e.cfg.boss && e.target && e.target.kind === 'player') shooters++; }
       for (let i = 0; i < list.length; i++) stepEnemy(list[i], dt);
       physics.separateAgents(list.filter(isAlive));
       for (let i = list.length - 1; i >= 0; i--) {
