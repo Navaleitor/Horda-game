@@ -31,7 +31,14 @@ Mismo bot, 2 partidas por casilla, antes (`5e22876`) y después (los tres). Porc
 | Difícil, Puesto Avanzado | 84 → 78 | 37 → 16 | 4 → 10 | 60 → 50 | 90 → 87 |
 | Difícil, Estación Terminal | 100 → 88 | 23 → 28 | 1 → 10 | 66 → 44 | 90 → sin datos |
 
-El tramo 9–14 de Difícil se repitió aparte (3 partidas más por mapa, de la 9 a la 20): 28 → 43 % en Puesto Avanzado y 2 → 18 % en la Estación. Las diferencias entre partidas iguales son grandes, así que no hay señal de que los nuevos endurezcan el juego; no se ajustó nada.
+La tabla es de la primera entrega (`65b9522`). Tras la revisión de código (golpes que atravesaban muros, grupos partidos, Topo visible al entrar) Difícil salía más fácil que antes, porque los drones ocupan el sitio de enemigos más duros; se bajó su peso de 0,8 a 0,45. Con eso, Difícil (2 partidas por mapa):
+
+| | 1–8 | 9–14 | 15–25 | 26–35 | 36–50 |
+|---|---|---|---|---|---|
+| Puesto Avanzado | 71 | 40 | 31 | 62 | 94 |
+| Estación Terminal | 94 | 33 | 54 | 100 | 100 (5 intentos) |
+
+Normal en Puesto Avanzado: 50 de 50 sin morir (1 partida). El tramo 15–25 de Difícil queda algo más suave que antes de añadirlos. Las diferencias entre partidas iguales son grandes: falta la opinión de quien juega.
 Ninguna oleada sin terminar en estas partidas. El número de enemigos por oleada no cambia. Los 32 vivos se pueden pasar por 3 cuando la Matriarca invoca, igual que antes.
 Dibujo con 32 robots de todos los tipos y un jefe: 80 → 93 draw calls, 66 k → 69 k triángulos. FPS reales sin medir (aquí no hay GPU).
 

@@ -6,6 +6,8 @@ import * as THREE from 'three';
 
 const _p = new THREE.Vector3();
 const _d = new THREE.Vector3();
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
 const WARN = 0xff3010;
 
 export function createRam({ game, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } }) {
@@ -26,6 +28,8 @@ export function createRam({ game, combat, physics, dmgOf, helpers: { halt, faceT
     const c = e.cfg;
     if (!t.alive || e.hits.includes(t) || Math.abs(t.pos.y - e.pos.y) > 2.2) return;
     if (Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) > c.radius + (t.radius || 0.4) + c.chargeMargin) return;
+    // A ras de suelo: ni un muro ni una cobertura baja entre los dos (estamparlo contra ella es la defensa)
+    if (!physics.lineOfSight(_a.set(e.pos.x, e.pos.y + 0.6, e.pos.z), _b.set(t.pos.x, t.pos.y + 0.6, t.pos.z))) return;
     e.hits.push(t);
     combat.damage(e, t, damage * dmgOf(e), 'body', t.pos, 'melee', true);
     game.events.emit('enemy:melee', e);

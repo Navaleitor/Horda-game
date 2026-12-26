@@ -289,7 +289,7 @@ export default {
           const mk = (z = -3) => { const e = en.spawn('mole', [P[0], P[1], P[2] + z], {}); e.hp = e.maxHp = 1e5; return e; };
           const until = (e, m, s = 20) => { for (let i = 0; i < s * 20 && e.mode !== m; i++) window.__adv(50); return e.mode === m; };
           // Invulnerable y barreras/centinelas no lo ven
-          reset(); let e = mk(); until(e, 'tunnel'); window.__adv(100);
+          reset(); let e = mk(); until(e, 'tunnel'); window.__adv(750);
           const h0 = e.hp; c.damage(p, e, 50, 'body', e.pos, 'x'); en.slow(e, 0.9, 5); en.stun(e, 5); o.immune = e.hp === h0 && e.slowT <= 0 && e.stunT <= 0; o.buried = e.buried;
           let puffs = 0, off = g.events.on('fx:spawn', (f) => { if (f.type === 'puff') puffs++; }); window.__adv(600); if (off) off(); o.puffs = puffs;
           // Quieto: recibe el golpe. Se mide el aviso.
@@ -304,7 +304,7 @@ export default {
           p.damageTaken = 0; window.__adv(2200); g.teleport(P[0], P[2] + 9, 0); o.dig = until(e, 'dig', 30); en.stun(e, 0.5); window.__adv(100); o.cut = e.mode; o.again = until(e, 'tunnel', 30);
           let maxBuried = 0, cur = 0; for (let i = 0; i < 1200; i++) { window.__adv(50); cur = e.buried ? cur + 0.05 : 0; maxBuried = Math.max(maxBuried, cur); } o.maxBuried = maxBuried; o.limit = T.tunnelMax + T.riseTime + 1.2;
           // Objetivo inalcanzable: sale igualmente
-          reset(); p.damageTaken = 0; e = mk(); let up = false; for (let i = 0; i < 400 && !up; i++) { p.pos.y = P[1] + 12; p.prevPos.copy(p.pos); window.__adv(50); up = !e.buried && e.bornT > 1; } o.unreachable = up;
+          reset(); p.damageTaken = 0; e = mk(); let up = false; for (let i = 0; i < 520 && !up; i++) { p.pos.y = P[1] + 12; p.prevPos.copy(p.pos); window.__adv(50); up = !e.buried && e.bornT > 1; } o.unreachable = up;
           // Captura: montículo con aviso, y fuera
           reset(); p.damageTaken = 0; g.teleport(P[0], P[2] + 3.4, 0);
           const a = en.spawn('mole', [P[0] + 1.2, P[1], P[2] - 0.6], {}), b = en.spawn('mole', [P[0] + 2.9, P[1], P[2] - 0.6], { yaw: Math.PI }); window.__adv(700);
@@ -378,6 +378,47 @@ export default {
         assert.eq(r.air, 5, `se le da en el aire ${j}`); assert.eq(r.low, 0, 'por debajo no'); assert.eq(r.barrier, 0, 'barreras'); assert.ok(r.free, 'no se frena');
         assert.gt(r.shots, 2, 'dispara'); assert.lt(r.far, 17, 'ronda cerca'); assert.near(r.fell, 0, 3, 'no se cae');
         assert.lt(r.max, r.lim + 1, 'máximo vivos'); assert.eq(r.seen, r.total, 'entran todos'); assert.ok(r.phase !== 'wave', `la oleada termina ${j}`);
+      },
+    },
+    {
+      name: 'coberturas y muros protegen del Ariete y del Topo; subirse a una caja no; el Topo llega enterrado; los grupos no se parten',
+      async run() {
+        await E(installFlat);
+        const r = await E(() => {
+          const g = window.__game, o = {}, en = g.enemies, T = g.config.enemies.types, p = g.player, ph = g.service('physics'), c = g.service('combat'); en.clear();
+          const P = window.__flat(4.5), put = (x, y, z) => { p.pos.set(x, y, z); p.prevPos.copy(p.pos); p.vel.set(0, 0, 0); };
+          g.horde.jump(9); p.damageTaken = 1;
+          // El Topo llega enterrado
+          let e = en.spawn('mole', [P[0], P[1], P[2]], {}); o.born = e.buried; window.__adv(300); o.born = o.born && e.buried && e.digK > 0.9; en.clear();
+          const ram = (y) => {                                   // embiste contra una caja de 0,6 m de fondo con el jugador pegado detrás
+            const id = ph.addBox({ min: [P[0] - 1.5, P[1], P[2]], max: [P[0] + 1.5, P[1] + y, P[2] + 0.6], tags: ['cover'] });
+            en.clear(); const q = en.spawn('ariete', [P[0], P[1], P[2] - 3.5], { yaw: Math.PI }); q.hp = q.maxHp = 1e6; q.bornT = 1; q.mode = 'charge'; q.modeT = 2; q.hits.length = 0;
+            p.hp = p.maxHp; for (let i = 0; i < 20 && q.mode === 'charge'; i++) { put(P[0], P[1], P[2] + 1.0); window.__adv(50); }
+            const res = { mode: q.mode, hurt: p.maxHp - p.hp }; const b = ph.getBox(id); b.minY = b.maxY = -50; return res;
+          };
+          o.low = ram(1.1); o.high = ram(2.4);
+          const mole = (h, py) => {                              // Topo a un lado, jugador al otro (o encima)
+            const id = ph.addBox({ min: [P[0] - 1.5, P[1], P[2]], max: [P[0] + 1.5, P[1] + h, P[2] + 0.4], tags: ['cover'] });
+            en.clear(); const q = en.spawn('mole', [P[0], P[1], P[2] - 0.7], {}); q.hp = q.maxHp = 1e6; q.bornT = 1; q.mode = 'rise'; q.windT = 0.2; q.retargetT = 0;
+            p.hp = p.maxHp; for (let i = 0; i < 12; i++) { put(P[0], P[1] + py, P[2] + (py ? 0.2 : 0.9)); window.__adv(50); }
+            const res = q.buried ? 'no salió' : p.maxHp - p.hp; const b = ph.getBox(id); b.minY = b.maxY = -50; return res;
+          };
+          o.wall = mole(3, 0); o.top = mole(2.2, 2.2);
+          // Subido a una caja de 2,2 m: sale enseguida, no a los 14 s
+          const id = ph.addBox({ min: [P[0] - 0.6, P[1], P[2] - 0.6], max: [P[0] + 0.6, P[1] + 2.2, P[2] + 0.6], tags: ['cover'] });
+          en.clear(); e = en.spawn('mole', [P[0], P[1], P[2] - 4], {}); e.hp = e.maxHp = 1e6; p.damageTaken = 0; let t = 0; while (e.buried && t < 20) { put(P[0], P[1] + 2.2, P[2]); window.__adv(50); t += 0.05; } o.climb = t;
+          const bx = ph.getBox(id); bx.minY = bx.maxY = -50; en.clear();
+          // Grupos: con el cupo casi lleno, los 4 entran juntos y por la misma puerta
+          const keep = {}; for (const k in T) { keep[k] = T[k].weight; if (!T[k].boss) T[k].weight = k === 'drone' ? 1 : 0; }
+          g.horde.jump(21); g.horde.ready(); for (const k in keep) T[k].weight = keep[k];
+          const born = [], known = new Set(); let time = 0;
+          for (let i = 0; i < 1500 && g.horde.phase === 'wave'; i++) { window.__adv(50); time += 0.05; for (const q of en.list) if (!known.has(q.id)) { known.add(q.id); born.push([time, q.pos.x, q.pos.z]); } if (i % 25 === 0) { const q = en.list.find((z) => z.alive); if (q) c.damage(p, q, 1e6, 'body', q.pos, 'x'); } }
+          let split = 0; for (let i = 0; i + 3 < born.length; i += 4) if (born[i + 3][0] - born[i][0] > 1) split++;
+          o.groups = Math.floor(born.length / 4); o.split = split; en.clear(); g.horde.jump(9); return o;
+        });
+        const j = JSON.stringify(r);
+        assert.ok(r.born, `llega enterrado ${j}`); assert.eq(r.low.mode, 'open', `choca con la cobertura ${j}`); assert.eq(r.low.hurt, 0, `cobertura baja ${j}`); assert.eq(r.high.hurt, 0, 'cobertura alta');
+        assert.eq(r.wall, 0, `muro ${j}`); assert.gt(r.top, 5, `encima de una caja ${j}`); assert.lt(r.climb, 6, 'sale sin esperar'); assert.gt(r.groups, 5); assert.eq(r.split, 0, `grupos partidos ${j}`);
       },
     },
     {

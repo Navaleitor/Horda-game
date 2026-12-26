@@ -9,15 +9,20 @@ import * as THREE from 'three';
 
 const DIRT = 0xa8784a, WARN = 0xffa020;
 const _g = new THREE.Vector3();
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
 const ground = (e) => _g.set(e.pos.x, e.pos.y + 0.08, e.pos.z);
 
-export function createMole({ game, combat, scale, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, melee } }) {
+export function createMole({ game, combat, physics, scale, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, melee } }) {
   function bury(e, on) {
     e.buried = on;
     e.height = on ? -0.5 : e.cfg.height;                 // bajo el suelo: las centinelas dejan de verlo
     e.applyDamage = on ? null : e.takeDamage;            // y nada puede dañarlo
     if (on) { e.slowT = e.burnT = 0; e.stunT = 0; }
   }
+
+  /** Nada alto entre los dos: un muro protege; una cobertura baja o estar subido a una caja, no. */
+  const open = (e, t) => physics.lineOfSight(_a.set(e.pos.x, e.pos.y + 2.4, e.pos.z), _b.set(t.pos.x, t.pos.y + 1, t.pos.z));
 
   function erupt(e, damage) {
     const c = e.cfg;
@@ -27,7 +32,7 @@ export function createMole({ game, combat, scale, helpers: { halt, faceTarget, a
     if (damage) {
       const hit = (t) => {
         if (!t.alive || Math.abs(t.pos.y - e.pos.y) > c.blastHeight) return;
-        if (Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) - (t.radius || 0.4) > c.blast) return;
+        if (Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) - (t.radius || 0.4) > c.blast || !open(e, t)) return;
         combat.damage(e, t, damage * scale.damage, 'body', t.pos, 'melee', true);
       };
       if (game.player) hit(game.player);
@@ -38,12 +43,11 @@ export function createMole({ game, combat, scale, helpers: { halt, faceTarget, a
 
   function step(e, dt, dist) {
     const c = e.cfg;
-    if (e.mode === 'advance') { bury(e, true); setMode(e, 'tunnel'); }
     e.modeT += dt;
     if (e.mode === 'tunnel') {
       e.puffT = (e.puffT || 0) - dt;
       if (e.puffT <= 0) { e.puffT = c.trail; emitFx('puff', e.pos, null, DIRT, 1.6); }
-      const t = e.target, near = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) - (t.radius || 0.4) < c.riseDist && Math.abs(t.pos.y - e.pos.y) < 1.2;
+      const t = e.target, near = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) - (t.radius || 0.4) < c.riseDist && Math.abs(t.pos.y - e.pos.y) <= c.blastHeight && open(e, t);
       if ((near && e.modeT > c.tunnelMin) || e.modeT > c.tunnelMax) { setMode(e, 'rise'); e.windT = c.riseTime; e.puffT = 0; return; }
       if (near) halt(e, dt); else advance(e, dt, c.tunnelSpeed / c.speed);
       return;
@@ -71,11 +75,14 @@ export function createMole({ game, combat, scale, helpers: { halt, faceTarget, a
 
   return {
     step,
+    /** Llega ya enterrado: no asoma en la entrada. */
+    init(e) { bury(e, true); setMode(e, 'tunnel'); },
     /** Aturdirlo mientras cava le corta la huida. */
     interrupt(e) { if (e.mode === 'dig') { e.windT = 0; setMode(e, 'fight'); } },
     /** Una explosión del jugador cerca lo saca a la superficie, aturdido y sin golpear. */
     blastOut(e, pos, radius) {
       if (!e.alive || !e.buried || Math.abs(pos.y - e.pos.y) > 2.2 || Math.hypot(pos.x - e.pos.x, pos.z - e.pos.z) > radius) return;
+      if (!physics.lineOfSight(_a.set(pos.x, pos.y + 0.3, pos.z), _b.set(e.pos.x, e.pos.y + 0.6, e.pos.z))) return;
       erupt(e, 0);
       e.windT = 0; e.stunT = e.cfg.blastOut; setMode(e, 'fight');
     },
