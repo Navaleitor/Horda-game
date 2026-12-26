@@ -21,6 +21,20 @@ Medido el 26-12-2026 en la rama `enemigos` (Difícil ×1,5, más enemigos en las
 
 Límite conocido: si el bot gasta el rifle y la pistola, la oleada no acaba. No es un atasco: el enemigo está a la vista y a unos 10 m; un jugador puede rematarlo a golpes.
 
+## Topo, Ariete y Enjambre: antes y después (bot, 26-12-2026)
+Mismo bot, 2 partidas por casilla, antes (`5e22876`) y después (los tres). Porcentaje de intentos ganados por tramo:
+
+| | 1–8 | 9–14 | 15–25 | 26–35 | 36–50 |
+|---|---|---|---|---|---|
+| Normal, Puesto Avanzado | 100 → 100 | 85 → 73 | 45 → 45 | 24 → 48 | 57 → 100 |
+| Normal, Estación Terminal | 100 → 100 | 100 → 100 | 84 → 84 | 100 → 95 | 100 → 93 |
+| Difícil, Puesto Avanzado | 84 → 78 | 37 → 16 | 4 → 10 | 60 → 50 | 90 → 87 |
+| Difícil, Estación Terminal | 100 → 88 | 23 → 28 | 1 → 10 | 66 → 44 | 90 → sin datos |
+
+El tramo 9–14 de Difícil se repitió aparte (3 partidas más por mapa, de la 9 a la 20): 28 → 43 % en Puesto Avanzado y 2 → 18 % en la Estación. Las diferencias entre partidas iguales son grandes, así que no hay señal de que los nuevos endurezcan el juego; no se ajustó nada.
+Ninguna oleada sin terminar en estas partidas. El número de enemigos por oleada no cambia. Los 32 vivos se pueden pasar por 3 cuando la Matriarca invoca, igual que antes.
+Dibujo con 32 robots de todos los tipos y un jefe: 80 → 93 draw calls, 66 k → 69 k triángulos. FPS reales sin medir (aquí no hay GPU).
+
 ## Fallos encontrados por el bot y corregidos (con regresión en la suite 20)
 - Un Tirador se quedaba arriba de la torre y la oleada no acababa nunca.
 - El Coloso podía pisotear eternamente detrás de un muro.
