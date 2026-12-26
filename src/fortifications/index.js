@@ -348,7 +348,7 @@ export default function create() {
     f.pulseT -= dt;
     if (f.pulseT > 0) return;
     let any = false;
-    for (const e of enemies().list) if (e.alive && !otherFloor(e.pos.y, f.pos.y) && Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < L.pulseRadius) { enemies().stun(e, L.stun); any = true; }
+    for (const e of enemies().list) if (e.alive && !e.buried && !otherFloor(e.pos.y, f.pos.y) && Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < L.pulseRadius) { enemies().stun(e, L.stun); any = true; }
     f.pulseT = any ? L.pulse : 0.5;
     if (any) { _a.copy(f.pos); _a.y += 0.5; emitFx('ring', _a, 0x40b8ff, L.pulseRadius); }
   }
