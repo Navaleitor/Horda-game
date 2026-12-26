@@ -75,6 +75,7 @@ export default function create() {
       e.guard = createShield(e); e.guardK = 1; e.legDmg = 0;
       e.hitboxes.push({ part: 'legs', min: new THREE.Vector3(), max: new THREE.Vector3() });
     }
+    if (c.core) e.hitboxes.push({ part: 'body', min: new THREE.Vector3(), max: new THREE.Vector3() });
     if (type === 'mole') mole.init(e);
     updateHitboxes(e);
     list.push(e);
@@ -141,13 +142,17 @@ export default function create() {
     const r = c.radius, h = e.low ? c.height * 0.62 : c.height;
     const hs = c.boss ? 0.42 : e.type === 'brute' ? 0.24 : 0.17;
     const fx_ = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
-    const off = e.type === 'runner' ? 0.45 : e.type === 'brute' ? 0.36 : e.type === 'ariete' ? 0.7 : e.type === 'coloso' ? 0.4 : 0;
+    const off = e.type === 'runner' ? 0.45 : e.type === 'brute' ? 0.36 : e.type === 'ariete' ? 0.7 : e.type === 'mole' ? 0.5 : e.type === 'coloso' ? 0.4 : 0;
     const head = e.hitboxes[0], body = e.hitboxes[1];
-    const hy = e.type === 'runner' ? 1.2 : h;
+    const hy = e.type === 'runner' ? 1.2 : e.type === 'mole' ? 1.15 : h;   // cabeza adelantada y baja
     head.min.set(x + fx_ * off - hs, y + hy - hs * 2, z + fz * off - hs);
     head.max.set(x + fx_ * off + hs, y + hy, z + fz * off + hs);
     body.min.set(x - r, y + 0.05, z - r);
     body.max.set(x + r, y + h - hs * (e.type === 'runner' ? 1 : 1.7), z + r);
+    if (c.core) {                                          // Ariete: el núcleo solo existe mientras está abierto
+      const k = e.hitboxes[2], q = c.core, cx = x - fx_ * q.back, cz = z - fz * q.back, cy = e.openT > 0 ? y + q.y : -99;
+      k.min.set(cx - q.r, cy - q.r, cz - q.r); k.max.set(cx + q.r, cy + q.r, cz + q.r);
+    }
     if (e.guard) {
       const legs = e.hitboxes[2], lr = r * 0.75;
       // Más estrecho que el cuerpo: así ninguna esquina asoma por delante de la plancha al girar.
