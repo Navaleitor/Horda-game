@@ -27,6 +27,7 @@ export default function create() {
   const dmgOf = (e) => scale.damage * (e.cfg.boss ? scale.bossDamage : 1);
   const coverSpots = [];
   let nextId = 1;
+  let hunt = false;           // quedan los últimos de la oleada: los Tiradores van a por el jugador
   const fx = { type: null, pos: null, dir: null, end: null, color: undefined, decal: true, size: 1 };
   const muzzleColor = 0xff6040;
 
@@ -148,7 +149,7 @@ export default function create() {
     let best = null, bs = 0;
     const p = game.player;
     if (p && p.alive) { bs = scoreOf(e, p); best = p; }
-    const fl = forts();
+    const fl = hunt && e.type === 'sniper' && best ? null : forts();
     if (fl) {
       for (let i = 0; i < fl.length; i++) {
         const f = fl[i];
@@ -396,12 +397,22 @@ export default function create() {
       // Apostado sin ver a nadie: abandona el puesto (si no, la oleada no acabaría nunca).
       e.noLosT = e.los ? 0 : e.noLosT + dt;
       e.postT = (e.postT || 0) + dt;
-      if (e.fixed && (e.noLosT > c.postTime || e.postT > c.postMax)) {
+      if (e.fixed && (hunt || e.noLosT > c.postTime || e.postT > c.postMax)) {
         e.fixed = false;
         const f = targetField(e.target);
         if (!f || !nav.reaches(f, e.pos.x, e.pos.z, e.pos.y) || Math.abs(nav.heightAt(e.pos.x, e.pos.z, e.pos.y) - e.pos.y) > 1) relocate(e, e.pos.x, e.pos.z + 3);
       }
-      if (!e.fixed && (!e.los || dist > e.prefer) && !e.laserOn) { e.aimK = 0; advance(e, dt); return; }
+      if (!e.fixed && !e.laserOn) {
+        if (!e.los || dist > (hunt ? Math.min(e.prefer, c.huntRange) : e.prefer)) { e.aimK = 0; e.moveT = 0; advance(e, dt); return; }
+        if (e.moveT > 0) {                     // cambia de sitio tras disparar
+          e.moveT -= dt; e.cdT -= dt;
+          const sx = Math.cos(e.yaw) * e.strafe, sz = -Math.sin(e.yaw) * e.strafe;
+          faceTarget(e, dt);
+          if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e), dt, false);
+          else { e.strafe = -e.strafe; halt(e, dt); }
+          return;
+        }
+      }
       halt(e, dt); faceTarget(e, dt);
       e.aimK = Math.min(1, e.aimK + dt * 4);
       e.cdT -= dt;
@@ -418,6 +429,8 @@ export default function create() {
       if (e.windT <= 0) {
         e.laserOn = false;
         e.cdT = range(c.pause);
+        e.moveT = range(c.reposition); e.strafe = rnd() < 0.5 ? -1 : 1;
+        e.prefer = Math.max(c.minRange, e.prefer * c.closeIn);
         emitFx('muzzle', e.laserFrom, null, 0xff40ff);
         combat.hitscan(e, e.laserFrom, _dir, c.range, c.damage * scale.damage, c.spread, 0xff40ff);
         game.events.emit('enemy:fired', e);
@@ -565,7 +578,7 @@ export default function create() {
     count() { let n = 0; for (const e of list) if (e.alive) n++; return n; },
     setScale(s) { scale.hp = s.hp; scale.damage = s.damage; scale.speed = s.speed; scale.bossHp = s.bossHp; scale.bossDamage = s.bossDamage; },
     get scale() { return scale; },
-    clear() { while (list.length) removeAt(list.length - 1); booms.length = 0; },
+    clear() { hunt = false; while (list.length) removeAt(list.length - 1); booms.length = 0; },
     /** Efectos de estado (barreras, torretas, señuelos). */
     slow(e, k, t) { if (e.cfg.boss) k *= 0.4; if (e.slowT <= 0 || k >= e.slowK) { e.slowK = k; e.slowT = t; } },
     freeze(e, t) { if (e.freezeCd > 0) return; e.freezeCd = t + 5; e.frozenT = e.cfg.boss ? t * 0.3 : t; },
@@ -591,6 +604,8 @@ export default function create() {
         for (const id of [...(api._fids || [])]) if (!fl.some((f) => f.id === id && f.alive)) nav.drop(id);
         api._fids = fl.map((f) => f.id);
       }));
+      offs.push(g.events.on('wave:started', () => { hunt = false; }));
+      offs.push(g.events.on('wave:last', () => { hunt = true; }));
       offs.push(g.events.on('game:state', ({ state }) => { if (state === 'menu') api.clear(); }));
       if (g.debug.enabled) g.debug.register('enemies', api);
     },

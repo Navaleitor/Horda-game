@@ -24,26 +24,22 @@ export function scalingOf(n, H, d) {
 export const maxAliveOf = (n, H) => Math.min(H.maxAliveCap, Math.round(H.maxAliveBase + H.maxAlivePerWave * n));
 export const spawnIntervalOf = (n, H) => Math.max(H.spawnIntervalMin, H.spawnIntervalStart - H.spawnIntervalPerWave * n);
 
+/** Enemigos normales de la oleada n (sin contar jefes): crece en todas las oleadas. */
+export const sizeOf = (n, H) => Math.round(H.sizeBase + H.sizePerWave * n);
+
 /** Lista ordenada de tipos a hacer aparecer. rng: { next() }. */
 export function composeWave(n, H, types, rng) {
   const bosses = bossesOf(n, H);
-  let budget = (H.budgetBase + H.budgetPerWave * n) * (bosses.length ? H.bossBudgetMult : 1);
-  const pool = Object.keys(types).filter((t) => !types[t].boss && types[t].from <= n);
+  const pool = Object.keys(types).filter((t) => !types[t].boss && types[t].from <= n && (!bosses.length || types[t].cost <= H.bossEscortMaxCost));
+  let total = 0;
+  for (const t of pool) total += types[t].weight;
   const out = [];
-  while (budget > 0) {
-    let total = 0;
-    for (const t of pool) if (types[t].cost <= budget + 0.5) total += types[t].weight;
-    if (!total) break;
+  for (let i = sizeOf(n, H); i > 0; i--) {
     let r = rng.next() * total, pick = pool[0];
-    for (const t of pool) {
-      if (types[t].cost > budget + 0.5) continue;
-      r -= types[t].weight;
-      if (r <= 0) { pick = t; break; }
-    }
+    for (const t of pool) { r -= types[t].weight; if (r <= 0) { pick = t; break; } }
     out.push(pick);
-    budget -= types[pick].cost;
   }
-  // Los jefes entran tras el primer tercio de la escolta.
+  // Los jefes entran tras el primer cuarto de la escolta.
   if (bosses.length) out.splice(Math.floor(out.length / 4), 0, ...bosses);
   return out;
 }

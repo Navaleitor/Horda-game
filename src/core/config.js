@@ -536,7 +536,7 @@ const config = {
   difficulties: {
     facil:   { id: 'facil',   name: 'Fácil',   enemyHp: 0.5, enemyDamage: 0.5, points: 1.0 },
     normal:  { id: 'normal',  name: 'Normal',  enemyHp: 1.0, enemyDamage: 1.0, points: 1.0 },
-    dificil: { id: 'dificil', name: 'Difícil', enemyHp: 2.0, enemyDamage: 2.0, points: 1.5 },
+    dificil: { id: 'dificil', name: 'Difícil', enemyHp: 1.5, enemyDamage: 1.5, points: 1.5 },
     insano:  { id: 'insano',  name: 'Insano',  enemyHp: 3.0, enemyDamage: 3.0, points: 2.0 },
   },
   difficultyOrder: ['facil', 'normal', 'dificil', 'insano'],
@@ -604,9 +604,9 @@ const config = {
     readyHold: 0.6,           // s manteniendo D-pad ↑ para empezar ya
     recapTime: 4,             // s de aviso «oleada superada» antes de la preparación
     startPoints: 1000,
-    // Presupuesto de la oleada N: base + perWave·N (coste por enemigo en enemies[].cost)
-    budgetBase: 8, budgetPerWave: 3,
-    bossBudgetMult: 0.6,      // escolta en oleadas de jefe
+    // Enemigos de la oleada N: base + perWave·N (siempre más que en la anterior); los jefes van aparte
+    sizeBase: 11, sizePerWave: 2.4,
+    bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
     maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
     spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03,
     // Escalado por oleada (se multiplica por la dificultad)
@@ -640,7 +640,9 @@ const config = {
         damage: 12, reach: 1.5, windup: 0.28, attackCd: 0.9,
         targets: { player: 1, turret: 0.45, sentry: 0.45, decoy: 0.7, barrier: 0 } },
       sniper: { name: 'Tirador', ai: 'sniper', hp: 95, speed: 3, radius: 0.38, height: 1.9, points: 80, cost: 2, from: 3, weight: 1.6, max: 3,
-        prefer: [24, 36], damage: 28, aimTime: 1.6, lockTime: 0.35, postTime: 12, postMax: 40, pause: [2.6, 4], spread: 0.25 * DEG, range: 90,
+        prefer: [24, 36], damage: 28, aimTime: 1.6, lockTime: 0.35, postTime: 12, postMax: 40,
+        // Tras disparar cambia de sitio (s) y se acerca (×closeIn, mín. minRange); al final de la oleada va a por ti (huntRange)
+        reposition: [0.9, 1.6], closeIn: 0.85, minRange: 14, huntRange: 11, pause: [2.6, 4], spread: 0.25 * DEG, range: 90,
         targets: { player: 1.4, turret: 0.6, sentry: 0.8, decoy: 0.25, barrier: 0 } },
       brute: { name: 'Bruto', ai: 'brute', hp: 620, speed: 2.6, radius: 0.62, height: 2.4, points: 200, cost: 4, from: 7, weight: 1.5, armor: 0.15,
         damage: 30, reach: 2.2, windup: 0.5, attackCd: 1.4, fortMult: 3,

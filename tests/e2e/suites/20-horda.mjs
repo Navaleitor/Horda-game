@@ -200,6 +200,23 @@ export default {
       },
     },
     {
+      name: 'Tirador: cambia de sitio tras disparar y, si es de los últimos, va a por el jugador',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, o = {}; g.player.damageTaken = 0; g.horde.jump(8); g.teleport(-5, 16.8, 0); g.horde.ready(); g.horde.skipSpawns();
+          const s = g.enemies.spawn('sniper', [22, 0, 4]); s.hp = s.maxHp = 1e9;
+          let shots = 0; const off = g.events.on('enemy:fired', () => { shots++; });
+          for (let i = 0; i < 30 && !shots; i++) window.__adv(500);
+          const x = s.pos.x, z = s.pos.z; o.moved = 0;
+          for (let i = 0; i < 8; i++) { window.__adv(250); o.moved = Math.max(o.moved, Math.hypot(s.pos.x - x, s.pos.z - z)); }
+          for (let i = 0; i < 50; i++) window.__adv(1000);
+          o.shots = shots; o.kind = s.target.kind; o.d = s.pos.distanceTo(g.player.pos); if (off) off();
+          g.enemies.clear(); return o;
+        });
+        assert.gt(r.shots, 2, 'dispara'); assert.gt(r.moved, 1, 'cambia de sitio'); assert.eq(r.kind, 'player'); assert.lt(r.d, 14, 'se acerca');
+      },
+    },
+    {
       name: 'la partida se guarda al preparar cada oleada',
       async run() {
         const r = await E(() => { const g = window.__game; g.horde.jump(9); window.__adv(200); const s = JSON.parse(localStorage.getItem(g.config.horde.saveKey) || 'null'); return { s, n: g.forts.list.length, p: g.economy.points }; });
