@@ -192,6 +192,7 @@ const config = {
   weapons: {
     assaultRifle: {
       hip: { range: 22, near: 1.6 * DEG, far: 4 * DEG },
+      kick: { up: 0.32 * DEG, side: 0.12 * DEG, keep: 0.3 },
       name: 'Rifle de asalto',
       damage: 20,
       fireRate: 10,           // disparos/s
@@ -209,6 +210,7 @@ const config = {
     },
     pistol: {
       hip: { range: 16, near: 1.5 * DEG, far: 4.2 * DEG },
+      kick: { up: 0.9 * DEG, side: 0.2 * DEG, keep: 0.15 },
       name: 'Pistola',
       damage: 35,
       fireRate: 4,            // semi: tope de cadencia (prov.)
@@ -227,6 +229,7 @@ const config = {
     // Armas de la tienda (ranura 1). pellets/falloff: escopeta; projectile: lanzacohetes; moveMult: peso.
     shotgun: {
       hip: { range: 11, near: 5 * DEG, far: 7 * DEG },
+      kick: { up: 2.6 * DEG, side: 0.5 * DEG, keep: 0.2 },
       name: 'Escopeta', damage: 16, pellets: 9, falloffStart: 8, falloffEnd: 20, falloffMin: 0.25,
       fireRate: 1.3, auto: true, magSize: 8, reserve: 48, reloadTime: 2.4,
       activeWindow: [0.48, 0.6], goodWindow: [0.36, 0.74], range: 40,
@@ -234,18 +237,21 @@ const config = {
     },
     sniper: {
       hip: { range: 9, near: 2.5 * DEG, far: 6 * DEG },
+      kick: { up: 2.2 * DEG, side: 0.4 * DEG, keep: 0.15 },
       name: 'Francotirador', short: 'Franco', damage: 170, fireRate: 0.9, auto: false, magSize: 5, reserve: 35, reloadTime: 2.6,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 160, pierce: 2,
       spread: 4 * DEG, spreadAim: 0.02 * DEG, headshotMult: 2.5, swapTime: 0.6, fovAim: 24,
     },
     hmg: {
       hip: { range: 18, near: 2.2 * DEG, far: 4.6 * DEG },
+      kick: { up: 0.26 * DEG, side: 0.22 * DEG, keep: 0.4 },
       name: 'Ametralladora pesada', short: 'Pesada', damage: 19, fireRate: 15, auto: true, magSize: 150, reserve: 450, reloadTime: 4.2,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 110,
       spread: 2.6 * DEG, spreadAim: 1.1 * DEG, headshotMult: 1.7, swapTime: 0.8, moveMult: 0.7,
     },
     launcher: {
       hip: { range: 16, near: 0.8 * DEG, far: 2.5 * DEG },
+      kick: { up: 3.0 * DEG, side: 0.6 * DEG, keep: 0.2 },
       name: 'Lanzacohetes', short: 'Cohetes', damage: 340, fireRate: 0.8, auto: false, magSize: 1, reserve: 8, reloadTime: 2.6,
       activeWindow: [0.5, 0.62], goodWindow: [0.38, 0.75], range: 160,
       spread: 0.6 * DEG, spreadAim: 0.1 * DEG, headshotMult: 1, swapTime: 0.8, moveMult: 0.85,
@@ -278,6 +284,17 @@ const config = {
   hipfire: {
     circleRadius: 0.235,      // radio del círculo, en fracción de la altura de la pantalla
     stickiness: 1.5,          // m de ventaja del objetivo actual frente a otro más cercano
+  },
+
+  // ── recoil — cuánto empuja la mira cada disparo del jugador; fuerza por arma: weapons.<arma>.kick
+  //    { up: hacia arriba, side: a los lados (máx.), keep: fracción que NO vuelve sola y hay que corregir }
+  recoil: {
+    scale: 1,                 // todo el retroceso a la vez: 0 = sin retroceso
+    rise: 30,                 // 1/s: rapidez del golpe
+    recover: 7,               // 1/s: rapidez con la que la mira vuelve
+    hipMult: 0.25,            // sin apuntar: solo se nota, y vuelve entero
+    crouchMult: 0.8,          // agachado
+    coverMult: 0.7,           // asomado desde una cobertura
   },
 
   // ── vaultKick (gameplay-programmer) — patada al pasar por encima de una cobertura

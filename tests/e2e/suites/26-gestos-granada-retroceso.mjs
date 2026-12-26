@@ -143,5 +143,36 @@ export default {
         assert.eq(r.none, false); assert.eq(r.zero, 0); assert.eq(r.carry, false); assert.eq(r.carryKept, 3); assert.eq(r.dead, false); assert.eq(r.deadKept, 3);
       },
     },
+    {
+      name: 'retroceso: cada arma empuja distinto, vuelve solo salvo su parte fija, y desde la cadera apenas se nota',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, cam = g.service('camera'), o = {};
+          if (!p.alive) { g.horde.jump(1); g.service('player').restore(null); }
+          p.damageTaken = 0; g.enemies.clear();
+          const shot = (id, aim, ms = 17) => {
+            g.teleport(0, 12, 0); window.__weapon(id); if (aim) window.__pad.trigger('LT', 1); window.__adv(400); cam.setYawPitch(0, 0);
+            const n = p.weapon.shots; let peak = 0, side = 0;
+            window.__pad.trigger('RT', 1); for (let i = 0; i < Math.max(1, Math.round(ms / 17)); i++) { window.__adv(17); peak = Math.max(peak, cam.pitch); side = Math.max(side, Math.abs(cam.yaw)); }
+            window.__pad.trigger('RT', 0); for (let i = 0; i < 90; i++) { window.__adv(17); peak = Math.max(peak, cam.pitch); side = Math.max(side, Math.abs(cam.yaw)); }
+            const res = { n: p.weapon.shots - n, peak, side, end: cam.pitch, yaw: cam.yaw }; window.__pad.reset(); window.__adv(200); return res;
+          };
+          o.one = {}; for (const id of ['assaultRifle', 'pistol', 'shotgun', 'sniper', 'hmg', 'launcher']) o.one[id] = shot(id, true);
+          o.burst = shot('assaultRifle', true, 1000); o.hip = shot('assaultRifle', false, 1000); o.hipShotgun = shot('shotgun', false);
+          // Tirar hacia abajo mientras dura: al soltar, la mira no cae por debajo de donde la dejó el jugador.
+          g.teleport(0, 12, 0); window.__weapon('shotgun'); window.__pad.trigger('LT', 1); window.__adv(400); cam.setYawPitch(0, 0);
+          window.__pad.trigger('RT', 1); window.__adv(100); window.__pad.trigger('RT', 0); window.__pad.stick('RS', 0, -1); window.__adv(120); window.__pad.stick('RS', 0, 0); window.__adv(17); const at = cam.pitch; window.__adv(1000);
+          o.pull = [at, cam.pitch]; window.__pad.reset(); window.__weapon('assaultRifle');
+          o.cfg = Object.fromEntries(Object.keys(o.one).map((id) => [id, g.config.weapons[id].kick])); return o;
+        });
+        const D = 180 / Math.PI;
+        for (const id in r.one) { const s = r.one[id], k = r.cfg[id]; assert.eq(s.n, 1, `${id}: un disparo`); assert.gt(s.peak, k.up * 0.6, `${id}: sube`); assert.lt(s.peak, k.up * 1.01, id); assert.near(s.end, k.up * k.keep, 0.0006, `${id}: se queda su parte`); }
+        const P = (id) => r.one[id].peak;
+        assert.gt(P('launcher'), P('shotgun')); assert.gt(P('shotgun'), P('sniper')); assert.gt(P('sniper'), P('pistol')); assert.gt(P('pistol'), P('assaultRifle')); assert.gt(P('assaultRifle'), P('hmg'));
+        assert.gt(r.burst.n, 8); assert.gt(r.burst.end * D, 0.5, 'la ráfaga sube'); assert.lt(r.burst.peak * D, 4, 'pero se controla');
+        assert.lt(r.hip.peak, r.burst.peak * 0.35, 'cadera'); assert.near(r.hip.end, 0, 0.0006, 'cadera: vuelve entera');
+        assert.gt(r.pull[1], r.pull[0] - 0.03, 'corregir no se paga dos veces');
+      },
+    },
   ],
 };

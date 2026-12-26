@@ -36,7 +36,10 @@ export default function create() {
         tps.follow(entity, 0, 1);
       }));
       offs.push(g.events.on('weapon:fired', (e) => {
-        if (player && e.who === player) tps.shake(C.fireShake.amp, C.fireShake.dur);
+        if (!player || e.who !== player) return;
+        tps.shake(C.fireShake.amp, C.fireShake.dur);
+        const wc = g.config.weapons[e.weaponId];
+        if (wc && wc.kick) tps.recoil(wc.kick, player);
       }));
       offs.push(g.events.on('melee:hit', (e) => {
         if (player && e.who === player) tps.shake(C.meleeShake.amp, C.meleeShake.dur);

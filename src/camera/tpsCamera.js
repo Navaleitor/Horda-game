@@ -40,6 +40,10 @@ export function createTpsCamera(game) {
     collided: false,
     shakeAmp: 0, shakeDur: 0, shakeT: 0,
     shakeClock: 0,           // s; fase de la sacudida (sin inicializar daba NaN → frame vacío al disparar)
+    kickP: 0, kickY: 0,      // rad de retroceso por aplicar
+    keep: 0,                 // fracción del golpe que se queda
+    backP: 0, backY: 0,      // rad ya aplicados que volverán solos
+    kicks: 0,
     lookAccelT: 0,
     menuT: 0,
     preset: 'shoulder',
@@ -81,6 +85,38 @@ export function createTpsCamera(game) {
     return out.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp);
   }
 
+  // ── Retroceso ───────────────────────────────────────────────────────────
+  // Mueve la mira de verdad (yaw/pitch). Cada golpe entra deprisa; una parte vuelve sola y el resto se queda.
+  /** Si el jugador corrige contra el retroceso, esa parte ya no tiene que volver. */
+  function spend(back, d) {
+    if (back * d >= 0) return back;
+    return Math.abs(d) >= Math.abs(back) ? 0 : back + d;
+  }
+  /** Golpe de un disparo: kick = config.weapons.<arma>.kick. */
+  function recoil(kick, p) {
+    const R = game.config.recoil;
+    let k = R.scale;
+    if (!p.aiming) k *= R.hipMult;
+    else if (p.cover) k *= R.coverMult;
+    if (p.crouched) k *= R.crouchMult;
+    st.kicks++;
+    st.kickP += kick.up * k;
+    st.kickY += kick.side * k * Math.sin(st.kicks * 2.4);   // patrón fijo, sin azar
+    st.keep = p.aiming ? kick.keep : 0;
+  }
+  function stepRecoil(dt) {
+    const R = game.config.recoil, a = expK(R.rise, dt), b = expK(R.recover, dt);
+    const p0 = st.pitch;
+    const dp = st.kickP * a, dy = st.kickY * a;
+    st.kickP -= dp; st.kickY -= dy;
+    const rp = st.backP * b, ry = st.backY * b;
+    st.pitch = clamp(p0 + dp - rp, C.pitchMin, C.pitchMax);
+    st.yaw += dy - ry;
+    // En el tope de la cámara no se acumula lo que no ha subido.
+    st.backP = Math.max(0, st.backP - rp + dp * (1 - st.keep) - Math.max(0, p0 + dp - rp - C.pitchMax));
+    st.backY += dy * (1 - st.keep) - ry;
+  }
+
   /** Coloca la cámara detrás del jugador. dt = 0 → sin suavizado (snap). */
   function follow(p, dt, alpha) {
     const input = game.service('input');
@@ -88,6 +124,7 @@ export function createTpsCamera(game) {
     const aiming = !!p.aiming;
 
     // ── Mirar (RS / ratón) ────────────────────────────────────────────────
+    const yaw0 = st.yaw, pitch0 = st.pitch;
     if (playing && dt > 0 && p.controlLock !== 'menu' && p.alive !== false) {
       const look = input.axis('look');
       const m = Math.hypot(look.x, look.y);
@@ -111,8 +148,12 @@ export function createTpsCamera(game) {
         st.pitch -= mouse.y * ms * (IN.lookInvertY ? -1 : 1);
       }
       st.pitch = clamp(st.pitch, C.pitchMin, C.pitchMax);
+      st.backP = spend(st.backP, st.pitch - pitch0);
+      st.backY = spend(st.backY, st.yaw - yaw0);
       if (st.yaw > Math.PI) st.yaw -= Math.PI * 2; else if (st.yaw < -Math.PI) st.yaw += Math.PI * 2;
     }
+
+    if (playing && dt > 0) stepRecoil(dt);
 
     // ── Offsets, lado y FOV ───────────────────────────────────────────────
     const wantSide = chooseTarget(p);
@@ -214,8 +255,10 @@ export function createTpsCamera(game) {
     follow,
     menuShot,
     shake,
+    recoil,
     getAimRay,
     setYawPitch(yaw, pitch) {
+      st.kickP = st.kickY = st.backP = st.backY = 0;
       if (Number.isFinite(yaw)) st.yaw = yaw;
       if (Number.isFinite(pitch)) st.pitch = clamp(pitch, C.pitchMin, C.pitchMax);
     },
