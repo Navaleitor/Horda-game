@@ -6,7 +6,15 @@ let page, pad, E;
 
 // Rarezas anteriores de Puesto Avanzado: la torre no tiene escalera (la IA recoloca al Tirador en el suelo)
 // y los huecos de barrera pegados a una pared (A1, A3, B1, B3) no admiten la pieza: no cabe la malla de navegación.
-const KNOWN = { outpost: { noStairs: ['torre'], slots: ['A1', 'A3', 'B1', 'B3'] }, station: { noStairs: [], slots: [] } };
+const KNOWN = { outpost: { noStairs: ['torre'], slots: ['A1', 'A3', 'B1', 'B3'] }, station: { noStairs: [], slots: [] }, plaza: { noStairs: [], slots: [] } };
+
+// Mapas de dos pisos: puntos de arriba a los que deben subir los enemigos y escaleras [x, z, yaw] antes del primer peldaño.
+const UPPER = {
+  station: { at: [[18, 37], [0, -10], [-55, 34]], more: [[55, 34], [0, -40], [20, 14.5]],
+    stairs: [[25.5, 18.6, Math.PI], [-25.5, 18.6, Math.PI], [53.5, -39.5, Math.PI / 2], [-53.5, -39.5, -Math.PI / 2]] },
+  plaza: { at: [[42.5, 42.5], [0, -51], [-60, 25]], more: [[55, -55], [51, 0], [-25, 55], [-51, 0]],
+    stairs: [[32.5, 60.5, -Math.PI / 2], [-32.5, 60.5, Math.PI / 2], [32.5, -60.5, -Math.PI / 2], [-32.5, -60.5, Math.PI / 2]] },
+};
 
 /** Abre un mapa y entra en la horda con el bucle parado; __adv(s) avanza la simulación. */
 async function openMap(id) {
@@ -62,7 +70,7 @@ function casesOf(id, name) {
       },
     },
     {
-      name: `${name}: los 7 tipos llegan a combatir desde cada entrada`, timeout: 240000,
+      name: `${name}: todos los tipos llegan a combatir desde cada entrada`, timeout: 240000,
       async run() {
         const bad = await E(() => {
           const g = window.__game, en = g.enemies, d = g.level.data, bad = [];
@@ -128,11 +136,100 @@ function casesOf(id, name) {
   ];
 }
 
+/** Casos propios de los mapas de dos pisos. */
+function upperCasesOf(id, name) {
+  return [
+    {
+      name: `${name}: con el jugador en el piso 2, todos los tipos suben desde cada entrada`, timeout: 240000,
+      async run() {
+        const bad = await E((points) => {
+          const g = window.__game, en = g.enemies, d = g.level.data, bad = [];
+          for (const [px, pz] of points) for (const s of d.spawns) for (const t of Object.keys(g.config.enemies.types)) {
+            en.clear();
+            const c = en.nav.center(en.nav.nearest(s.pos[0], s.pos[2], 10, null, s.pos[1]));
+            const e = en.spawn(t, [c.x, c.y, c.z], { yaw: s.yaw }) || en.list[0];
+            const put = () => { g.player.pos.set(px, 5, pz); g.player.prevPos.copy(g.player.pos); g.player.hp = g.player.maxHp; };
+            let ok = false;
+            for (let i = 0; i < 150 && !ok; i++) {
+              put(); window.__adv(1);
+              const dist = Math.hypot(e.pos.x - px, e.pos.z - pz);
+              ok = (dist < 5.5 && Math.abs(e.pos.y - 5) < 0.4) || (!!e.cfg.prefer && e.los && dist < 45);
+            }
+            if (!ok) bad.push(`${t} de ${s.id} a ${px},${pz}: ${e.pos.toArray().map((v) => v.toFixed(1))}`);
+          }
+          en.clear();
+          return bad;
+        }, UPPER[id].at);
+        assert.eq(bad.length, 0, `no suben (${bad.length}): ${bad.join(' | ')}`);
+      },
+    },
+    {
+      name: `${name}: arriba hay navegación y se puede construir`,
+      async run() {
+        const r = await E(({ at, more }) => {
+          const nav = window.__game.enemies.nav;
+          return { up: [...at, ...more].map(([x, z]) => nav.heightAt(x, z, 5)), down: at.map(([x, z]) => nav.heightAt(x, z, 0)) };
+        }, UPPER[id]);
+        for (const y of r.up) assert.near(y, 5, 0.05, `piso 2 (${r.up})`);
+        for (const y of r.down) assert.near(y, 0, 0.05, `piso 1 (${r.down})`);
+      },
+    },
+    {
+      name: `${name}: el jugador sube andando las 4 escaleras`, timeout: 60000,
+      async run() {
+        const r = await E((stairs) => {
+          const g = window.__game, inp = g.service('input'), axis = inp.axis, out = [];
+          inp.axis = (n) => (n === 'move' ? { x: 0, y: 1 } : axis(n));
+          for (const [x, z, yaw] of stairs) {
+            g.teleport(x, z, yaw); g.service('camera').setYawPitch(yaw, 0); window.__adv(3.2);
+            out.push(+g.player.pos.y.toFixed(2));
+          }
+          inp.axis = axis;
+          return out;
+        }, UPPER[id].stairs);
+        for (const y of r) assert.near(y, 5, 0.05, `altura al final (${r})`);
+      },
+    },
+  ];
+}
+
 export default {
   name: 'Mapas',
   waitState: 'menu',
   async setup(ctx) { page = ctx.page; pad = ctx.pad; E = (fn, a) => page.evaluate(fn, a); },
   cases: [
+    {
+      name: 'el menú con todos los mapas cabe en pantalla y se recorre con mando y teclado', timeout: 60000,
+      async run() {
+        const n = await E(() => window.__game.service('level').maps.length);
+        for (let i = 0; i < 3; i++) { await pad.press('DUp', 80); await sleep(150); }
+        const seen = [];
+        for (let i = 0; i < n; i++) {
+          seen.push(await E(() => window.__game.hud.selection.map));
+          if (i % 2) await page.keyboard.press('ArrowRight'); else await pad.press('DRight', 80);
+          await sleep(200);
+        }
+        assert.eq(new Set(seen).size, n, `mapas recorridos (${seen})`);
+        assert.eq(await E(() => window.__game.hud.selection.map), 'outpost', 'da la vuelta');
+        await E(() => localStorage.setItem('horda.save.v1', JSON.stringify({ v: 1, wave: 9, classId: 'medic', difficulty: 'normal' })));
+        for (const [width, height] of [[1280, 720], [1180, 820], [960, 540], [1024, 600], [800, 360], [1920, 1080]]) {
+          await page.setViewportSize({ width, height }); await sleep(150);
+          await pad.press('DRight', 80); await sleep(120); await pad.press('DLeft', 80); await sleep(150);   // redibuja con «Continuar»
+          const bad = await E(() => {
+            const out = [], foot = document.querySelector('.hz-menu .hz-footer').getBoundingClientRect();
+            for (const el of document.querySelectorAll('.hz-menu h1, .hz-map, .hz-card, .hz-diff, .hz-btn')) {
+              const b = el.getBoundingClientRect();
+              if (b.top < 0 || b.left < 0 || b.right > innerWidth || b.bottom > foot.top + 2 || el.scrollWidth > el.clientWidth + 1) out.push(`${el.className || 'título'} «${el.textContent.trim().slice(0, 18)}»`);
+            }
+            return out;
+          });
+          assert.eq(bad.join(' | '), '', `se sale a ${width}×${height}`);
+        }
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await E(() => localStorage.clear());
+        for (let i = 0; i < 3; i++) { await pad.press('DDown', 80); await sleep(150); }
+      },
+    },
     {
       name: 'con el mando: elegir Estación Terminal y empezar recarga y entra directo', timeout: 60000,
       async run() {
@@ -179,57 +276,8 @@ export default {
     },
     ...casesOf('outpost', 'Puesto Avanzado'),
     ...casesOf('station', 'Estación Terminal'),
-    {
-      name: 'Estación Terminal: con el jugador en el piso 2, los 7 tipos suben desde cada entrada', timeout: 240000,
-      async run() {
-        const bad = await E(() => {
-          const g = window.__game, en = g.enemies, d = g.level.data, bad = [];
-          // Galería sobre la base, pasarela y ala oeste alta.
-          for (const [px, pz] of [[18, 37], [0, -10], [-55, 34]]) for (const s of d.spawns) for (const t of Object.keys(g.config.enemies.types)) {
-            en.clear();
-            const c = en.nav.center(en.nav.nearest(s.pos[0], s.pos[2], 10, null, s.pos[1]));
-            const e = en.spawn(t, [c.x, c.y, c.z], { yaw: s.yaw }) || en.list[0];
-            const put = () => { g.player.pos.set(px, 5, pz); g.player.prevPos.copy(g.player.pos); g.player.hp = g.player.maxHp; };
-            let ok = false;
-            for (let i = 0; i < 150 && !ok; i++) {
-              put(); window.__adv(1);
-              const dist = Math.hypot(e.pos.x - px, e.pos.z - pz);
-              ok = (dist < 5.5 && Math.abs(e.pos.y - 5) < 0.4) || (!!e.cfg.prefer && e.los && dist < 45);
-            }
-            if (!ok) bad.push(`${t} de ${s.id} a ${px},${pz}: ${e.pos.toArray().map((v) => v.toFixed(1))}`);
-          }
-          en.clear();
-          return bad;
-        });
-        assert.eq(bad.length, 0, `no suben (${bad.length}): ${bad.join(' | ')}`);
-      },
-    },
-    {
-      name: 'Estación Terminal: arriba hay navegación y se puede construir',
-      async run() {
-        const r = await E(() => {
-          const nav = window.__game.enemies.nav;
-          return { up: [[18, 37], [0, -10], [-55, 34], [55, 34], [0, -40], [20, 14.5]].map(([x, z]) => nav.heightAt(x, z, 5)), down: [[0, -10], [-55, 34], [0, -40]].map(([x, z]) => nav.heightAt(x, z, 0)) };
-        });
-        for (const y of r.up) assert.near(y, 5, 0.05, `piso 2 (${r.up})`);
-        for (const y of r.down) assert.near(y, 0, 0.05, `piso 1 (${r.down})`);
-      },
-    },
-    {
-      name: 'Estación Terminal: el jugador sube andando las 4 escaleras', timeout: 60000,
-      async run() {
-        const r = await E(() => {
-          const g = window.__game, inp = g.service('input'), axis = inp.axis, out = [];
-          inp.axis = (n) => (n === 'move' ? { x: 0, y: 1 } : axis(n));
-          for (const [x, z, yaw] of [[25.5, 18.6, Math.PI], [-25.5, 18.6, Math.PI], [53.5, -39.5, Math.PI / 2], [-53.5, -39.5, -Math.PI / 2]]) {
-            g.teleport(x, z, yaw); g.service('camera').setYawPitch(yaw, 0); window.__adv(3.2);
-            out.push(+g.player.pos.y.toFixed(2));
-          }
-          inp.axis = axis;
-          return out;
-        });
-        for (const y of r) assert.near(y, 5, 0.05, `altura al final (${r})`);
-      },
-    },
+    ...upperCasesOf('station', 'Estación Terminal'),
+    ...casesOf('plaza', 'Plaza Sitiada'),
+    ...upperCasesOf('plaza', 'Plaza Sitiada'),
   ],
 };
