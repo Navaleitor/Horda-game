@@ -12,14 +12,14 @@ Una tanda por conversación, en este orden. Dentro de cada una, los encargos por
 
 | Tanda | Fichas y encargos | Cuándo |
 |---|---|---|
-| **1. HUD e indicadores** | [9.1](9-interfaz/9.1-hud.md) A1–A4 · [9.2](9-interfaz/9.2-indicadores.md) A1–A4 · 2.1 A2 | Ya |
+| **1. HUD e indicadores** | [9.1](9-interfaz/9.1-hud.md) A1–A4 · [9.2](9-interfaz/9.2-indicadores.md) A1–A4 · 2.1 A2 | Hecha |
 | **2. Movimiento** | 1.1 A1–A4 · 1.2 A1 y A2 · 1.3 A1–A4 | Ya |
 | **3. Ambiente** | [8.0](8-mapas/8.0-ambiente-general.md) A1–A3 | Ya |
-| **4. Gestos y armas** | 1.2 A3 · 1.5 A1–A3 · 1.6 A1 y A2 · 2.1 A1 · 2.4 A1 | Tras la unión |
-| **5. Enemigos** | Todas las fichas 4.x, salvo sonido | Tras la unión |
-| **6. Mapas** | 8.2 A1–A4 · 8.3 A1–A4 | Tras la unión |
+| **4. Gestos y armas** | 1.2 A3 · 1.5 A1–A3 · 1.6 A1 y A2 · 2.1 A1 · 2.4 A1 | Ya |
+| **5. Enemigos** | Todas las fichas 4.x, salvo sonido | Ya |
+| **6. Mapas** | 8.2 A1–A4 · 8.3 A1–A4 | Ya |
 
-«Tras la unión»: cuando el trabajo de las ramas `desarrollo`, `enemigos` y `mapas` ya esté en `horda-50-oleadas`. Antes hay cambios de Claude en esos mismos archivos o faltan las fichas. Si al empezar no encuentras la ficha, para y dilo.
+Las ramas `desarrollo`, `enemigos` y `mapas` ya están unidas en `horda-50-oleadas` y en `claude/project-thread-qwyeal`. Si al empezar no encuentras la ficha, para y dilo.
 
 ## Qué puedes editar
 - **Siempre:** `src/anim/` · `src/fx/` · `src/hud/styles.js` · secciones `anim` y `fx` de `src/core/config.js`.

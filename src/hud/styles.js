@@ -161,8 +161,8 @@ const CSS = `
 .hz-magbar { height:.42em; margin-top:.35em; background:rgba(0,0,0,.5); }
 .hz-magfill { height:100%; width:100%; background:var(--segments); transform-origin:100% 50%; }
 .hz-wbox.low .hz-magfill { background:var(--amber); } .hz-wbox.empty .hz-magfill { background:var(--red); }
-.hz-wbox.buff { box-shadow: 0 0 0 1px #65eaff, 0 0 1.2em -.2em #65eaff; }
-.hz-wbox .hz-buff { display:none; font-size:.7em; font-weight:800; color:#65eaff; letter-spacing:.15em; text-align:right; }
+.hz-wbox.buff { box-shadow: inset 0 0 0 2px #65eaff, inset 0 0 1.2em #65eaff88; }   /* inset: la placa recorta lo de fuera */
+.hz-wbox .hz-buff { display:none; font-size:.85em; font-weight:800; color:#65eaff; letter-spacing:.04em; text-align:right; }
 .hz-wbox.buff .hz-buff { display:block; }
 
 .hz-slots { position:relative; width:12.4em; height:5.8em; }
@@ -263,7 +263,7 @@ const CSS = `
 .hz-pts { position:absolute; right:2.2em; top:1.6em; text-align:right; }
 .hz-pts > b { font-size:2.1em; font-weight:900; color:#65eaff; line-height:1; } .hz-pts > small { display:block; font-size:.88em; letter-spacing:.14em; color:#d3e6ef; }
 .hz-floats div { font-weight:800; font-size:.95em; animation:hz-float 1.5s ease-out forwards; color:var(--green); white-space:nowrap; }
-.hz-floats .neg { color:#ff9a80; } .hz-floats .head { color:#ff7050; }
+.hz-floats .neg { color:#ff9a80; } .hz-floats .head { color:white; }
 @keyframes hz-float { 0% { opacity:0; transform:translateY(.5em) scale(.85); } 10% { opacity:1; transform:translateY(-.12em) scale(1.12); } 20%,70% { opacity:1; transform:none; } 100% { opacity:0; } }
 .hz-banner { position:absolute; left:0; right:0; top:24%; text-align:center; opacity:0; transform:translateY(-.75em) scale(.96); transition:opacity .25s, transform .25s; }
 .hz-banner.on { opacity:1; transform:none; }
