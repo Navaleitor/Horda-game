@@ -454,6 +454,25 @@ export default {
       },
     },
     {
+      name: 'movimiento: no vienen en fila (rutas y vaivén), todos llegan y esquivan al recibir un disparo',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, en = g.enemies, p = g.player, s = g.level.data.spawns[0], o = {}; en.clear(); g.horde.jump(9); g.teleport(-5, 16.8, 0); p.damageTaken = 0;
+          const cells = new Map(), es = []; let t = 0, share = 0; o.lanes = en.nav.lanes; o.arrived = 0;
+          while (t < 40) {
+            if (es.length < 16 && t >= es.length * 0.4) { const c = en.nav.center(en.nav.nearest(s.pos[0], s.pos[2], 10)); const e = en.spawn('runner', [c.x, c.y, c.z], {}); e.hp = e.maxHp = 1e6; es.push(e); }
+            g.loop.stepN(6); t += 0.1;
+            for (const e of es) { const d = Math.hypot(e.pos.x - e.target?.pos.x, e.pos.z - e.target?.pos.z); if (d < 4) e.done = true; if (!e.done) { const k = Math.floor(e.pos.x / 2) + ',' + Math.floor(e.pos.z / 2); if (!cells.has(k)) cells.set(k, new Set()); cells.get(k).add(e.id); } }
+          }
+          for (const v of cells.values()) share += v.size; o.share = share / cells.size; o.cells = cells.size; o.arrived = es.filter((e) => e.done).length; o.used = new Set(es.map((e) => e.lane)).size;
+          en.clear(); const P = window.__flat(4.5); g.teleport(P[0], P[2] + 14, 0); const e = en.spawn('runner', [P[0], P[1], P[2]], {}); e.hp = e.maxHp = 1e6; window.__adv(1000);
+          g.service('combat').damage(p, e, 1, 'body', e.pos, 'x'); o.dodge = e.dodgeT; window.__adv(100); g.service('combat').damage(p, e, 1, 'body', e.pos, 'x'); o.cd = e.dodgeCd; en.clear(); return o;
+        });
+        const j = JSON.stringify(r);
+        assert.eq(r.arrived, 16, `llegan todos ${j}`); assert.gt(r.used, 1, `varias rutas ${j}`); assert.lt(r.share, 7, `en fila ${j}`); assert.gt(r.dodge, 0.3, `quiebro ${j}`); assert.gt(r.cd, 1, 'con pausa entre quiebros');
+      },
+    },
+    {
       name: 'la partida se guarda al preparar cada oleada',
       async run() {
         const r = await E(() => { const g = window.__game; g.horde.jump(9); window.__adv(200); const s = JSON.parse(localStorage.getItem(g.config.horde.saveKey) || 'null'); return { s, n: g.forts.list.length, p: g.economy.points }; });

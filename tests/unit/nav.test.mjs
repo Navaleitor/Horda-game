@@ -91,3 +91,28 @@ test('Puesto Avanzado: todas las entradas llegan a la base', () => {
     assert.ok(nav.reaches(f, n.x, n.z, n.y), s.id);
   }
 });
+
+test('buildLanes: rutas alternativas distintas, siempre con camino', () => {
+  // Sala de 40×40 con un muro central y dos huecos, el oeste más corto
+  const { api } = createPhysicsWorld(config);
+  api.addBox({ min: [-20, -1, -20], max: [20, 0, 20], tags: ['floor'] });
+  api.addBox({ min: [-20, 0, -0.5], max: [-6, 3, 0.5] });
+  api.addBox({ min: [-3, 0, -0.5], max: [8, 3, 0.5] });
+  api.addBox({ min: [11, 0, -0.5], max: [20, 3, 0.5] });
+  const nav = createNavGrid(api, { min: [-20, -1, -20], max: [20, 5, 20] }, [[0, 0, -15], [0, 0, 15]]);
+  nav.buildLanes([[-2, 0, -15]], [-2, 0, 15], { count: 3, radius: 3, cost: 9, free: 5 });
+  assert.equal(nav.lanes, 3);
+  const cross = (lane) => {
+    const f = nav.field(`t${lane}`, -2, 15, 0, lane);
+    let x = -2, z = -15;
+    for (let i = 0; i < 400; i++) {
+      const n = nav.next(f, x, z, 0, 1);
+      assert.ok(n.ok);
+      if (z < 0 && n.z >= 0) return n.x;
+      x = n.x; z = n.z;
+    }
+    return NaN;
+  };
+  assert.ok(cross(0) < 0, 'la 0 usa el hueco corto');
+  assert.ok(cross(1) > 7, 'la 1 usa el otro');
+});
