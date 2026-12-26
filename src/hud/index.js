@@ -243,6 +243,7 @@ export default function create() {
       syncDevice();
 
       offs.push(game.events.on('game:state', onState));
+      offs.push(game.events.on('view:resize', () => startMenu.fit()));
       offs.push(game.events.on('prompt:show', (p) => prompts.show(p)));
       offs.push(game.events.on('prompt:hide', (p) => prompts.hide(p)));
       offs.push(game.events.on('menu:start', ({ classId }) => { started = true; gameHud.setClass(classId); }));

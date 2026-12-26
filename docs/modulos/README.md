@@ -15,7 +15,7 @@ Cada módulo se divide en submódulos y cada submódulo tiene **una ficha**, que
 | 5. Horda | Oleadas · Dificultad · Puntos y tienda · Guardado | Pendientes |
 | 6. Progreso y escuadrón | Clases · Comodines · Compañeros bot · Derribado y revivir | Pendientes |
 | 7. Cámara y controles | Cámara · Mando · Teclado | Pendientes |
-| **8. Mapas** | Elegir mapa · Puesto Avanzado · Estación Terminal | [Escritas](8-mapas/README.md) |
+| **8. Mapas** | Elegir mapa · Puesto Avanzado · Estación Terminal · Plaza Sitiada | [Escritas](8-mapas/README.md) |
 
 Las fichas de un módulo se escriben cuando le toca, no antes.
 
