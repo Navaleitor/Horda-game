@@ -13,7 +13,7 @@ El bot es tosco: solo rifle, máximo 14 defensas, sin granadas, sin armas de tie
 | Dificultad | Resultado del bot |
 |---|---|
 | Fácil | 50/50 sin morir |
-| Normal | 50/50; 4 partidas completas, con muertes sueltas en jefes (15, 20) |
+| Normal | 3 de 4 partidas completan las 50; la otra perdió 3 veces la 20 y la saltó. Muertes solo en 15, 20 y 21 |
 | Difícil | Pasa 1–9; se atasca en 10–25; pasa casi todo de 26 a 44 |
 | Insano | Pasa 1–4; casi no pasa ninguna de 5 a 26 |
 
