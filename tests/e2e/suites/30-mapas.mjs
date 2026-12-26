@@ -1,12 +1,13 @@
 // Suite 30 — Mapas: selector, guardado por mapa y, en cada mapa, caminos, enemigos, Tiradores y construcción.
 // Cada mapa se abre recargando con el hash (#m=id), como hace el menú. Dueño: level-designer.
-import { assert, waitFor, sleep } from '../lib.mjs';
+import { assert, waitFor, sleep, skip } from '../lib.mjs';
 
 let page, pad, E;
 
 // Rarezas anteriores de Puesto Avanzado: la torre no tiene escalera (la IA recoloca al Tirador en el suelo)
 // y los huecos de barrera pegados a una pared (A1, A3, B1, B3) no admiten la pieza: no cabe la malla de navegación.
-const KNOWN = { outpost: { noStairs: ['torre'], slots: ['A1', 'A3', 'B1', 'B3'] }, station: { noStairs: [], slots: [] }, plaza: { noStairs: [], slots: [] } };
+const KNOWN = { outpost: { noStairs: ['torre'], slots: ['A1', 'A3', 'B1', 'B3'] }, // Pendiente de corregir: de la barandilla al muro alto y de ahí al perímetro (docs/modulos/8-mapas/8.2, §6).
+  station: { noStairs: [], slots: [], escapes: true, targets: ['D2'] }, plaza: { noStairs: [], slots: [] } };
 
 // Mapas de dos pisos: puntos de arriba a los que deben subir los enemigos y escaleras [x, z, yaw] antes del primer peldaño.
 const UPPER = {
@@ -55,6 +56,30 @@ const flood = (body) => E(({ r, h }) => {
   }
   return out;
 }, body);
+
+/** Inunda lo que alcanza el jugador trepando 2,4 m y cayendo de cualquier altura; devuelve la ruta si sale del mapa. */
+const escapeRoute = () => E(() => {
+  const g = window.__game, ph = g.service('physics'), d = g.level.data, C = 0.5, UP = g.config.physics.climbMaxHeight;
+  const X = d.bounds.max[0] + 1.2, Z = d.bounds.max[2] + 1.2, s = d.hordeStart.pos;
+  const q = [[Math.round(s[0] / C), s[1], Math.round(s[2] / C), null]], seen = new Set();
+  while (q.length) {
+    const c = q.pop(), [cx, y, cz] = c;
+    if (Math.abs(cx * C) > X || Math.abs(cz * C) > Z) {
+      const path = [];
+      for (let n = c, h = null; n; n = n[3]) if (n[1] !== h) { h = n[1]; path.push(`${n[0] * C}/${h.toFixed(1)}/${n[2] * C}`); }
+      return path.reverse().slice(-6).join(' > ');
+    }
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + a, nz = cz + b, x = nx * C, z = nz * C;
+      for (let t = ph.supportTop(x, z, 0.05, -1, y + UP); t > -Infinity; t = ph.supportTop(x, z, 0.05, -1, t - 0.01)) {
+        const k = nx + ',' + nz + ',' + t.toFixed(2);
+        if (seen.has(k) || !ph.capsuleFree(x, t + 0.36, z, 0.05, 1.4) || (t < y && !ph.capsuleFree(x, y + 0.05, z, 0.05, 1))) continue;
+        seen.add(k); q.push([nx, t, nz, c]);
+      }
+    }
+  }
+  return '';
+});
 
 function casesOf(id, name) {
   return [
@@ -113,6 +138,14 @@ function casesOf(id, name) {
           return out;
         });
         for (const s of r) assert.ok(s.ok, `${s.id} se queda en ${s.at}`);
+      },
+    },
+    {
+      name: `${name}: el jugador no puede salir del mapa trepando`, timeout: 60000,
+      async run() {
+        const r = await escapeRoute();
+        if (KNOWN[id].escapes && r) skip(`fallo conocido: ${r}`);
+        assert.eq(r, '', 'ruta de salida');
       },
     },
     {
@@ -188,6 +221,16 @@ function upperCasesOf(id, name) {
           return out;
         }, UPPER[id].stairs);
         for (const y of r) assert.near(y, 5, 0.05, `altura al final (${r})`);
+      },
+    },
+    {
+      name: `${name}: las dianas del campo de tiro se ven desde el inicio`,
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, V = g.player.pos.constructor, s = g.level.data.playerStart.pos, ph = g.service('physics');
+          return g.level.data.targets.filter((t) => !ph.lineOfSight(new V(s[0], s[1] + 1.6, s[2]), new V(t.pos[0], t.pos[1] + 1.4, t.pos[2]))).map((t) => t.id);
+        });
+        assert.eq(r.filter((t) => !(KNOWN[id].targets || []).includes(t)).join(), '', 'dianas tapadas');
       },
     },
   ];

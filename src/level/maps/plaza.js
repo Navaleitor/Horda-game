@@ -21,7 +21,9 @@ const { range, at, slab, wall, pair, stairsX } = K;
 const X = 65;              // semilado
 const STREET = 14;         // semiancho de las calles
 const PLAZA = 40;          // semilado de la plaza
-const WALL2 = 3;           // altura de los muros del piso 2
+// Nadie debe poder trepar (2,4 m) de una barandilla al muro alto ni de ahí al perímetro y salir del mapa.
+const WALL2 = 3.6;         // altura de los muros del piso 2
+const PERIM = 12;
 const BASE_Y = 0.3;
 
 const corners = (fn) => { fn(1, 1, 'SE'); fn(-1, 1, 'SO'); fn(1, -1, 'NE'); fn(-1, -1, 'NO'); };
@@ -36,7 +38,7 @@ const put = (type, P, along, a, b, w, d, h, y0, name) => { const [x, z] = P(a, b
 // ── Suelo, perímetro y portones ────────────────────────────────────────────
 range('floor', -X - 1, X + 1, -X - 1, X + 1, 0.5, -0.5, 'suelo');
 sides((P, along, n) => {
-  put('perimeter', P, along, 0, X + 0.5, 2 * X + 2, 1, 9, 0, `perimetro-${n}`);
+  put('perimeter', P, along, 0, X + 0.5, 2 * X + 2, 1, PERIM, 0, `perimetro-${n}`);
   put('gate', P, along, 0, X - 0.15, 14, 0.3, 5, 0, `porton-${n}`);
 });
 
@@ -157,7 +159,7 @@ const sniperPositions = [
 const D = (id, group, x, y, z) => ({ id, group, pos: [x, y, z], yaw: faceTo(x, z, playerStart.pos[0], playerStart.pos[2]) });
 const targets = [
   D('D1', 'galeria', -2, 0, -24), D('D2', 'galeria', 4, 0, -25), D('D3', 'galeria', -14, 0, -26), D('D4', 'galeria', 16, 0, -30),
-  D('D5', 'lejana', -10, 0, -44), D('D6', 'lejana', 11, 0, -48), D('D7', 'alta', -21, F2, -42), D('D8', 'alta', 21, F2, -42),
+  D('D5', 'lejana', -14, 0, -38), D('D6', 'lejana', 24, 0, -38), D('D7', 'alta', -21, F2, -40.6), D('D8', 'alta', 21, F2, -40.6),
 ];
 
 export default {

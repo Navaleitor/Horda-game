@@ -22,4 +22,6 @@ Planos: `python3 planos/planos.py` (dentro de `planos/`) genera un SVG por mapa 
 4. Añadirlo a `tests/e2e/suites/30-mapas.mjs` (y a `UPPER` si tiene dos pisos) y a `PLANS` de `tests/balance/sim.mjs`.
 
 ## Medidas
+El jugador trepa 2,4 m: entre una barandilla, un muro alto y el perímetro debe haber más que eso, o se sale del mapa (lo comprueba la suite 30). Con el piso 2 a 5 m: muros altos de 3,6 m y perímetro de 12 m.
+
 Piso 2 a 5 m con losa de 0,4 m (libres 4,6 m; el jefe más alto mide 4,2 m). Escaleras: 16 peldaños de 0,3125 m en 10 m de largo y 5 m de ancho. El hueco de la escalera empieza 2 m antes del primer peldaño, para que los jefes no den con la cabeza.
