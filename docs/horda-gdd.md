@@ -46,8 +46,8 @@
 **Dificultad** (multiplica la vida y el daño de todos los enemigos)
 | | Fácil | Normal | Difícil | Insano (extra) |
 |---|---|---|---|---|
-| HP enemigo | ×0.5 | ×1 | ×2 | **×3** |
-| Daño enemigo | ×0.5 | ×1 | ×2 | **×3** |
+| HP enemigo | ×0.5 | ×1 | ×1.5 | **×3** |
+| Daño enemigo | ×0.5 | ×1 | ×1.5 | **×3** |
 | Puntos | ×1 | ×1 | ×1.5 | ×2 |
 
 **Vida y muerte (en solitario)**
@@ -154,7 +154,8 @@ Cifras base en Normal, oleada 1; §14 las escala.
 |---|---|---|---|---|---|---|
 | Rasero | 1 | 110 | 3.4 m/s | 5 por bala, ráfagas de 5 | Avanza y se cubre tras cajas bajas | 50 |
 | Corredor | 1 | 55 | 6.2 | 12 melee | Va directo; muy frenado por barreras | 30 |
-| Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: correr de lado entonces lo esquiva. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
+| Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: correr de lado entonces lo esquiva. Tras disparar cambia de sitio y se acerca. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
+| Escudero | 6 (máx. 3 vivos) | 170 | 2.3 | 6 por bala, ráfagas de 3 / empujón 18 | Escudo frontal que para las balas; piernas, costados y espalda al descubierto (ficha 4.4) | 120 |
 | Bruto | 7 | 620 | 2.6 | 30 melee / escopeta | Prioriza defensas; daño ×3 a ellas | 200 |
 | Explosivo | 8 | 45 | 5.2 | 65 en r3.6 | Busca defensas y se inmola | 40 |
 | **Jefe: Coloso** (5, 15, 25, 35, 45, 50) | 5 | 4600 | 2.1 | Pisotón 38 + cañón 28 | Punto débil en la espalda (×2) | 1000 |
@@ -251,7 +252,7 @@ Se eligen en el menú y cada uno guarda su partida. Mapas nuevos y cómo añadir
 - Datos en `level/maps/outpost.js`: `boxes[]`, `coverEdges[]` (generado), `spawns[]`, `routes[]`, `barrierSlots[]`, `buildZones[]`, `turretPads[]`, `fabricator`, `playerStart`.
 
 ## 14. Tabla de oleadas (`src/waves/waveTable.js`, cifras en `config.horde`)
-Coste por enemigo: Rasero 1 · Corredor 0.6 · Tirador 2 · Bruto 4 · Explosivo 1.2. Presupuesto `B(N) = 8 + 3·N` (×0.6 en oleadas de jefe). Simultáneos `9 + 0.6·N`, tope 32.
+Enemigos de la oleada: `11 + 2,4·N` (+ jefes), **siempre más que en la anterior**. En las de jefe la escolta es igual de numerosa pero ligera (sin Tiradores, Brutos ni Escuderos). Simultáneos `9 + 0.6·N`, tope 32. Cuando quedan ≤ 4, los Tiradores van a por el jugador.
 
 Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, velocidad +0.4 % (oleada 50: HP ×3.7, daño ×1.8). Los jefes llegan debilitados (40 % de vida y 50 % de daño en la 5) y alcanzan su fuerza plena en la 20.
 
@@ -260,7 +261,7 @@ Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, 
 | 1–2 | Rasero, Corredor; solo entrada Norte |
 | 3–4 | + Tirador; + entrada Este |
 | 5 | **Coloso** |
-| 6–9 | + entrada Oeste; + Bruto (7), + Explosivo (8) |
+| 6–9 | + entrada Oeste; + Escudero (6), + Bruto (7), + Explosivo (8) |
 | 10 | **Matriarca** |
 | 9 | + cuarta entrada, solo en los mapas que la tienen |
 | 11–49 | Todos; jefe cada 5 |

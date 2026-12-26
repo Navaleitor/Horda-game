@@ -49,7 +49,7 @@ await page.evaluate(([acc,TK,plan]) => {
   }
   window.__playWave = (maxS) => {
     const H = g.horde;
-    if (H.phase === 'prep') { shop(); g.player.hp = g.player.maxHp; g.teleport(plan.stand[0], plan.stand[1], 0); if (plan.stand[2] > 1) { g.player.pos.y = plan.stand[2]; g.player.prevPos.copy(g.player.pos); } H.ready(); }
+    if (H.phase === 'prep') { shop(); g.player.hp = g.player.maxHp; g.teleport(plan.stand[0], plan.stand[1], 0); if (plan.stand[2] > 1) { g.player.pos.y = plan.stand[2]; g.player.prevPos.copy(g.player.pos); } g.events.emit('weapon:switchRequest', { who: g.player, slot: 0, weaponId: 'assaultRifle' }); H.ready(); }
     const n = H.wave, t0 = g.horde.stats.time; let minHp = 1e9, dmg = 0;
     const off = g.events.on('player:hurt', (e) => dmg += e.amount);
     let blind=0, hunts=0, lastHp=-1; let peak=0, simMs=performance.now(), steps=0;
@@ -68,8 +68,10 @@ await page.evaluate(([acc,TK,plan]) => {
         if (q && qd > 12) { const k = 12 / qd, c = g.enemies.nav.nearest(q.pos.x + (p.pos.x - q.pos.x) * k, q.pos.z + (p.pos.z - q.pos.z) * k, 20); if (c >= 0) { const o = g.enemies.nav.center(c); g.teleport(o.x, o.z, 0); } }
       }
       const w = p.weapon;
+      if (w.mag===0 && w.reserve===0 && w.id==='assaultRifle' && w.swapT<=0) g.events.emit('weapon:switchRequest', { who: p, slot: 2, weaponId: 'pistol' });   // sin balas: pistola
       errT -= dt; if (errT <= 0) { errT = .15; err = Math.random() < acc ? 0 : (Math.random()<.5?-1:1)*0.06; }
-      if (t) { const o = g.camera.position; const dx=t.pos.x-o.x,dz=t.pos.z-o.z,dy=t.pos.y+t.height*.6-o.y; cam.setYawPitch(Math.atan2(-dx,-dz)+err, Math.atan2(dy,Math.hypot(dx,dz))); }
+      if (t) { const o = g.camera.position; const dx=t.pos.x-o.x,dz=t.pos.z-o.z,dy=t.pos.y+(t.guard&&t.guard.alive?.4:t.height*.6)-o.y;   // al Escudero, a las piernas
+        cam.setYawPitch(Math.atan2(-dx,-dz)+err, Math.atan2(dy,Math.hypot(dx,dz))); }
       sideT-=dt; if (sideT<=0) { sideT=1.5+Math.random()*2; side=-side; }
       mv.x = mv.y = 0; if (t) { const d = t.pos.distanceTo(p.pos); if (d < 7 || t.type==='brute'&&d<14 || t.boss&&d<16) { mv.x = side*0.8; mv.y=-0.6; } }
       const hide = p.hp < p.maxHp*.35 && p.sinceHit < 5;  // agacharse tras el parapeto: simplificación: no dispara

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { createNavGrid } from './navGrid.js';
 import { createEnemyRender } from './enemyRender.js';
+import { createShield, placeShield } from './shield.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -27,6 +28,7 @@ export default function create() {
   const dmgOf = (e) => scale.damage * (e.cfg.boss ? scale.bossDamage : 1);
   const coverSpots = [];
   let nextId = 1;
+  let hunt = false;           // quedan los últimos de la oleada: los Tiradores van a por el jugador
   const fx = { type: null, pos: null, dir: null, end: null, color: undefined, decal: true, size: 1 };
   const muzzleColor = 0xff6040;
 
@@ -66,10 +68,15 @@ export default function create() {
     };
     e.cap = { pos: e.pos, radius: Math.min(0.5, c.radius), height: Math.min(2.4, c.height) };
     e.applyDamage = (amount, info) => takeDamage(e, amount, info);
+    if (c.shield) {
+      e.guard = createShield(e); e.guardK = 1; e.legDmg = 0;
+      e.hitboxes.push({ part: 'legs', min: new THREE.Vector3(), max: new THREE.Vector3() });
+    }
     updateHitboxes(e);
     list.push(e);
     game.addEntity(e);
     physics.addEntity(e);
+    if (e.guard) physics.addEntity(e.guard);
     _a.copy(e.pos); _a.y += 1;
     emitFx('spawn', _a, null, c.boss ? 0xff3010 : 0xff8040, c.boss ? 3 : 1);
     return e;
@@ -90,12 +97,17 @@ export default function create() {
     e.hp -= dmg;
     e.flash = 0.08;
     if (info.source && info.source.pos && info.source.team === 'player') { e.hurtBy = info.source; e.hurtT = 2; }
-    if (!c.boss && dmg > e.maxHp * cfg.flinchFraction) e.stunT = Math.max(e.stunT, cfg.flinchTime);
+    if (e.guard) {
+      // Bajan el escudo: las explosiones y castigarle las piernas (la patada ya aturde).
+      if (info.weaponId === 'explosion') e.stunT = Math.max(e.stunT, c.blastOpen);
+      else if (info.part === 'legs' && e.stunT <= 0 && (e.legDmg += dmg) >= e.maxHp * c.legBreak) { e.legDmg = 0; e.stunT = c.stagger; }
+    } else if (!c.boss && dmg > e.maxHp * cfg.flinchFraction) e.stunT = Math.max(e.stunT, cfg.flinchTime);
     if (e.hp > 0) return RES[0];
     e.hp = 0;
     e.alive = false;
     e.deadT = 1e-3;
     e.laserOn = false;
+    if (e.guard) e.guard.alive = false;
     releaseCover(e);
     if (info.source && info.source.pos) {
       const dx = info.source.pos.x - e.pos.x, dz = info.source.pos.z - e.pos.z;
@@ -112,6 +124,7 @@ export default function create() {
     releaseCover(e);
     game.removeEntity(e);
     physics.removeEntity(e);
+    if (e.guard) physics.removeEntity(e.guard);
   }
 
   function updateHitboxes(e) {
@@ -127,6 +140,14 @@ export default function create() {
     head.max.set(x + fx_ * off + hs, y + hy, z + fz * off + hs);
     body.min.set(x - r, y + 0.05, z - r);
     body.max.set(x + r, y + h - hs * (e.type === 'runner' ? 1 : 1.7), z + r);
+    if (e.guard) {
+      const legs = e.hitboxes[2], lr = r * 0.75;
+      // Más estrecho que el cuerpo: así ninguna esquina asoma por delante de la plancha al girar.
+      body.min.set(x - lr, y + c.shield.gap, z - lr); body.max.x = x + lr; body.max.z = z + lr;
+      legs.min.set(x - lr, y + 0.03, z - lr); legs.max.set(x + lr, y + c.shield.gap, z + lr);
+      e.guard.alive = e.alive && e.stunT <= 0;
+      if (e.guard.alive) placeShield(e, c.shield);
+    }
   }
 
   // ── Objetivos (utilidad, GDD §9) ────────────────────────────────────────
@@ -148,7 +169,7 @@ export default function create() {
     let best = null, bs = 0;
     const p = game.player;
     if (p && p.alive) { bs = scoreOf(e, p); best = p; }
-    const fl = forts();
+    const fl = hunt && e.type === 'sniper' && best ? null : forts();
     if (fl) {
       for (let i = 0; i < fl.length; i++) {
         const f = fl[i];
@@ -194,13 +215,16 @@ export default function create() {
   }
   function halt(e, dt) { const k = Math.max(0, 1 - dt * 12); e.vel.x *= k; e.vel.z *= k; }
   function turn(e, yaw, dt) {
-    const d = wrap(yaw - e.yaw), m = (e.cfg.boss ? 2.4 : cfg.turnRate) * dt;
+    const d = wrap(yaw - e.yaw), m = (e.cfg.boss ? 2.4 : e.cfg.turn || cfg.turnRate) * dt;
     e.yaw = wrap(e.yaw + Math.max(-m, Math.min(m, d)));
   }
   function faceTarget(e, dt) {
     const t = e.target;
     turn(e, Math.atan2(-(t.pos.x - e.pos.x), -(t.pos.z - e.pos.z)), dt);
   }
+
+  /** Ángulo (rad) entre hacia dónde mira y su objetivo. */
+  const facing = (e) => Math.abs(wrap(Math.atan2(-(e.target.pos.x - e.pos.x), -(e.target.pos.z - e.pos.z)) - e.yaw));
 
   const targetField = (t) => nav.field(t.kind === 'player' ? 'player' : t.id, t.pos.x, t.pos.z, t.pos.y);
   /** Recoloca en la celda más cercana desde la que SÍ hay camino al objetivo (hay islas: torre, tejados). */
@@ -210,7 +234,7 @@ export default function create() {
   }
 
   /** Sigue el campo de flujo del objetivo. Devuelve la distancia de camino (m). */
-  function advance(e, dt, mult = 1) {
+  function advance(e, dt, mult = 1, face = true) {
     const t = e.target;
     e.wayT -= dt;
     if (e.wayT <= 0) {
@@ -220,7 +244,7 @@ export default function create() {
       if (n && n.ok) { e.wayX = n.x; e.wayZ = n.z; e.pathD = n.dist; e.hasWay = true; }
       else { e.wayX = t.pos.x; e.wayZ = t.pos.z; e.pathD = 99; }
     }
-    walk(e, e.wayX, e.wayZ, speedOf(e) * mult, dt);
+    walk(e, e.wayX, e.wayZ, speedOf(e) * mult, dt, face);
     // Atascado: recolocar en la celda transitable más cercana tras varios intentos.
     e.stuckT += dt;
     if (e.stuckT > 1.6) {
@@ -379,6 +403,34 @@ export default function create() {
       behaviors.melee(e, dt);
     },
 
+    /** Escudero: avanza dando la cara, dispara por el lado del escudo y empuja de cerca. */
+    shield(e, dt, dist) {
+      const c = e.cfg;
+      e.cd2 -= dt;
+      if (e.windT > 0 && e.bashing) {
+        halt(e, dt); faceTarget(e, dt);
+        e.windT -= dt; e.attackT = Math.max(0.01, e.windT / c.bashWindup);
+        if (e.windT <= 0) {
+          e.attackT = 0; e.bashing = false; e.cd2 = c.attackCd;
+          if (inReach(e, c.reach + 0.3) && facing(e) < 0.8) {
+            combat.damage(e, e.target, c.bash * scale.damage * (e.target.kind === 'fort' ? c.fortMult : 1), 'body', targetCenter(e.target, _b), 'melee', true);
+            game.events.emit('enemy:melee', e);
+          }
+        }
+        return;
+      }
+      if (inReach(e, c.reach)) {
+        halt(e, dt); faceTarget(e, dt);
+        if (e.cd2 <= 0 && facing(e) < 0.6) { e.windT = c.bashWindup; e.bashing = true; e.burst = 0; }
+        return;
+      }
+      if (e.los) faceTarget(e, dt);
+      const firing = e.los && facing(e) < 0.35 && dist < e.prefer * 1.6 && stepBurst(e, dt);
+      if (!firing) e.aimK = Math.max(0, e.aimK - dt * 3);
+      if (firing) halt(e, dt);
+      else advance(e, dt, 1, !e.los);          // nunca se planta: sigue empujando hasta el cuerpo a cuerpo
+    },
+
     exploder(e, dt) {
       const c = e.cfg;
       if (e.windT > 0) {
@@ -396,12 +448,22 @@ export default function create() {
       // Apostado sin ver a nadie: abandona el puesto (si no, la oleada no acabaría nunca).
       e.noLosT = e.los ? 0 : e.noLosT + dt;
       e.postT = (e.postT || 0) + dt;
-      if (e.fixed && (e.noLosT > c.postTime || e.postT > c.postMax)) {
+      if (e.fixed && (hunt || e.noLosT > c.postTime || e.postT > c.postMax)) {
         e.fixed = false;
         const f = targetField(e.target);
         if (!f || !nav.reaches(f, e.pos.x, e.pos.z, e.pos.y) || Math.abs(nav.heightAt(e.pos.x, e.pos.z, e.pos.y) - e.pos.y) > 1) relocate(e, e.pos.x, e.pos.z + 3);
       }
-      if (!e.fixed && (!e.los || dist > e.prefer) && !e.laserOn) { e.aimK = 0; advance(e, dt); return; }
+      if (!e.fixed && !e.laserOn) {
+        if (!e.los || dist > (hunt ? Math.min(e.prefer, c.huntRange) : e.prefer)) { e.aimK = 0; e.moveT = 0; advance(e, dt); return; }
+        if (e.moveT > 0) {                     // cambia de sitio tras disparar
+          e.moveT -= dt; e.cdT -= dt;
+          const sx = Math.cos(e.yaw) * e.strafe, sz = -Math.sin(e.yaw) * e.strafe;
+          faceTarget(e, dt);
+          if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e), dt, false);
+          else { e.strafe = -e.strafe; halt(e, dt); }
+          return;
+        }
+      }
       halt(e, dt); faceTarget(e, dt);
       e.aimK = Math.min(1, e.aimK + dt * 4);
       e.cdT -= dt;
@@ -418,6 +480,8 @@ export default function create() {
       if (e.windT <= 0) {
         e.laserOn = false;
         e.cdT = range(c.pause);
+        e.moveT = range(c.reposition); e.strafe = rnd() < 0.5 ? -1 : 1;
+        e.prefer = Math.max(c.minRange, e.prefer * c.closeIn);
         emitFx('muzzle', e.laserFrom, null, 0xff40ff);
         combat.hitscan(e, e.laserFrom, _dir, c.range, c.damage * scale.damage, c.spread, 0xff40ff);
         game.events.emit('enemy:fired', e);
@@ -554,6 +618,10 @@ export default function create() {
     e.moveK += (Math.min(1, sp / 2) - e.moveK) * Math.min(1, dt * 10);
     e.animPhase += sp * dt * (e.cfg.boss ? 1.4 : 2.6);
     if (!(e.burst > 0) && e.cfg.ai === 'ranged') e.aimK += ((e.mode === 'fight' && !e.low ? 0.8 : 0.3) - e.aimK) * Math.min(1, dt * 6);
+    if (e.guard) {
+      e.guardK += ((e.stunT > 0 ? 0 : 1) - e.guardK) * Math.min(1, dt * 9);
+      if (e.stunT > 0) { e.bashing = false; e.windT = 0; e.attackT = 0; }
+    }
     updateHitboxes(e);
   }
 
@@ -565,7 +633,7 @@ export default function create() {
     count() { let n = 0; for (const e of list) if (e.alive) n++; return n; },
     setScale(s) { scale.hp = s.hp; scale.damage = s.damage; scale.speed = s.speed; scale.bossHp = s.bossHp; scale.bossDamage = s.bossDamage; },
     get scale() { return scale; },
-    clear() { while (list.length) removeAt(list.length - 1); booms.length = 0; },
+    clear() { hunt = false; while (list.length) removeAt(list.length - 1); booms.length = 0; },
     /** Efectos de estado (barreras, torretas, señuelos). */
     slow(e, k, t) { if (e.cfg.boss) k *= 0.4; if (e.slowT <= 0 || k >= e.slowK) { e.slowK = k; e.slowT = t; } },
     freeze(e, t) { if (e.freezeCd > 0) return; e.freezeCd = t + 5; e.frozenT = e.cfg.boss ? t * 0.3 : t; },
@@ -591,6 +659,8 @@ export default function create() {
         for (const id of [...(api._fids || [])]) if (!fl.some((f) => f.id === id && f.alive)) nav.drop(id);
         api._fids = fl.map((f) => f.id);
       }));
+      offs.push(g.events.on('wave:started', () => { hunt = false; }));
+      offs.push(g.events.on('wave:last', () => { hunt = true; }));
       offs.push(g.events.on('game:state', ({ state }) => { if (state === 'menu') api.clear(); }));
       if (g.debug.enabled) g.debug.register('enemies', api);
     },

@@ -11,6 +11,7 @@ export default function create() {
   let phase = 'idle', wave = 0, timer = 0, queue = [], spawnT = 0, readyT = 0;
   let snapshot = null;             // estado al empezar la preparación (reintento / guardado)
   let fortsLost = 0;
+  let lastSent = false;            // ya se avisó de que quedan los últimos
   let pendingRetry = false;
   const stats = { kills: 0, headshots: 0, time: 0, retries: 0 };
 
@@ -43,6 +44,7 @@ export default function create() {
     phase = 'wave';
     timer = 0;
     fortsLost = 0;
+    lastSent = false;
     const d = game.config.difficulties[game.session.difficulty];
     svc('enemies').setScale(scalingOf(wave, H, d));
     queue = composeWave(wave, H, game.config.enemies.types, game.rng);
@@ -160,7 +162,11 @@ export default function create() {
       } else if (phase === 'wave') {
         stats.time += dt;
         stepSpawns(dt);
-        if (!queue.length && svc('enemies').count() === 0) endWave();
+        if (!queue.length) {
+          const left = svc('enemies').count();
+          if (left === 0) endWave();
+          else if (!lastSent && left <= H.markLast) { lastSent = true; game.events.emit('wave:last', { n: wave, left }); }
+        }
       } else if (phase === 'recap') {
         timer -= dt;
         if (timer <= 0) startPrep(wave + 1);

@@ -536,7 +536,7 @@ const config = {
   difficulties: {
     facil:   { id: 'facil',   name: 'Fácil',   enemyHp: 0.5, enemyDamage: 0.5, points: 1.0 },
     normal:  { id: 'normal',  name: 'Normal',  enemyHp: 1.0, enemyDamage: 1.0, points: 1.0 },
-    dificil: { id: 'dificil', name: 'Difícil', enemyHp: 2.0, enemyDamage: 2.0, points: 1.5 },
+    dificil: { id: 'dificil', name: 'Difícil', enemyHp: 1.5, enemyDamage: 1.5, points: 1.5 },
     insano:  { id: 'insano',  name: 'Insano',  enemyHp: 3.0, enemyDamage: 3.0, points: 2.0 },
   },
   difficultyOrder: ['facil', 'normal', 'dificil', 'insano'],
@@ -604,9 +604,9 @@ const config = {
     readyHold: 0.6,           // s manteniendo D-pad ↑ para empezar ya
     recapTime: 4,             // s de aviso «oleada superada» antes de la preparación
     startPoints: 1000,
-    // Presupuesto de la oleada N: base + perWave·N (coste por enemigo en enemies[].cost)
-    budgetBase: 8, budgetPerWave: 3,
-    bossBudgetMult: 0.6,      // escolta en oleadas de jefe
+    // Enemigos de la oleada N: base + perWave·N (siempre más que en la anterior); los jefes van aparte
+    sizeBase: 11, sizePerWave: 2.4,
+    bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
     maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
     spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03,
     // Escalado por oleada (se multiplica por la dificultad)
@@ -640,12 +640,23 @@ const config = {
         damage: 12, reach: 1.5, windup: 0.28, attackCd: 0.9,
         targets: { player: 1, turret: 0.45, sentry: 0.45, decoy: 0.7, barrier: 0 } },
       sniper: { name: 'Tirador', ai: 'sniper', hp: 95, speed: 3, radius: 0.38, height: 1.9, points: 80, cost: 2, from: 3, weight: 1.6, max: 3,
-        prefer: [24, 36], damage: 28, aimTime: 1.6, lockTime: 0.35, postTime: 12, postMax: 40, pause: [2.6, 4], spread: 0.25 * DEG, range: 90,
+        prefer: [24, 36], damage: 28, aimTime: 1.6, lockTime: 0.35, postTime: 12, postMax: 40,
+        // Tras disparar cambia de sitio (s) y se acerca (×closeIn, mín. minRange); al final de la oleada va a por ti (huntRange)
+        reposition: [0.9, 1.6], closeIn: 0.85, minRange: 14, huntRange: 11, pause: [2.6, 4], spread: 0.25 * DEG, range: 90,
         targets: { player: 1.4, turret: 0.6, sentry: 0.8, decoy: 0.25, barrier: 0 } },
       brute: { name: 'Bruto', ai: 'brute', hp: 620, speed: 2.6, radius: 0.62, height: 2.4, points: 200, cost: 4, from: 7, weight: 1.5, armor: 0.15,
         damage: 30, reach: 2.2, windup: 0.5, attackCd: 1.4, fortMult: 3,
         shotDamage: 7, pellets: 6, shotSpread: 5 * DEG, shotRange: 13, shotCd: 2.6,
         targets: { player: 0.8, turret: 1.3, sentry: 1.3, decoy: 1, barrier: 1 } },
+      // Escudo: para las balas de frente; quedan al aire las piernas (bajo `gap`), los costados y la espalda.
+      shielder: { name: 'Escudero', ai: 'shield', hp: 170, speed: 2.3, radius: 0.45, height: 1.9, points: 120, cost: 2.5, from: 6, weight: 1.1, max: 3,
+        turn: 0.9,             // rad/s: gira despacio, se le puede rodear de cerca
+        shield: { width: 1.04, thick: 0.12, gap: 0.72, top: 1.98, forward: 0.52, segments: 4 },
+        legBreak: 0.35,        // fracción de su vida en daño a las piernas que lo hace tropezar
+        stagger: 1.6, blastOpen: 2.2,   // s con el escudo bajado: tropiezo / explosión
+        prefer: [7, 11], damage: 6, burst: 3, fireRate: 5, pause: [1.8, 2.8], windup: 0.4, spread: 2.6 * DEG, range: 30,
+        bash: 18, reach: 1.7, bashWindup: 0.5, attackCd: 1.8, fortMult: 1.5,
+        targets: { player: 1, turret: 0.9, sentry: 1, decoy: 0.8, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },

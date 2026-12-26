@@ -3,6 +3,19 @@
 import { assert, waitFor } from '../lib.mjs';
 
 let E, adv, pad;
+/** En la página: centro de una zona llana y despejada de `r` m de radio → [x, y, z]. */
+const installFlat = () => {
+  window.__flat = (r) => {
+    const n = window.__game.enemies.nav;
+    for (let z = 10; z > -40; z -= 1) for (let x = -30; x < 30; x += 1) {
+      const y = n.heightAt(x, z, 0);
+      let ok = y === y;
+      for (let a = -r; ok && a <= r; a += 0.5) for (let b = -r; ok && b <= r; b += 0.5) ok = Math.abs(n.heightAt(x + a, z + b, y) - y) < 0.05;
+      if (ok && !window.__game.forts.list.some((f) => Math.hypot(f.pos.x - x, f.pos.z - z) < r + 2)) return [x, y, z];
+    }
+    return null;
+  };
+};
 const press = async (b) => { await pad.down(b); await adv(40); await pad.up(b); await adv(60); };
 const near = (x, z, yaw = 0) => E(([x, z, yaw]) => window.__game.teleport(x, z, yaw), [x, z, yaw]);
 
@@ -197,6 +210,73 @@ export default {
         });
         assert.lt(r.y, 1, 'el Tirador deja la torre'); assert.gt(r.moved, 2, 'y avanza');
         assert.lt(r.d, 8, `el Coloso llega a su objetivo (${r.k})`); assert.ok(r.los, 'y lo ve');
+      },
+    },
+    {
+      name: 'Tirador: cambia de sitio tras disparar y, si es de los últimos, va a por el jugador',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, o = {}; g.player.damageTaken = 0; g.horde.jump(8); g.teleport(-5, 16.8, 0); g.horde.ready(); g.horde.skipSpawns();
+          const s = g.enemies.spawn('sniper', [22, 0, 4]); s.hp = s.maxHp = 1e9;
+          let shots = 0; const off = g.events.on('enemy:fired', () => { shots++; });
+          for (let i = 0; i < 30 && !shots; i++) window.__adv(500);
+          const x = s.pos.x, z = s.pos.z; o.moved = 0;
+          for (let i = 0; i < 8; i++) { window.__adv(250); o.moved = Math.max(o.moved, Math.hypot(s.pos.x - x, s.pos.z - z)); }
+          for (let i = 0; i < 50; i++) window.__adv(1000);
+          o.shots = shots; o.kind = s.target.kind; o.d = s.pos.distanceTo(g.player.pos); if (off) off();
+          g.enemies.clear(); return o;
+        });
+        assert.gt(r.shots, 2, 'dispara'); assert.gt(r.moved, 1, 'cambia de sitio'); assert.eq(r.kind, 'player'); assert.lt(r.d, 14, 'se acerca');
+      },
+    },
+    {
+      name: 'Escudero: de frente el escudo para las balas y las piernas no; por detrás es vulnerable',
+      async run() {
+        await E(installFlat);
+        const r = await E(() => {
+          const g = window.__game, o = {}, c = g.service('combat'), en = g.enemies; en.clear(); g.player.damageTaken = 0;
+          const V = g.player.pos.constructor, src = g.player;
+          const P = window.__flat(3.5); g.teleport(P[0] + 20, P[2], 0); window.__adv(100);
+          const hit = (e, from, y) => { const a = new V(...from), d = new V(e.pos.x, e.pos.y + y, e.pos.z).sub(a); const hp = e.hp; const h = c.hitscan(src, a, d, 40, 10, 0); return { dmg: hp - e.hp, part: h && h.part }; };
+          o.angles = [];
+          for (const yaw of [0, 0.4, 0.785, 1.2, 1.57, 2.4, 3.1]) {
+            const e = en.spawn('shielder', P, { yaw }); g.loop.stepN(1); e.yaw = yaw; e.vel.set(0, 0, 0);
+            g.loop.stepN(1); const f = [-Math.sin(e.yaw), -Math.cos(e.yaw)], p = e.pos;
+            const at = (k, y) => [p.x + f[0] * k, p.y + y, p.z + f[1] * k];
+            o.angles.push({ yaw, front: hit(e, at(3, 1.3), 1.2), legs: hit(e, at(3, 0.6), 0.35), back: hit(e, at(-3, 1.3), 1.2), side: hit(e, [p.x + f[1] * 3, p.y + 1.3, p.z - f[0] * 3], 1.2) });
+            en.clear();
+          }
+          return o;
+        });
+        for (const a of r.angles) {
+          const w = `giro ${a.yaw}: ${JSON.stringify(a)}`;
+          assert.eq(a.front.dmg, 0, `escudo ${w}`); assert.gt(a.legs.dmg, 0, `piernas ${w}`); assert.eq(a.legs.part, 'legs', w);
+          assert.gt(a.back.dmg, 0, `espalda ${w}`); assert.gt(a.side.dmg, 0, `costado ${w}`);
+        }
+      },
+    },
+    {
+      name: 'Escudero: granada, patada y daño en las piernas le bajan el escudo; avanza y ataca',
+      async run({ shot }) {
+        const r = await E(() => {
+          const g = window.__game, o = {}, c = g.service('combat'), en = g.enemies; en.clear();
+          const P = window.__flat(3.5); g.teleport(P[0], P[2] + 3, 0); window.__adv(100);
+          const mk = () => { en.clear(); const e = en.spawn('shielder', [P[0], P[1], P[2] - 3], { yaw: Math.PI }); e.hp = e.maxHp = 1e9; window.__adv(700); return e; };   // aguanta a las centinelas
+          let e = mk(); o.up = e.guard.alive;
+          c.explode(e.pos.clone(), 4, 20, g.player, {}); window.__adv(50); o.blast = e.guard.alive; window.__adv(2600); o.again = e.guard.alive;
+          e = mk(); en.stun(e, 1.5); window.__adv(50); o.kick = e.guard.alive;
+          e = mk(); c.damage(g.player, e, e.maxHp * 0.2, 'legs', e.pos, 'x'); window.__adv(50); o.leg1 = e.guard.alive;
+          c.damage(g.player, e, e.maxHp * 0.2, 'legs', e.pos, 'x'); window.__adv(50); o.leg2 = e.guard.alive;
+          e = mk(); let shots = 0, bash = 0; const a = g.events.on('enemy:fired', () => { shots++; }), b = g.events.on('enemy:melee', () => { bash++; });
+          for (let i = 0; i < 25; i++) window.__adv(1000);
+          o.shots = shots; o.bash = bash; o.d = Math.hypot(e.pos.x - e.target.pos.x, e.pos.z - e.target.pos.z); if (a) a(); if (b) b();
+          en.clear(); g.teleport(P[0], P[2] + 3, 0); window.__adv(100); const f = en.spawn('shielder', [P[0] + 0.7, P[1], P[2] - 2], { yaw: Math.PI }), q = en.spawn('shielder', [P[0] + 2.3, P[1], P[2] - 2], { yaw: 2.6 }); f.hp = q.hp = f.maxHp = q.maxHp = 1e6; window.__adv(650); en.stun(q, 5); window.__adv(300);
+          g.renderer.render(g.scene, g.camera); return o;
+        });
+        await shot('escudero'); await E(() => window.__game.enemies.clear());
+        assert.ok(r.up, 'arriba'); assert.ok(!r.blast, 'explosión'); assert.ok(r.again, 'lo vuelve a subir'); assert.ok(!r.kick, 'patada');
+        assert.ok(r.leg1, 'poco daño no basta'); assert.ok(!r.leg2, 'piernas');
+        assert.gt(r.shots, 0, 'dispara'); assert.gt(r.bash, 0, 'empuja'); assert.lt(r.d, 4, 'llega');
       },
     },
     {

@@ -52,7 +52,8 @@ Contratos clave (documentados en `docs/arquitectura.md`, dueño: game-architect)
 ### Eventos de la Horda (vigentes)
 | Evento | Emite → escuchan |
 |---|---|
-| `horde:phase` · `wave:started` · `wave:ended` | modes → hud, audio, economy |
+| `horde:phase` · `wave:started` · `wave:ended` | modes → hud, audio, economy, ai |
+| `wave:last` `{ n, left }`: ya no entran más y quedan ≤ `horde.markLast` | modes → ai |
 | `enemy:killed` · `enemy:fired` · `enemy:melee` | combat / ai → economy, modes, audio, hud |
 | `points:changed` · `shop:purchased` · `unlock:bought` | economy → hud, audio |
 | `fort:placed` · `fort:upgraded` · `fort:repaired` · `fort:destroyed` · `fort:changed` · `fort:fired` · `turret:overheat` | fortifications → ai (rejilla), modes, hud, audio |

@@ -14,16 +14,20 @@ test('50 oleadas y 4 dificultades: Fácil ×0,5 … Insano ×3', () => {
   assert.equal(D.insano.enemyDamage, 3); assert.equal(D.insano.enemyHp, 3);
 });
 
-test('cada oleada escala vida y daño; el número de enemigos crece por tramos', () => {
+test('cada oleada escala vida y daño; cada oleada trae más enemigos que la anterior, también las de jefe', () => {
   let prev = null;
   for (let n = 1; n <= 50; n++) {
     const s = W.scalingOf(n, H, config.difficulties.normal);
     if (prev) { assert.ok(s.hp > prev.hp); assert.ok(s.damage > prev.damage); }
     prev = s;
   }
-  const mean = (n) => { let t = 0; for (let i = 0; i < 40; i++) t += W.composeWave(n, H, T, createRng(i * 77 + n)).length; return t / 40; };
-  const c = [1, 6, 14, 24, 34, 49].map(mean);
-  for (let i = 1; i < c.length; i++) assert.ok(c[i] > c[i - 1], `${c}`);
+  let last = 0;
+  for (let n = 1; n <= 50; n++) {
+    const w = W.composeWave(n, H, T, createRng(n * 7)), size = w.filter((t) => !T[t].boss).length;
+    assert.ok(size > last, `oleada ${n}: ${size} ≤ ${last}`);
+    if (W.bossesOf(n, H).length) for (const t of w) assert.ok(T[t].boss || T[t].cost <= H.bossEscortMaxCost, `escolta pesada en la ${n}: ${t}`);
+    last = size;
+  }
 });
 
 test('jefes cada 5 oleadas y doble jefe en la 50', () => {

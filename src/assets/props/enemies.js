@@ -91,6 +91,24 @@ function brute() {
   };
 }
 
+/** Escudero (figura provisional): plancha delante; las piernas, claras y con luz, son el blanco. */
+function shielder() {
+  const A = 0x34506e, B = 0x4f79a4, LEG = 0xd8dde2;
+  const glowLeg = (l) => ({ ...l, glow: merge([paint(box(0.2, 0.12, 0.03, [0, -0.34, -0.13]), 0xffd020), paint(box(0.13, 0.26, 0.03, [0, -0.6, -0.1]), 0xffd020)]) });
+  return {
+    torso: J([paint(box(0.5, 0.5, 0.34, [0, 0.42, 0]), A), paint(box(0.32, 0.2, 0.26, [0, 0.1, 0]), DARK), paint(box(0.66, 0.16, 0.42, [0, 0.62, 0]), B),
+      paint(box(0.34, 0.42, 0.16, [0, 0.42, 0.24]), STEEL)], [0, 0.86, 0], 'torso', [paint(box(0.2, 0.26, 0.02, [0, 0.42, 0.33]), 0xffd020)]),
+    head: J([paint(box(0.28, 0.24, 0.3, [0, 0.13, 0]), STEEL)], [0, 1.58, 0], 'head', [paint(box(0.22, 0.05, 0.02, [0, 0.14, -0.155]), 0x40b0ff)]),
+    armR: J([paint(box(0.13, 0.34, 0.14, [0, -0.17, 0]), A), paint(box(0.11, 0.3, 0.11, [0, -0.45, 0]), DARK),
+      paint(box(0.1, 0.42, 0.13, [0, -0.7, -0.05]), DARK), paint(cylY(0.03, 0.16, [0, -0.97, -0.05], 8), STEEL)], [0.62, 1.42, 0], 'armR'),
+    // Plancha: articulada en su borde inferior (config types.shielder.shield)
+    guard: J([paint(box(1.04, 1.26, 0.1, [0, 0.63, 0]), A), paint(box(1.1, 0.12, 0.14, [0, 1.2, 0]), B), paint(box(1.1, 0.12, 0.14, [0, 0.06, 0]), B),
+      paint(box(0.16, 1.1, 0.14, [0, 0.6, -0.02]), B), paint(box(0.12, 0.1, 0.5, [-0.2, 0.5, 0.26]), DARK)], [0, 0.72, -0.52], 'guard',
+    [paint(box(0.44, 0.05, 0.02, [0, 1.02, -0.1]), 0x40b0ff)]),
+    legL: glowLeg(leg(0.88, 0.2, LEG, -0.17, 0.88, 'legL')), legR: glowLeg(leg(0.88, 0.2, LEG, 0.17, 0.88, 'legR')),
+  };
+}
+
 function exploder() {
   const A = 0x7a2620;
   return {
@@ -138,4 +156,4 @@ function matriarca() {
   };
 }
 
-export const ENEMY_MODELS = { grunt, runner, sniper, brute, exploder, coloso, matriarca };
+export const ENEMY_MODELS = { grunt, runner, sniper, brute, shielder, exploder, coloso, matriarca };
