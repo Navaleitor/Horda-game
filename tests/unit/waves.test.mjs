@@ -46,6 +46,13 @@ test('la infantería es la parte principal desde la primera oleada y los robots 
   }
 });
 
+test('volumen: más enemigos y más vivos a la vez en cada tramo, sin pasar del tope', () => {
+  assert.equal(H.maxAliveCap, 48);
+  assert.ok(H.maxAliveCap + 8 <= config.enemies.maxPerType, 'caben en un lote de dibujo aunque sean todos iguales');
+  for (let n = 2; n <= 50; n++) { assert.ok(W.sizeOf(n, H) > W.sizeOf(n - 1, H)); assert.ok(W.maxAliveOf(n, H) >= W.maxAliveOf(n - 1, H)); }
+  assert.ok(W.sizeOf(1, H) >= 18 && W.sizeOf(50, H) >= 190);
+});
+
 test('los 3 jefes se turnan y ninguno sale antes de su oleada', () => {
   const seen = new Set();
   for (let n = 5; n < 50; n += 5) for (const b of W.bossesOf(n, H)) { seen.add(b); assert.ok(T[b].from <= n, `${b} en la ${n}`); }

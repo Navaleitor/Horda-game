@@ -632,7 +632,7 @@ const config = {
     recapTime: 4,             // s de aviso «oleada superada» antes de la preparación
     startPoints: 1000,
     // Enemigos de la oleada N: base + perWave·N (siempre más que en la anterior); los jefes van aparte
-    sizeBase: 11, sizePerWave: 2.4,
+    sizeBase: 16, sizePerWave: 3.7,
     // Escuadras: entran juntas y por la misma puerta; ocupan tantos huecos como miembros
     squads: [
       { from: 1, weight: 4, members: ['rifleman', 'rifleman', 'assault'] },
@@ -640,8 +640,8 @@ const config = {
       { from: 6, weight: 2.4, members: ['assault', 'assault', 'assault'] },
     ],
     bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
-    maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
-    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03, packInterval: 0.15, squadSize: 4,
+    maxAliveBase: 13, maxAlivePerWave: 0.9, maxAliveCap: 48,
+    spawnIntervalStart: 1, spawnIntervalMin: 0.22, spawnIntervalPerWave: 0.03, packInterval: 0.15, squadSize: 4,
     // Escalado por oleada (se multiplica por la dificultad)
     hpPerWave: 0.055, damagePerWave: 0.016, speedPerWave: 0.004,
     bonusBase: 300, bonusPerWave: 50, bonusNoLoss: 0.25,
@@ -660,7 +660,7 @@ const config = {
 
   // ── enemies (ai-engineer) — GDD §8. targets: peso base por tipo de objetivo (§9) ─
   enemies: {
-    maxPerType: 48,
+    maxPerType: 60,
     retarget: 0.5, hysteresis: 1.2, losInterval: 0.2, flinchFraction: 0.3, flinchTime: 0.35,
     corpseTime: 1.6, spawnTime: 0.6, turnRate: 9, coverSearch: 8, muzzleY: 1.35,
     navBudget: 12000,         // nodos de navegación recalculados por paso fijo (reparte el coste en mapas grandes)
@@ -670,7 +670,7 @@ const config = {
     human: { walkSpeed: 1.7, runSpeed: 4.4, walkStride: 1.5, runStride: 3.1, lean: 0.2, kneelDrop: 0.42, kick: 0.05, kickTime: 0.08,
       gun: { ready: [0.1, 0.0, -0.24], readyRot: [-0.55, 0.5, 0.1], aim: [0.13, 0.2, -0.28], aimRot: [0, 0, 0], grip: [0, -0.04, 0.05], support: [-0.01, 0.0, -0.3] } },
     // Rutas alternativas por mapa: cada grupo sigue una. cost = recargo por paso en los pasillos ya usados (recto = 10)
-    lanes: { count: 4, radius: 3, cost: 9, free: 9, weights: [0.31, 0.25, 0.23, 0.21], group: [2, 4] },
+    lanes: { count: 4, radius: 3, cost: 9, free: 9, near: 9, follow: 3, weights: [0.31, 0.25, 0.23, 0.21], group: [2, 4] },
     // Avance irregular: vaivén lateral (m, s), cambios de ritmo y quiebro al recibir un disparo
     sway: { amp: [0.5, 1.7], period: [3.5, 7], fade: [3, 9] },
     pace: { range: [0.8, 1.2], every: [1.2, 3] },
@@ -717,13 +717,13 @@ const config = {
         prefer: [6, 10], damage: 4, burst: 1, fireRate: 4, pause: [1.7, 2.8], windup: 0.3, spread: 2.2 * DEG, range: 30,
         targets: { player: 1.2, turret: 0.6, sentry: 0.6, decoy: 0.8, barrier: 0 } },
       // Infantería «Guardia Férrea»: humanos con arma. Entran en escuadras (config.horde.squads).
-      rifleman: { name: 'Fusilero', ai: 'soldier', human: true, group: 'squad', hp: 70, speed: 3.9, radius: 0.36, height: 1.8, points: 35, cost: 0.9, from: 1, weight: 0,
+      rifleman: { name: 'Fusilero', ai: 'soldier', human: true, group: 'squad', hp: 60, speed: 3.9, radius: 0.36, height: 1.8, points: 28, cost: 0.9, from: 1, weight: 0,
         prefer: [14, 21], preferMin: 10, push: 0.88, engage: 40, coverChance: 0.95, think: [0.6, 1.4],
         spotRange: 13, spotMin: 5.5, spotGain: 2, hide: [0.9, 1.9], peekMax: 1.8, peeks: 3, holdMax: 11,
         openTime: [2, 3.5], openMove: 0.6, fireMove: 0.45, strafeEvery: [0.9, 1.8],
         damage: 3.5, burst: 4, fireRate: 8, pause: [1, 1.8], windup: 0.32, spread: 2.4 * DEG, range: 50, dodge: true,
         targets: { player: 1.1, turret: 0.7, sentry: 0.7, decoy: 0.7, barrier: 0 } },
-      assault: { name: 'Asaltante', ai: 'soldier', human: true, group: 'squad', flank: true, hp: 55, speed: 4.9, radius: 0.36, height: 1.8, points: 35, cost: 0.9, from: 1, weight: 0,
+      assault: { name: 'Asaltante', ai: 'soldier', human: true, group: 'squad', flank: true, hp: 46, speed: 4.9, radius: 0.36, height: 1.8, points: 28, cost: 0.9, from: 1, weight: 0,
         prefer: [7, 10], preferMin: 5.5, push: 0.9, engage: 26, coverChance: 0.45, think: [0.8, 1.8],
         spotRange: 10, spotMin: 4.5, spotGain: 4, hide: [0.4, 0.9], peekMax: 1.3, peeks: 1, holdMax: 5,
         openTime: [3, 5], openMove: 0.85, fireMove: 0.7, strafeEvery: [0.6, 1.4],

@@ -152,8 +152,8 @@ Solo puedes comprar el exclusivo de tu clase.
 Cifras base en Normal, oleada 1; §14 las escala.
 | Tipo | Desde | HP | Vel. | Daño | Rol / IA | Puntos |
 |---|---|---|---|---|---|---|
-| Fusilero (humano) | 1 | 70 | 3.9 | 3.5 por bala, ráfagas de 4 | Avanza de cobertura en cobertura, se asoma y dispara (ficha 4.7) | 35 |
-| Asaltante (humano) | 1 | 55 | 4.9 | 2.5 por bala, ráfagas de 6 | Flanquea por otra ruta y pelea a 7–10 m sin parar de moverse (ficha 4.7) | 35 |
+| Fusilero (humano) | 1 | 60 | 3.9 | 3.5 por bala, ráfagas de 4 | Avanza de cobertura en cobertura, se asoma y dispara (ficha 4.7) | 28 |
+| Asaltante (humano) | 1 | 46 | 4.9 | 2.5 por bala, ráfagas de 6 | Flanquea por otra ruta y pelea a 7–10 m sin parar de moverse (ficha 4.7) | 28 |
 | Rasero | 1 | 110 | 3.4 m/s | 5 por bala, ráfagas de 5 | Avanza y se cubre tras cajas bajas | 50 |
 | Corredor | 1 | 55 | 6.2 | 12 melee | Va directo; muy frenado por barreras | 30 |
 | Tirador | 3 (máx. 3 vivos) | 95 | 3 | 28, láser de aviso de 1.6 s | Se queda lejos; el láser se fija 0.35 s antes de disparar: correr de lado entonces lo esquiva. Tras disparar cambia de sitio y se acerca. Desde la 5 puede apostarse en la torre o el puente (≤ 40 s) | 80 |
@@ -257,7 +257,7 @@ Se eligen en el menú y cada uno guarda su partida. Mapas nuevos y cómo añadir
 - Datos en `level/maps/outpost.js`: `boxes[]`, `coverEdges[]` (generado), `spawns[]`, `routes[]`, `barrierSlots[]`, `buildZones[]`, `turretPads[]`, `fabricator`, `playerStart`.
 
 ## 14. Tabla de oleadas (`src/waves/waveTable.js`, cifras en `config.horde`)
-Enemigos de la oleada: `11 + 2,4·N` (+ jefes), **siempre más que en la anterior**. En las de jefe la escolta es igual de numerosa pero ligera (sin Tiradores, Brutos, Escuderos ni Topos). Simultáneos `9 + 0.6·N`, tope 32. Cuando quedan ≤ 4, los Tiradores van a por el jugador.
+Enemigos de la oleada: `16 + 3,7·N` (+ jefes): de 20 a 201, **siempre más que en la anterior**. En las de jefe la escolta es igual de numerosa pero ligera (sin Tiradores, Brutos, Escuderos ni Topos). Simultáneos `13 + 0.9·N`, tope 48. Cuando quedan ≤ 4, los Tiradores van a por el jugador.
 
 Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, velocidad +0.4 % (oleada 50: HP ×3.7, daño ×1.8). Los jefes llegan debilitados (40 % de vida y 50 % de daño en la 5) y alcanzan su fuerza plena en la 20.
 

@@ -263,7 +263,15 @@ export default function create() {
   const facing = (e) => Math.abs(wrap(Math.atan2(-(e.target.pos.x - e.pos.x), -(e.target.pos.z - e.pos.z)) - e.yaw));
 
   const PLAYER_FIELDS = ['player', 'player1', 'player2', 'player3', 'player4', 'player5'];
-  const targetField = (t, lane = 0) => (t.kind === 'player' ? nav.field(PLAYER_FIELDS[lane], t.pos.x, t.pos.z, t.pos.y, lane) : nav.field(t.id, t.pos.x, t.pos.z, t.pos.y));
+const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
+  /** Campo hacia el objetivo. Las rutas alternativas son para lejos: solo siguen al jugador a saltos de `lanes.follow` m. */
+  function targetField(t, lane = 0) {
+    if (t.kind !== 'player') return nav.field(t.id, t.pos.x, t.pos.z, t.pos.y);
+    if (lane <= 0) return nav.field(PLAYER_FIELDS[0], t.pos.x, t.pos.z, t.pos.y);
+    const g = laneGoal[lane];
+    if (g.distanceTo(t.pos) > cfg.lanes.follow) g.copy(t.pos);
+    return nav.field(PLAYER_FIELDS[lane], g.x, g.z, g.y, lane);
+  }
   /** Recoloca en la celda más cercana desde la que SÍ hay camino al objetivo (hay islas: torre, tejados). */
   function relocate(e, x, z) {
     const n = nav.nearest(x, z, 24, targetField(e.target), e.pos.y);
@@ -276,7 +284,7 @@ export default function create() {
     e.wayT -= dt;
     if (e.wayT <= 0) {
       e.wayT = 0.12 + rnd() * 0.06;
-      const f = targetField(t, e.lane);
+      const f = targetField(t, Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) > cfg.lanes.near ? e.lane : 0);
       const n = f && nav.next(f, e.pos.x, e.pos.z, e.pos.y);
       if (n && n.ok) {
         e.wayX = n.x; e.wayZ = n.z; e.pathD = n.dist; e.hasWay = true;

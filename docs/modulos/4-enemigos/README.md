@@ -10,4 +10,4 @@
 | [4.6 Enjambre](4.6-enjambre.md) | Grupos de drones voladores | Hecho | — |
 | [4.7 Infantería](4.7-infanteria.md) | Fusilero y Asaltante, humanos en escuadra | Hecho | — |
 
-Las figuras son geometría por código en `src/assets/props/enemies.js`; las dibuja y anima `src/ai/enemyRender.js`. Hasta 32 robots vivos: un solo dibujo por tipo (`rigBatch.js`) y nada de crear objetos en cada fotograma.
+Las figuras son geometría por código en `src/assets/props/enemies.js`; las dibuja y anima `src/ai/enemyRender.js`. Hasta 48 enemigos vivos: un solo dibujo por tipo (`rigBatch.js`) y nada de crear objetos en cada fotograma.
