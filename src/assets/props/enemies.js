@@ -109,6 +109,24 @@ function shielder() {
   };
 }
 
+/** Topo (figura provisional): agachado, garras anchas y broca en la cabeza; "mound" es el montículo de tierra. */
+function mole() {
+  const A = 0x6b4a2c, B = 0xd08a2a, DIRT = 0x7a5a38;
+  const arm = (x, s) => J([paint(box(0.16, 0.36, 0.18, [0, -0.18, 0]), A), paint(box(0.26, 0.24, 0.24, [0, -0.42, 0]), STEEL),
+    paint(cone(0.05, 0.3, [-0.08, -0.66, 0], [Math.PI, 0, 0]), B), paint(cone(0.05, 0.3, [0, -0.68, 0], [Math.PI, 0, 0]), B), paint(cone(0.05, 0.3, [0.08, -0.66, 0], [Math.PI, 0, 0]), B)], [x, 1.02, -0.12], s);
+  const clods = [];
+  for (let i = 0; i < 7; i++) { const a = i * 0.9; clods.push(paint(ball(0.12 + (i % 3) * 0.04, [Math.sin(a) * 0.5, 0.05, Math.cos(a) * 0.5], [1, 0.7, 1]), i % 2 ? DIRT : 0x5e4429)); }
+  return {
+    torso: J([paint(box(0.56, 0.44, 0.62, [0, 0.24, 0.02]), A), paint(box(0.62, 0.14, 0.68, [0, 0.44, 0.04]), B), paint(box(0.3, 0.16, 0.3, [0, 0, 0]), DARK)],
+      [0, 0.62, 0], 'torso', [paint(box(0.08, 0.06, 0.4, [0.25, 0.53, 0.06]), 0xffa020), paint(box(0.08, 0.06, 0.4, [-0.25, 0.53, 0.06]), 0xffa020)]),
+    head: J([paint(box(0.32, 0.26, 0.3, [0, 0, -0.08]), STEEL), paint(cone(0.15, 0.44, [0, 0.02, -0.42], [-Math.PI / 2, 0, 0]), B)], [0, 0.98, -0.34], 'head',
+      [paint(box(0.06, 0.06, 0.02, [-0.1, 0.08, -0.24]), 0xffa020), paint(box(0.06, 0.06, 0.02, [0.1, 0.08, -0.24]), 0xffa020)]),
+    armL: arm(-0.42, 'armL'), armR: arm(0.42, 'armR'),
+    legL: leg(0.6, 0.16, A, -0.18, 0.6, 'legL'), legR: leg(0.6, 0.16, A, 0.18, 0.6, 'legR'),
+    mound: J([paint(ball(0.55, [0, 0, 0], [1, 0.45, 1]), DIRT), ...clods], [0, 0.02, 0], 'mound'),
+  };
+}
+
 function exploder() {
   const A = 0x7a2620;
   return {
@@ -156,4 +174,35 @@ function matriarca() {
   };
 }
 
-export const ENEMY_MODELS = { grunt, runner, sniper, brute, shielder, exploder, coloso, matriarca };
+/** Dron (figura provisional): vuela a 1,55 m (config types.drone.alt). Pocas piezas: van muchos a la vez. */
+function drone() {
+  const A = 0x2f6f73, B = 0x58b0a8;
+  const arms = [], blades = [];
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { arms.push(paint(box(0.1, 0.05, 0.1, [x * 0.24, 0.05, z * 0.24]), DARK), paint(cylY(0.03, 0.12, [x * 0.27, 0.1, z * 0.27], 6), STEEL)); }
+  blades.push(paint(box(0.86, 0.012, 0.07, [0, 0, 0]), 0xb8c4c8), paint(box(0.07, 0.012, 0.86, [0, 0, 0]), 0xb8c4c8));
+  return {
+    torso: J([paint(ball(0.19, [0, 0, 0], [1, 0.8, 1.25]), A), paint(box(0.4, 0.06, 0.16, [0, 0.05, 0]), B), ...arms, paint(cylZ(0.03, 0.24, [0, -0.13, -0.16], 6), DARK)],
+      [0, 1.55, 0], 'none', [paint(ball(0.075, [0, 0.01, -0.2]), 0x40ffd0)]),
+    rotor: J(blades, [0, 1.73, 0], 'rotor'),
+  };
+}
+
+/** Ariete (figura provisional): cuerpo ancho y bajo con testuz blindado; "core" es el núcleo que se abre al chocar. */
+function ariete() {
+  const A = 0x4a4f57, B = 0xb8862a;
+  return {
+    torso: J([paint(box(1.5, 1.0, 1.7, [0, 0.55, 0.1]), A), paint(box(1.7, 0.24, 1.9, [0, 1.08, 0.12]), B), paint(box(1.0, 0.4, 1.1, [0, 0, 0.1]), DARK),
+      paint(box(0.4, 0.5, 0.8, [-0.9, 0.85, -0.2]), B), paint(box(0.4, 0.5, 0.8, [0.9, 0.85, -0.2]), B),
+      paint(cylY(0.12, 0.6, [-0.45, 1.4, 0.75], 8), DARK), paint(cylY(0.12, 0.6, [0.45, 1.4, 0.75], 8), DARK)], [0, 1.5, 0], 'torso',
+    [paint(box(0.9, 0.08, 0.02, [0, 0.6, 0.96]), 0xff3010)]),
+    head: J([paint(box(1.15, 0.85, 0.5, [0, 0, -0.35]), STEEL), paint(box(1.3, 0.22, 0.6, [0, 0.36, -0.36]), B), paint(box(1.3, 0.22, 0.6, [0, -0.36, -0.36]), B),
+      paint(cone(0.16, 0.9, [-0.68, 0.2, -0.75], [-Math.PI / 2, 0, 0]), 0xd8dde2), paint(cone(0.16, 0.9, [0.68, 0.2, -0.75], [-Math.PI / 2, 0, 0]), 0xd8dde2)], [0, 2.3, -0.75], 'ramHead',
+    [paint(box(0.7, 0.08, 0.02, [0, 0.08, -0.61]), 0xff3010)]),
+    core: J([paint(cylY(0.5, 0.12, [0, 0, 0], 14), DARK)], [0, 2.72, 0.1], 'core', [paint(ball(0.44, [0, 0.2, 0]), 0x40d0ff)]),
+    armL: J([paint(box(0.4, 0.8, 0.45, [0, -0.4, 0]), A), paint(box(0.5, 0.6, 0.55, [0, -1.0, 0]), DARK)], [-1.0, 2.2, -0.2], 'armL'),
+    armR: J([paint(box(0.4, 0.8, 0.45, [0, -0.4, 0]), A), paint(box(0.5, 0.6, 0.55, [0, -1.0, 0]), DARK)], [1.0, 2.2, -0.2], 'armR'),
+    legL: leg(1.5, 0.5, A, -0.48, 1.5, 'legL'), legR: leg(1.5, 0.5, A, 0.48, 1.5, 'legR'),
+  };
+}
+
+export const ENEMY_MODELS = { grunt, runner, sniper, brute, shielder, mole, drone, exploder, coloso, matriarca, ariete };

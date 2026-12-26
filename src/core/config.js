@@ -634,7 +634,7 @@ const config = {
     sizeBase: 11, sizePerWave: 2.4,
     bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
     maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
-    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03,
+    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03, packInterval: 0.15,
     // Escalado por oleada (se multiplica por la dificultad)
     hpPerWave: 0.055, damagePerWave: 0.016, speedPerWave: 0.004,
     bonusBase: 300, bonusPerWave: 50, bonusNoLoss: 0.25,
@@ -645,7 +645,7 @@ const config = {
     spawnFrom: { north: 1, east: 3, west: 6, south: 9 },   // 'south' solo existe en los mapas de 4 entradas
     // Los primeros jefes llegan debilitados: fracción de vida y daño en la oleada 5 → 1 en `rampTo`
     bossRamp: { hp: 0.4, damage: 0.5, rampFrom: 5, rampTo: 20 },
-    bosses: { every: 5, order: ['coloso', 'matriarca'], final: ['coloso', 'matriarca'] },
+    bosses: { every: 5, order: ['coloso', 'matriarca', 'ariete'], final: ['coloso', 'matriarca'] },
   },
 
   // ── vitals (gameplay-programmer) — vida del jugador en la horda ──────────
@@ -683,6 +683,18 @@ const config = {
         prefer: [7, 11], damage: 6, burst: 3, fireRate: 5, pause: [1.8, 2.8], windup: 0.4, spread: 2.6 * DEG, range: 30,
         bash: 18, reach: 1.7, bashWindup: 0.5, attackCd: 1.8, fortMult: 1.5,
         targets: { player: 1, turret: 0.9, sentry: 1, decoy: 0.8, barrier: 0 } },
+      // Topo: bajo tierra es invulnerable pero deja rastro; sale con aviso, golpea alrededor y se queda aturdido.
+      mole: { name: 'Topo', ai: 'mole', hp: 150, speed: 3.2, radius: 0.42, height: 1.5, points: 100, cost: 2.2, from: 9, weight: 1, max: 3,
+        tunnelSpeed: 5, tunnelMin: 1.5, tunnelMax: 14, trail: 0.12,   // m/s, s, s y s entre nubes de polvo
+        riseDist: 1.2, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2,
+        daze: 1.3, fightTime: 5, digTime: 1, blastOut: 2,             // s aturdido al salir / arriba / hundiéndose / si lo saca una explosión
+        damage: 13, reach: 1.6, windup: 0.35, attackCd: 1.1,
+        targets: { player: 1.4, turret: 0.5, sentry: 0.5, decoy: 0.6, barrier: 0 } },
+      // Enjambre: drones frágiles que entran en grupos de `pack` (cada uno cuenta como un enemigo) y vuelan a `alt` m.
+      drone: { name: 'Dron', ai: 'drone', hp: 24, speed: 5, radius: 0.3, height: 2.5, points: 15, cost: 0.5, from: 12, weight: 0.8, max: 8, pack: 4,
+        flying: true, alt: 1.55, bodyHalf: 0.2, orbitSpeed: 0.6, turnEvery: [1, 2.4],
+        prefer: [6, 10], damage: 4, burst: 1, fireRate: 4, pause: [1.7, 2.8], windup: 0.3, spread: 2.2 * DEG, range: 30,
+        targets: { player: 1.2, turret: 0.6, sentry: 0.6, decoy: 0.8, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },
@@ -694,6 +706,12 @@ const config = {
         damage: 15, prefer: [12, 20], shotCd: 2.6, volley: 3, boltSpeed: 20, boltRadius: 2, range: 45,
         summonCd: 11, summonTime: 3, summonCount: 3, shieldFactor: 0.45,
         targets: { player: 1.2, turret: 0.8, sentry: 0.8, decoy: 0.8, barrier: 0 } },
+      // Ariete: marca un carril, embiste sin girar y, si choca, abre el núcleo (openMult) durante openTime.
+      ariete: { name: 'Ariete', ai: 'ariete', boss: true, hp: 4000, speed: 2.7, radius: 0.85, height: 3.2, points: 1000, cost: 0, from: 15, armor: 0.3,
+        damage: 28, reach: 2.4, windup: 0.6, attackCd: 1.8, fortMult: 3,
+        chargeRange: [6, 26], aimTime: 1.3, lockTime: 0.35, chargeSpeed: 13, chargeMax: 2.4, chargeCd: 4, chargeDamage: 42, chargeMargin: 0.3,
+        crashDot: 0.55, openTime: 4, openMult: 2, recover: 1,
+        targets: { player: 1.4, turret: 0.9, sentry: 0.9, decoy: 0.9, barrier: 0 } },
     },
   },
 

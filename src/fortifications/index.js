@@ -326,7 +326,7 @@ export default function create() {
     const T = F.types.barrier, L = f.stats, en = enemies();
     const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
     for (const e of en.list) {
-      if (!e.alive) continue;
+      if (!e.alive || e.buried || e.cfg.flying) continue;      // el Topo pasa por debajo y los drones por encima
       const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z;
       if (Math.abs(e.pos.y - f.pos.y) > 1) continue;
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
