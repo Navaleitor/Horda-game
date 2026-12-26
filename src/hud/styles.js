@@ -6,7 +6,7 @@
 const CSS = `
 .hz { position:absolute; inset:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: calc(0.9vh + 8px); color:#e8e4da; pointer-events:none; --amber:#f0a92e; --steel:#1b1e1f;
-  --steel2:#2a2f30; --line:rgba(240,169,46,.35); --red:#e5483a; --green:#6fcf4a; --hit-time:.15s; --prompt-fade:.15s; }
+  --steel2:#2a2f30; --line:rgba(240,169,46,.35); --red:#e5483a; --green:#6fcf4a; --prompt-fade:.15s; }
 .hz * { box-sizing:border-box; }
 .hz-screen { position:absolute; inset:0; display:none; }
 .hz-screen.on { display:block; }
@@ -186,7 +186,6 @@ const CSS = `
 /* Retícula */
 .hz-xh { position:absolute; left:50%; top:50%; width:0; height:0; --gap:.9em; transition: opacity .1s; }
 .hz-xh.aim { --gap:.35em; }
-.hz-xh.lock i { background:#ff4a3d; }
 .hz-xh.hide { opacity:0; }
 .hz-xh i { position:absolute; background:#f4f1ea; box-shadow:0 0 2px rgba(0,0,0,.9); transition: transform .12s ease-out; }
 .hz-xh i.t, .hz-xh i.b { width:2px; height:.65em; left:-1px; }
@@ -195,17 +194,12 @@ const CSS = `
 .hz-xh i.l { right:0; transform:translateX(calc(-1 * var(--gap))); } .hz-xh i.r { left:0; transform:translateX(var(--gap)); }
 .hz-xh .hz-dot { position:absolute; width:3px; height:3px; left:-1.5px; top:-1.5px; background:#f4f1ea; border-radius:50%; opacity:0; transition:opacity .12s; }
 .hz-xh.aim .hz-dot { opacity:1; }
-.hz-hit { position:absolute; left:50%; top:50%; width:0; height:0; opacity:0; }
+.hz-hit { position:absolute; left:0; top:0; width:0; height:0; opacity:0; will-change:transform,opacity; }
 .hz-hit i { position:absolute; width:.75em; height:2px; background:#fff; left:-.375em; top:-1px; box-shadow:0 0 2px #000; }
 .hz-hit i:nth-child(1) { transform: rotate(45deg) translateX(-.9em); } .hz-hit i:nth-child(2) { transform: rotate(135deg) translateX(-.9em); }
 .hz-hit i:nth-child(3) { transform: rotate(225deg) translateX(-.9em); } .hz-hit i:nth-child(4) { transform: rotate(315deg) translateX(-.9em); }
 .hz-hit.head i { background:#ff4a36; height:3px; width:1em; left:-.5em; }
 .hz-hit.kill i { background:#ff4a36; height:3px; width:1.15em; left:-.575em; }
-.hz-hit.ha { animation: hz-hit-a var(--hit-time) ease-out forwards; } .hz-hit.hb { animation: hz-hit-b var(--hit-time) ease-out forwards; }
-.hz-hit.head.ha, .hz-hit.kill.ha { animation-duration: calc(var(--hit-time) * 2); }
-.hz-hit.head.hb, .hz-hit.kill.hb { animation-duration: calc(var(--hit-time) * 2); }
-@keyframes hz-hit-a { 0% { opacity:1; transform:scale(1.35); } 60% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(1); } }
-@keyframes hz-hit-b { 0% { opacity:1; transform:scale(1.35); } 60% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(1); } }
 
 /* Recarga activa */
 .hz-rl { position:absolute; left:50%; top:calc(50% + 4.2em); transform:translateX(-50%); width:var(--rl-w,220px); opacity:0;

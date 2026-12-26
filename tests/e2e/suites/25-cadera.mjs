@@ -13,7 +13,7 @@ const shoot = (list, { id = 'assaultRifle', ms = 400, wall = false } = {}) => E(
   window.__adv(50); for (const e of es) e.stunT = 99;
   const target = p.hip.target ? es.indexOf(p.hip.target) : null;
   window.__pad.trigger('RT', 1); window.__adv(ms); window.__pad.trigger('RT', 0); window.__adv(30);
-  const r = { target, dmg: es.map((e) => Math.round(e.maxHp - e.hp)), lock: document.querySelector('.hz-xh').classList.contains('lock') };
+  const r = { target, dmg: es.map((e) => Math.round(e.maxHp - e.hp)) };
   g.enemies.clear(); return r;
 }, [list, id, ms]);
 
@@ -35,13 +35,13 @@ export default {
       name: 'dentro del círculo: dispara al más cercano aunque no esté en el centro',
       async run() {
         const r = await shoot([[0.6, 0], [-1.8, 5]]);
-        assert.eq(r.target, 1, 'objetivo'); assert.gt(r.dmg[1], 0, 'daño al cercano'); assert.eq(r.dmg[0], 0, 'el lejano no recibe'); assert.ok(r.lock, 'mira en rojo');
+        assert.eq(r.target, 1, 'objetivo'); assert.gt(r.dmg[1], 0, 'daño al cercano'); assert.eq(r.dmg[0], 0, 'el lejano no recibe');
       },
     },
     {
       name: 'fuera del círculo o del alcance del arma: no elige objetivo',
       async run() {
-        const a = await shoot([[-8, 2]]); assert.eq(a.target, null, 'fuera del círculo'); assert.eq(a.dmg[0], 0); assert.eq(a.lock, false);
+        const a = await shoot([[-8, 2]]); assert.eq(a.target, null, 'fuera del círculo'); assert.eq(a.dmg[0], 0);
         const b = await shoot([[1.8, -3]], { id: 'shotgun' }); assert.eq(b.target, null, 'escopeta a 15 m');
         const c = await shoot([[1.8, -3]]); assert.eq(c.target, 0, 'rifle a 15 m');
       },
@@ -88,6 +88,42 @@ export default {
           window.__adv(50); o.wall = p.hip.target; ph.raycast = ray; g.enemies.clear(); return o;
         });
         assert.ok(r.free, 'visible'); assert.eq(r.aim, null, 'con LT'); assert.eq(r.wall, null, 'tapado');
+      },
+    },
+    {
+      name: 'hit marker: sobre el enemigo, más chico cuanto más lejos, uno por enemigo y disparo',
+      async run({ shot }) {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, o = {};
+          const vis = () => [...document.querySelectorAll('.hz-hit')].filter((e) => +e.style.opacity > 0);
+          const go = (list, id, slot, type = 'brute') => {
+            g.horde.jump(1); g.enemies.clear(); g.teleport(0, 12, 0); g.service('camera').setYawPitch(0, -0.05);
+            p.inventory.slots[1] = 'shotgun'; g.events.emit('weapon:switchRequest', { who: p, slot, weaponId: id }); window.__adv(1500); g.service('combat').refill(p);
+            const es = list.map(([x, z]) => { const e = g.enemies.spawn(type, [x, 0, z], { yaw: Math.PI }); e.hp = e.maxHp = 1e6; e.stunT = 9; return e; }); window.__adv(50);
+            let hits = 0; const who = new Set(); const off = g.events.on('damage:dealt', (ev) => { if (ev.source === p) { hits++; who.add(ev.target); } });
+            window.__pad.trigger('RT', 1); for (let i = 0; i < 60 && !hits; i++) window.__adv(17); window.__pad.trigger('RT', 0); off();
+            g.camera.updateMatrixWorld();
+            const m = vis().map((el) => { const b = el.getBoundingClientRect(), i = el.querySelectorAll('i'); const w = i[0].getBoundingClientRect(); return { x: b.left, y: b.top, w: w.width }; });
+            const at = es.map((e) => { const h = e.hitboxes.find((q) => q.part === 'body'), a = h.min.clone().add(h.max).multiplyScalar(0.5).project(g.camera); return { x: (a.x + 1) / 2 * innerWidth, y: (1 - a.y) / 2 * innerHeight }; });
+            return { hits, m, at, who: who.size };
+          };
+          o.near = go([[-1.5, 6]], 'assaultRifle', 0); o.far = go([[1.5, -6]], 'assaultRifle', 0);
+          o.sg1 = go([[0.5, 8]], 'shotgun', 1); o.sg2 = go([[-0.45, 6], [0.45, 6]], 'shotgun', 1, 'grunt');
+          g.renderer.render(g.scene, g.camera); return o;
+        });
+        await shot('hitmarker');
+        for (const k of ['near', 'far', 'sg1']) { assert.eq(r[k].m.length, 1, `${k}: una marca`); assert.lt(Math.hypot(r[k].m[0].x - r[k].at[0].x, r[k].m[0].y - r[k].at[0].y), 90, `${k}: sobre el enemigo`); }
+        assert.gt(r.near.m[0].w, r.far.m[0].w * 1.5, 'más grande de cerca');
+        assert.gt(r.sg1.hits, 3, 'varios perdigones'); assert.gt(r.sg2.hits, 3); assert.eq(r.sg2.who, 2, 'el disparo alcanza a los dos'); assert.eq(r.sg2.m.length, 2, 'una marca por enemigo');
+      },
+    },
+    {
+      name: 'retícula: oculta desde la cadera, visible al apuntar',
+      async run() {
+        const hid = () => E(() => document.querySelector('.hz-xh').classList.contains('hide'));
+        await E(() => window.__adv(100)); assert.eq(await hid(), true, 'cadera');
+        await pad.trigger('LT', 1); await E(() => window.__adv(100)); assert.eq(await hid(), false, 'apuntando');
+        await pad.trigger('LT', 0); await E(() => window.__adv(100)); assert.eq(await hid(), true, 'al soltar');
       },
     },
     {

@@ -555,7 +555,11 @@ const config = {
 
   // ── hud (ui-hud-designer) ────────────────────────────────────────────────
   hud: {
-    hitmarkerTime: 0.15,
+    hitmarker: {              // sobre el enemigo, uno por enemigo y disparo
+      time: 0.18, timeStrong: 0.32,   // s visible: normal / cabeza o baja
+      refDistance: 9,         // m a los que mide su tamaño base; más lejos encoge, más cerca crece
+      minScale: 0.4, maxScale: 1.8, pool: 24,
+    },
     promptFade: 0.15,
     reloadBarWidth: 220,      // px de referencia a 720p (escala con la ventana)
     ammoLowFraction: 0.25,

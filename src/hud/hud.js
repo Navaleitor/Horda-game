@@ -1,10 +1,11 @@
-// HUD en partida: vida, arma/munición, ranuras del D-pad, recarga activa, retícula y hitmarker.
+// HUD en partida: vida, arma/munición, ranuras del D-pad, recarga activa y retícula. Los hit markers: hitmarkers.js.
 // Dueño: ui-hud-designer. Solo escucha eventos (arquitectura §3.8) y lee campos públicos de la
 // entidad del jugador recibida en player:spawned (hp/maxHp, contrato Damageable §3.6).
-// El DOM se toca solo cuando cambia un valor; las animaciones (cursor de recarga, hitmarker,
+// El DOM se toca solo cuando cambia un valor; las animaciones (cursor de recarga,
 // avisos) son CSS y se congelan en pausa con .hz-paused.
 
 import { glyph, hexColor } from './glyphs.js';
+import { createHitmarkers } from './hitmarkers.js';
 
 const SLOT_KEYS = ['Left', 'Right', 'Down'];
 
@@ -26,7 +27,6 @@ export function createGameHud(parent, game) {
       <div class="hz-stance hz-hidden"><span class="hz-stance-ico"></span><span class="hz-stance-g"></span><span>Agachado</span></div>
     </div>
     <div class="hz-xh"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><span class="hz-dot"></span></div>
-    <div class="hz-hit"><i></i><i></i><i></i><i></i></div>
     <div class="hz-ammohint hz-hidden"></div>
     <div class="hz-rl">
       <div class="hz-rl-track"><div class="hz-rl-good"></div><div class="hz-rl-perf"></div>
@@ -55,7 +55,7 @@ export function createGameHud(parent, game) {
   const hpNum = q('.hz-hpnum');
   const hpFill = q('.hz-hpfill');
   const xh = q('.hz-xh');
-  const hit = q('.hz-hit');
+  const hits = createHitmarkers(el, game);
   const ammoHint = q('.hz-ammohint');
   const rl = q('.hz-rl');
   const rlGood = q('.hz-rl-good');
@@ -84,9 +84,9 @@ export function createGameHud(parent, game) {
     hint: '',                 // '' | 'reload' | 'noammo'
     reloading: false, reloadResult: null, reloadHideT: 0,
     buffT: 0,
-    aiming: false, inCover: false, xhHidden: false,
+    aiming: false, mounted: false, inCover: false, xhHidden: false,
     crouched: false,          // player:crouch; oculto en cobertura (manda su pose)
-    hitFlip: false, toastFlip: false, rlFlip: false,
+    toastFlip: false, rlFlip: false,
     slots: (cfg.weapons && cfg.weapons.startSlots ? cfg.weapons.startSlots.slice() : ['assaultRifle', null, 'pistol']),
     lastEmptyAt: -1,
   };
@@ -231,16 +231,9 @@ export function createGameHud(parent, game) {
     updateXhVisibility();
   }
   function updateXhVisibility() {
-    const hide = (st.inCover && !st.aiming);
+    // Desde la cadera no hay retícula: el arma busca al enemigo sola. Sí la hay al apuntar y en torreta.
+    const hide = !st.aiming && !st.mounted;
     if (hide !== st.xhHidden) { st.xhHidden = hide; xh.classList.toggle('hide', hide); }
-  }
-
-  function hitmarker(head, killed) {
-    hit.classList.remove('ha', 'hb');
-    hit.classList.toggle('head', !!head && !killed);
-    hit.classList.toggle('kill', !!killed);
-    st.hitFlip = !st.hitFlip;
-    hit.classList.add(st.hitFlip ? 'ha' : 'hb');
   }
 
   function showToast(text) {
@@ -291,7 +284,6 @@ export function createGameHud(parent, game) {
       renderSlots();
       setWeapon(weaponId);
     },
-    'weapon:hipTarget': ({ who, target }) => { if (isMe(who)) xh.classList.toggle('lock', !!target); },
     'weapon:ammo': ({ who, weaponId, mag, reserve, magSize }) => {
       if (!isMe(who)) return;
       let c = ammoCache[weaponId];
@@ -310,9 +302,8 @@ export function createGameHud(parent, game) {
     'weapon:activeReload': ({ who, result }) => { if (isMe(who)) reloadResult(result); },
     'weapon:reloaded': ({ who }) => { if (isMe(who)) endReload(); },
     'weapon:empty': ({ who }) => { if (isMe(who)) renderHint(false); },
-    'damage:dealt': ({ source, target, part, killed }) => {
-      if (st.player && source === st.player) hitmarker(part === 'head', killed);
-      else if (!st.player && source && source.kind === 'player') hitmarker(part === 'head', killed);
+    'damage:dealt': ({ source, target, part, point, killed }) => {
+      if (st.player && source === st.player && target !== st.player) hits.add({ target, point, part, killed });
       if (st.player && target === st.player) setHp(target.hp, target.maxHp);
     },
     'cover:enter': ({ who }) => { if (isMe(who)) { st.inCover = true; updateXhVisibility(); renderStance(); } },
@@ -334,6 +325,7 @@ export function createGameHud(parent, game) {
   setWeapon(st.slots[0]);
   setHp(cfg.player ? cfg.player.maxHp : 100, cfg.player ? cfg.player.maxHp : 100);
   renderGlyphs();
+  updateXhVisibility();
 
   return {
     el,
@@ -346,6 +338,8 @@ export function createGameHud(parent, game) {
     fixedUpdate(dt, aiming) {
       setAiming(aiming);
       const p = st.player;
+      const mounted = !!(p && p.controlLock === 'mounted');
+      if (mounted !== st.mounted) { st.mounted = mounted; updateXhVisibility(); }
       if (p && (p.hp !== st.hp || p.maxHp !== st.maxHp)) setHp(p.hp, p.maxHp);
       if (st.buffT > 0) {
         st.buffT -= dt;
@@ -356,6 +350,9 @@ export function createGameHud(parent, game) {
         if (st.reloadHideT <= 0 && !st.reloading) rl.classList.remove('on');
       }
     },
+    /** Cada fotograma en partida. */
+    update(dt, alpha) { hits.update(dt, alpha); },
+    hits,
     dispose() { for (const off of offs) off(); el.remove(); },
   };
 }

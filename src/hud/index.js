@@ -198,7 +198,6 @@ export default function create() {
       root = document.createElement('div');
       root.className = 'hz';
       const hc = game.config.hud || {};
-      if (hc.hitmarkerTime != null) root.style.setProperty('--hit-time', hc.hitmarkerTime + 's');
       if (hc.promptFade != null) root.style.setProperty('--prompt-fade', hc.promptFade + 's');
       host.appendChild(root);
 
@@ -275,7 +274,11 @@ export default function create() {
       }
     },
 
-    update(dt, alpha) { if (game.state === 'playing' && game.session.mode === 'horde') horde.update(dt); },
+    update(dt, alpha) {
+      if (game.state !== 'playing') return;
+      gameHud.update(dt, alpha);
+      if (game.session.mode === 'horde') horde.update(dt);
+    },
 
     dispose() {
       window.removeEventListener('keydown', onKey);

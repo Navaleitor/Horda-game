@@ -139,15 +139,15 @@ export default {
       },
     },
     {
-      name: 'torreta manual: montar, disparar, calentar y bajar',
+      name: 'torreta manual: montar (con retícula), disparar, calentar y bajar',
       async run({ shot }) {
         await near(-3, 6, 0);
         await E(() => { const g = window.__game; g.forts.act(g.forts.list[1], 'mount'); window.__adv(100); const e = g.enemies.spawn('grunt', [-3, 0, -5]); e.stunT = 99; window.__e = e; window.__h0 = e.hp; });
         await pad.trigger('RT', 1); await adv(1000);
         await E(() => window.__game.renderer.render(window.__game.scene, window.__game.camera)); await shot('torreta');
-        const r = await E(() => ({ heat: window.__game.forts.list[1].heat, hp: window.__e.hp, h0: window.__h0, m: !!window.__game.forts.mounted }));
+        const r = await E(() => ({ heat: window.__game.forts.list[1].heat, hp: window.__e.hp, h0: window.__h0, m: !!window.__game.forts.mounted, xh: !document.querySelector('.hz-xh').classList.contains('hide') }));
         await pad.trigger('RT', 0); await press('B');
-        assert.ok(r.m); assert.gt(r.heat, 0.02); assert.lt(r.hp, r.h0);
+        assert.ok(r.m); assert.ok(r.xh, 'retícula en torreta'); assert.gt(r.heat, 0.02); assert.lt(r.hp, r.h0);
         assert.eq(await E(() => window.__game.forts.mounted), null);
         await adv(100); assert.eq(await E(() => window.__game.player.controlLock), null);
         await E(() => window.__game.enemies.clear());
