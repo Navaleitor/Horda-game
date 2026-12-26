@@ -12,7 +12,7 @@ Una tanda por conversación, en este orden. Dentro de cada una, los encargos por
 
 | Tanda | Fichas y encargos | Cuándo |
 |---|---|---|
-| **1. HUD e indicadores** | [9.1](9-interfaz/9.1-hud.md) A1–A4 · [9.2](9-interfaz/9.2-indicadores.md) A1–A4 · 2.1 A2 | Hecha |
+| **1. HUD e indicadores** | [9.1](9-interfaz/9.1-hud.md) A1–A4 · [9.2](9-interfaz/9.2-indicadores.md) A1–A4 · 2.1 A2 | Hecha; 9.1 A2–A4 en segunda vuelta |
 | **2. Movimiento** | 1.1 A1–A4 · 1.2 A1 y A2 · 1.3 A1–A4 | Ya |
 | **3. Ambiente** | [8.0](8-mapas/8.0-ambiente-general.md) A1–A3 | Ya |
 | **4. Gestos y armas** | 1.2 A3 · 1.5 A1–A3 · 1.6 A1 y A2 · 2.1 A1 · 2.4 A1 | Ya |
