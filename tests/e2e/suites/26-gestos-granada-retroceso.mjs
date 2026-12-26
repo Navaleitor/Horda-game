@@ -144,6 +144,27 @@ export default {
       },
     },
     {
+      name: 'granada: sin granadas B golpea; perder el mando o el foco la guarda; cambiar de arma a la vez no deja el modelo equivocado',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, p = g.player, P = window.__pad, o = {}; let swings = 0; const off = g.events.on('melee:swing', () => swings++);
+          if (!p.alive) { g.horde.jump(1); g.service('player').restore(null); } p.damageTaken = 0; g.enemies.clear();
+          const start = (n) => { P.reset(); window.__adv(50); g.teleport(0, 6, 0); p.grenades = n; p.grenadeCd = 0; window.__adv(1000); P.down('LB'); window.__adv(300); };
+          start(0); window.__tap('B'); o.empty = swings;
+          start(3); P.disconnect(); window.__adv(100); o.pad = p.grenades; o.arc = window.__arc().visible; P.connect(); P.reset(); window.__adv(200); o.back = p.grenades;
+          P.reset(); window.__adv(200); const key = (t) => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyG' }));
+          key('keydown'); window.__adv(300); o.keyArc = window.__arc().visible; window.dispatchEvent(new Event('blur')); window.__adv(100); o.blur = p.grenades;
+          key('keydown'); window.__adv(300); key('keyup'); window.__adv(100); o.key = p.grenades;
+          window.__weapon('assaultRifle'); p.grenadeCd = 0; window.__tap('Down'); window.__adv(150); window.__tap('Left'); window.__tap('LB'); window.__adv(1500);
+          o.id = p.weapon.id; o.model = p.rig.weapon.id; o.shown = p.weaponProp.root === p.rig.weapon.root && p.rig.weapon.root.visible; o.left = p.grenades;
+          off(); P.reset(); return o;
+        });
+        assert.eq(r.empty, 1, 'B golpea sin granadas'); assert.eq(r.pad, 3, 'mando perdido'); assert.eq(r.arc, false); assert.eq(r.back, 3, 'al volver');
+        assert.ok(r.keyArc, 'con teclado'); assert.eq(r.blur, 3, 'foco perdido'); assert.eq(r.key, 2, 'soltar G lanza');
+        assert.eq(r.left, 1, 'granada durante el cambio'); assert.eq(r.id, 'assaultRifle'); assert.eq(r.model, 'assaultRifle', 'modelo en la mano'); assert.ok(r.shown);
+      },
+    },
+    {
       name: 'retroceso: cada arma empuja distinto, vuelve solo salvo su parte fija, y desde la cadera apenas se nota',
       async run() {
         const r = await E(() => {

@@ -128,8 +128,8 @@ export function createPlayerController(game, e) {
     else blindT = Math.max(0, blindT - dt);
   }
   function onFired() { if (blindT > 0 && e.rig) e.rig.setUpper('blindfire', blindParams); }
-  /** Gesto de lanzar. Recargando no: cortaría la pose de recarga, que sigue su curso. */
-  function onGrenade() { if (e.rig && !(e.weapon && e.weapon.reloading)) e.rig.setUpper('grenade', grenadeParams); }
+  /** Gesto de lanzar. Recargando o cambiando de arma no: cortaría esa pose (y el cambio monta el arma nueva a mitad). */
+  function onGrenade() { if (e.rig && !(e.weapon && (e.weapon.reloading || e.weapon.swapT > 0))) e.rig.setUpper('grenade', grenadeParams); }
 
   // ── Prompts ──────────────────────────────────────────────────────────────
   const prompts = {
@@ -264,10 +264,10 @@ export function createPlayerController(game, e) {
     it.grenadePressed = I.pressed('lb') && !blocked;
     it.grenadeHeld = I.down('lb');
     it.grenadeReleased = I.released('lb') && !blocked;
-    const nade = e.grenadeAim && e.grenadeAim.armed && it.grenadeHeld;
+    const nade = e.grenadeAim && e.grenadeAim.armed && it.grenadeHeld && e.grenades > 0 && !(e.grenadeCd > 0);
     it.grenadeCancel = !!nade && I.pressed('melee');
     if (it.grenadeCancel) it.meleePressed = false;
-    const nadeOn = !!nade && !it.grenadeCancel && e.grenades > 0 && !(e.grenadeCd > 0) && e.grenadeAim.t >= game.config.grenades.preview.delay;
+    const nadeOn = !!nade && !it.grenadeCancel && e.grenadeAim.t >= game.config.grenades.preview.delay;
     setPrompt(prompts.grenade, nadeOn, null);
     setPrompt(prompts.grenadeOff, nadeOn, null);
     e.aiming = it.aim;

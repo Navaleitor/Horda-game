@@ -1,6 +1,7 @@
 // Servicio 'input' (docs/arquitectura.md §3.7). Dueño: controls-camera-engineer.
 //
-//   input.down(a) / pressed(a) / released(a)   flancos por paso fijo (pressed incluye autorepetición en uiUp/Down/Left/Right)
+//   input.down(a) / pressed(a) / released(a)   flancos por paso fijo (pressed incluye autorepetición en uiUp/Down/Left/Right;
+//                                              perder el mando o el foco de la ventana no cuenta como soltar)
 //   input.heldTime(a) (s) · input.doubleTap(a) (segunda pulsación dentro de config.input.doubleTapWindow)
 //   input.axis('move'|'look') → {x,y} con deadzone radial; y+ = adelante/arriba. Objeto reutilizado.
 //   input.device → 'gamepad' | 'keyboard' · input.rumble(strong, weak, ms)
@@ -126,7 +127,7 @@ export default function create() {
       if (kb.hadActivity) device = 'keyboard';
       if (pad.state.activity || (pad.state.connected && !wasConnected)) device = 'gamepad';
       computeAxes();
-      actions.step(dt, sample, repeatSet);
+      actions.step(dt, sample, repeatSet, kb.lost || (wasConnected && !pad.state.connected));
       kb.endStep();
     },
     update(dt, alpha) {},
