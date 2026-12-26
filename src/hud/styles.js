@@ -253,19 +253,19 @@ const CSS = `
 .hz-ready { position:relative; display:none; margin:.5em auto 0; width:18em; padding:.3em .6em; background:rgba(0,0,0,.55); overflow:hidden; font-size:.85em; font-weight:700; }
 .hz-ready.on { display:block; } .hz-ready > i { position:absolute; inset:0; background:rgba(101,234,255,.6); transform:scaleX(0); transform-origin:0 50%; }
 .hz-ready span { position:relative; }
-.hz-boss { position:absolute; top:7.2em; left:50%; transform:translateX(-50%); width:34em; max-width:60vw; display:none; text-align:center; font-weight:900; letter-spacing:.2em; text-transform:uppercase; }
-.hz-boss.on { display:block; } .hz-boss div { height:.7em; margin-top:.3em; background:rgba(0,0,0,.65); border:1px solid rgba(255,255,255,.3); }
+.hz-boss { position:absolute; top:8.6em; left:50%; transform:translateX(-50%); width:34em; max-width:60vw; display:none; text-align:center; font-weight:900; letter-spacing:.2em; text-transform:uppercase; }
+.hz-boss.on { display:block; } .hz-boss div { height:.9em; margin-top:.3em; background:#091420; border:1px solid rgba(255,255,255,.3); }
 .hz-boss i { display:block; height:100%; background:linear-gradient(180deg,#ff5a3a,#a81a0c); transform-origin:0 50%; }
 .hz-boss.shield i { background:linear-gradient(180deg,#d070ff,#6a2090); }
 .hz-pts { position:absolute; right:2.2em; top:1.6em; text-align:right; }
 .hz-pts > b { font-size:2.1em; font-weight:900; color:#65eaff; line-height:1; } .hz-pts > small { display:block; font-size:.88em; letter-spacing:.14em; color:#d3e6ef; }
-.hz-floats div { font-weight:800; font-size:.95em; animation:hz-float 1.5s ease-out forwards; color:#ffe7a8; white-space:nowrap; }
+.hz-floats div { font-weight:800; font-size:.95em; animation:hz-float 1.5s ease-out forwards; color:var(--green); white-space:nowrap; }
 .hz-floats .neg { color:#ff9a80; } .hz-floats .head { color:#ff7050; }
-@keyframes hz-float { 0% { opacity:0; transform:translateX(1em); } 12%,70% { opacity:1; transform:none; } 100% { opacity:0; } }
-.hz-banner { position:absolute; left:0; right:0; top:24%; text-align:center; opacity:0; transform:scale(1.08); transition:opacity .25s, transform .25s; }
+@keyframes hz-float { 0% { opacity:0; transform:translateY(.5em) scale(.85); } 10% { opacity:1; transform:translateY(-.12em) scale(1.12); } 20%,70% { opacity:1; transform:none; } 100% { opacity:0; } }
+.hz-banner { position:absolute; left:0; right:0; top:24%; text-align:center; opacity:0; transform:translateY(-.75em) scale(.96); transition:opacity .25s, transform .25s; }
 .hz-banner.on { opacity:1; transform:none; }
-.hz-banner h2 { margin:0; font-size:3.4em; font-weight:900; letter-spacing:.12em; text-transform:uppercase; } .hz-banner p { margin:.1em 0 0; font-size:1.2em; font-weight:700; color:var(--amber); }
-.hz-banner.boss h2 { color:#ff5a40; } .hz-banner.good h2 { color:#c9f5b0; }
+.hz-banner h2 { margin:0; font-size:min(2.6em,4vw); font-weight:900; letter-spacing:.12em; text-transform:uppercase; } .hz-banner p { margin:.1em 0 0; font-size:1.2em; font-weight:700; color:var(--amber); }
+.hz-banner.boss h2 { color:var(--red); } .hz-banner.good h2 { color:var(--green); }
 .hz-heat { position:absolute; left:50%; top:55%; width:14em; margin-left:-7em; display:none; font-size:.85em; font-weight:800; text-align:center; }
 .hz-heat.on { display:block; } .hz-heat div { height:.55em; background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.35); }
 .hz-heat i { display:block; height:100%; background:linear-gradient(90deg,#65eaff,#ff4a20); transform-origin:0 50%; } .hz-heat.over { color:#ff5a40; }
@@ -321,6 +321,18 @@ const CSS = `
   .hz-wpn { flex-direction:column; gap:.45em; }
   .hz-vit { width:26vw; }
 }
+.hz-wave { padding:.2em 1.4em .5em; border-left:1px solid #628297; border-top:.2em solid var(--amber);
+  clip-path:polygon(0 0,100% 0,100% 78%,94% 100%,6% 100%,0 78%); }
+.hz-wave-n { font-size:1.25em; }
+.hz-wave-n small, .hz-wave-s { opacity:1; color:#d3e6ef; }
+.hz-ready { font-size:.96em; background:#254456; margin-top:.35em; }
+.hz-ready > i { background:#096478; }
+.hz-pts > small { text-transform:uppercase; font-weight:750; }
+.hz-boss { padding:.35em .7em; background:var(--steel); border-top:.16em solid var(--red); }
+.hz-boss i { background:repeating-linear-gradient(90deg,#ff595c 0 calc(10% - 2px),#851628 calc(10% - 2px) 10%); }
+.hz-banner { top:max(25%,11.8em); background:linear-gradient(90deg,transparent 5%,#081420f7 26% 74%,transparent 95%); padding:.4em 0; }
+.hz-banner.boss p, .hz-banner.good p { color:white; }
+@media (max-height:740px) { .hz-banner { font-size:.94em; top:26%; } }
 `;
 
 let injected = null;
