@@ -1,6 +1,6 @@
-// Menú de inicio: clase + dificultad + Empezar (+ Controles). Dueño: ui-hud-designer.
+// Menú de inicio: mapa + clase + dificultad + Empezar (+ Controles). Dueño: ui-hud-designer.
 // Navegación: ↑/↓ cambia de fila; ←/→ cambia la opción de la fila; A avanza
-// (Clase → Dificultad → Empezar → emite); B retrocede una fila.
+// (Mapa → Clase → Dificultad → Empezar → emite); B retrocede una fila.
 // Textos informativos: los números de balance (multiplicadores, colores) se leen de config.
 
 import { NAV } from './nav.js';
@@ -15,7 +15,8 @@ const CLASS_INFO = {
   recon: (k) => ['Precisión y movilidad', [`+${pct(k.speed)} de velocidad`, `+${pct(k.headshot)} de daño a la cabeza`]],
 };
 
-export const ROWS = ['class', 'difficulty', 'actions'];
+export const ROWS = ['map', 'class', 'difficulty', 'actions'];
+const MAP = 0, CLASS = 1, DIFF = 2, ACTIONS = 3;
 
 function fmtMult(v) {
   return '×' + String(Math.round(v * 100) / 100).replace('.', ',');
@@ -23,23 +24,31 @@ function fmtMult(v) {
 
 export function createStartMenu(parent, game, { onStart, onControls }) {
   const cfg = game.config;
-  const saved = game.hasService('horde') ? game.service('horde').saved() : null;
-  const actions = [];
-  if (saved) actions.push({ id: 'continue', label: `Continuar · oleada ${saved.wave}`, sub: `${cfg.classes[saved.classId].name} · ${cfg.difficulties[saved.difficulty].name}`,
-    fn: () => onStart(saved.classId, saved.difficulty, 'horde', saved.json) });
-  actions.push(
-    { id: 'start', label: saved ? 'Nueva partida' : 'Empezar', fn: () => onStart(classIds[state.classIndex], diffIds[state.diffIndex], 'horde') },
-    { id: 'range', label: 'Campo de tiro', fn: () => onStart(classIds[state.classIndex], diffIds[state.diffIndex], 'range') },
-    { id: 'controls', label: 'Controles', fn: () => onControls() },
-  );
+  const level = game.service('level');
+  const maps = level.maps;
+  let actions = [];
+  /** Los botones dependen del mapa: cada uno tiene su partida guardada. */
+  function buildActions() {
+    const map = maps[state.mapIndex].id;
+    const saved = game.hasService('horde') ? game.service('horde').saved(map) : null;
+    actions = [];
+    if (saved) actions.push({ id: 'continue', label: `Continuar · oleada ${saved.wave}`, sub: `${cfg.classes[saved.classId].name} · ${cfg.difficulties[saved.difficulty].name}`,
+      fn: () => onStart(saved.classId, saved.difficulty, 'horde', saved.json, map) });
+    actions.push(
+      { id: 'start', label: saved ? 'Nueva partida' : 'Empezar', fn: () => onStart(classIds[state.classIndex], diffIds[state.diffIndex], 'horde', undefined, map) },
+      { id: 'range', label: 'Campo de tiro', fn: () => onStart(classIds[state.classIndex], diffIds[state.diffIndex], 'range', undefined, map) },
+      { id: 'controls', label: 'Controles', fn: () => onControls() },
+    );
+  }
   const classIds = cfg.classOrder.slice();
   const diffIds = cfg.difficultyOrder.slice();
 
   // Foco inicial en "Empezar": la clase y la dificultad están preseleccionadas y a la vista
   // (↑ para cambiarlas). Un solo A / Enter arranca (lo espera scripts/smoke.mjs).
   const state = {
-    row: 2,
+    row: ACTIONS,
     btn: 0,
+    mapIndex: Math.max(0, maps.findIndex((m) => m.id === level.data.id)),
     classIndex: 0,
     diffIndex: Math.max(0, diffIds.indexOf(cfg.defaultDifficulty)),
   };
@@ -49,6 +58,7 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
   parent.appendChild(el);
 
   let rowEls = [];
+  let mapEls = [];
   let cardEls = [];
   let diffEls = [];
   let btnEls = [];
@@ -56,6 +66,7 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
   let device = 'gamepad';
 
   function build() {
+    buildActions();
     let cards = '';
     for (let i = 0; i < classIds.length; i++) {
       const id = classIds[i];
@@ -80,13 +91,17 @@ export function createStartMenu(parent, game, { onStart, onControls }) {
     const lr = `${glyph('Left', device, 'ui')}${glyph('Right', device, 'ui')}<span>Cambiar</span>`;
     el.innerHTML = `
       <div class="hz-menu-inner">
-        <div class="hz-title"><h1>HORDA</h1><div class="hz-hazard"></div><p>Modo Horda · Puesto Avanzado</p></div>
+        <div class="hz-title"><h1 style="font-size:3.4em">HORDA</h1><div class="hz-hazard"></div><p>Modo Horda · ${escapeHtml(maps[state.mapIndex].name)}</p></div>
         <div class="hz-row" data-row="0">
-          <div class="hz-row-head"><span class="hz-num">1</span><span class="hz-label">Clase</span><span class="hz-hint">${lr}</span></div>
-          <div class="hz-cards">${cards}</div>
+          <div class="hz-row-head"><span class="hz-num">1</span><span class="hz-label">Mapa</span><span class="hz-hint">${lr}</span></div>
+          <div class="hz-diffs">${maps.map((m, i) => `<div class="hz-diff hz-map" data-i="${i}"><h3>${escapeHtml(m.name)}</h3><div class="hz-mult"><span>${escapeHtml(m.blurb)}</span></div></div>`).join('')}</div>
         </div>
         <div class="hz-row" data-row="1">
-          <div class="hz-row-head"><span class="hz-num">2</span><span class="hz-label">Dificultad</span><span class="hz-hint">${lr}</span></div>
+          <div class="hz-row-head"><span class="hz-num">2</span><span class="hz-label">Clase</span><span class="hz-hint">${lr}</span></div>
+          <div class="hz-cards">${cards}</div>
+        </div>
+        <div class="hz-row" data-row="2">
+          <div class="hz-row-head"><span class="hz-num">3</span><span class="hz-label">Dificultad</span><span class="hz-hint">${lr}</span></div>
           <div class="hz-diffs">${diffs}</div>
         </div>
         <div class="hz-actions">
@@ -101,7 +116,8 @@ ${actions.map((x, i) => `<div class="hz-btn ${i === 0 ? 'primary' : ''}" data-bt
       </div>`;
     rowEls = Array.from(el.querySelectorAll('.hz-row'));
     cardEls = Array.from(el.querySelectorAll('.hz-card'));
-    diffEls = Array.from(el.querySelectorAll('.hz-diff'));
+    diffEls = Array.from(el.querySelectorAll('.hz-diff:not(.hz-map)'));
+    mapEls = Array.from(el.querySelectorAll('.hz-map'));
     btnEls = Array.from(el.querySelectorAll('.hz-btn'));
     footer = el.querySelector('.hz-footer');
     refresh();
@@ -109,13 +125,21 @@ ${actions.map((x, i) => `<div class="hz-btn ${i === 0 ? 'primary' : ''}" data-bt
 
   function refresh() {
     for (let i = 0; i < rowEls.length; i++) rowEls[i].classList.toggle('focus', state.row === i);
-    for (let i = 0; i < btnEls.length; i++) btnEls[i].classList.toggle('focus', state.row === 2 && state.btn === i);
+    for (let i = 0; i < btnEls.length; i++) btnEls[i].classList.toggle('focus', state.row === ACTIONS && state.btn === i);
+    for (let i = 0; i < mapEls.length; i++) mapEls[i].classList.toggle('sel', state.mapIndex === i);
     for (let i = 0; i < cardEls.length; i++) cardEls[i].classList.toggle('sel', state.classIndex === i);
     for (let i = 0; i < diffEls.length; i++) diffEls[i].classList.toggle('sel', state.diffIndex === i);
   }
 
+  function setMap(i) {
+    if (i === state.mapIndex) return;
+    state.mapIndex = i;
+    state.btn = 0;
+    build();
+  }
+
   function confirm() {
-    if (state.row === 2) { actions[state.btn].fn(); return; }
+    if (state.row === ACTIONS) { actions[state.btn].fn(); return; }
     state.row++;
     refresh();
   }
@@ -124,11 +148,12 @@ ${actions.map((x, i) => `<div class="hz-btn ${i === 0 ? 'primary' : ''}" data-bt
   function handle(nav) {
     if (!nav) return;
     if (nav & (NAV.UP | NAV.BACK)) state.row = Math.max(0, state.row - 1);
-    else if (nav & NAV.DOWN) state.row = Math.min(2, state.row + 1);
+    else if (nav & NAV.DOWN) state.row = Math.min(ACTIONS, state.row + 1);
     const d = nav & NAV.LEFT ? -1 : nav & NAV.RIGHT ? 1 : 0;
     if (d) {
-      if (state.row === 0) state.classIndex = (state.classIndex + d + classIds.length) % classIds.length;
-      else if (state.row === 1) state.diffIndex = Math.max(0, Math.min(diffIds.length - 1, state.diffIndex + d));
+      if (state.row === MAP) setMap((state.mapIndex + d + maps.length) % maps.length);
+      else if (state.row === CLASS) state.classIndex = (state.classIndex + d + classIds.length) % classIds.length;
+      else if (state.row === DIFF) state.diffIndex = Math.max(0, Math.min(diffIds.length - 1, state.diffIndex + d));
       else state.btn = Math.max(0, Math.min(actions.length - 1, state.btn + d));
     }
     refresh();
@@ -138,11 +163,13 @@ ${actions.map((x, i) => `<div class="hz-btn ${i === 0 ? 'primary' : ''}" data-bt
   // Ratón (comodidad de escritorio; el flujo principal es el mando).
   el.addEventListener('click', (e) => {
     const card = e.target.closest('.hz-card');
-    const diff = e.target.closest('.hz-diff');
+    const map = e.target.closest('.hz-map');
+    const diff = !map && e.target.closest('.hz-diff');
     const btn = e.target.closest('.hz-btn');
-    if (card) { state.row = 0; state.classIndex = +card.dataset.i; refresh(); }
-    else if (diff) { state.row = 1; state.diffIndex = +diff.dataset.i; refresh(); }
-    else if (btn) { state.row = 2; state.btn = +btn.dataset.btn; refresh(); confirm(); }
+    if (map) { state.row = MAP; setMap(+map.dataset.i); refresh(); }
+    else if (card) { state.row = CLASS; state.classIndex = +card.dataset.i; refresh(); }
+    else if (diff) { state.row = DIFF; state.diffIndex = +diff.dataset.i; refresh(); }
+    else if (btn) { state.row = ACTIONS; state.btn = +btn.dataset.btn; refresh(); confirm(); }
   });
 
   function setDevice(d) {
@@ -160,7 +187,8 @@ ${actions.map((x, i) => `<div class="hz-btn ${i === 0 ? 'primary' : ''}" data-bt
     setDevice,
     show() { el.classList.add('on'); },
     hide() { el.classList.remove('on'); },
-    get rowName() { return state.row === 2 ? actions[state.btn].id : ROWS[state.row]; },
+    get rowName() { return state.row === ACTIONS ? actions[state.btn].id : ROWS[state.row]; },
+    get mapId() { return maps[state.mapIndex].id; },
     get classId() { return classIds[state.classIndex]; },
     get difficulty() { return diffIds[state.diffIndex]; },
     select(classId, difficulty) {

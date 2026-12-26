@@ -17,14 +17,18 @@ export default function create() {
   const svc = (n) => game.service(n);
   const emitPhase = () => game.events.emit('horde:phase', { phase, wave, timer });
 
+  /** Una partida guardada por mapa. Puesto Avanzado conserva la clave antigua: las partidas viejas siguen abriendo ahí. */
+  const saveKeyOf = (map) => (map === 'outpost' ? H.saveKey : `${H.saveKey}.${map}`);
+  const mapId = () => svc('level').data.id;
+
   function save() {
     snapshot = JSON.stringify({
-      v: 1, wave, classId: game.session.classId, difficulty: game.session.difficulty,
+      v: 1, map: mapId(), wave, classId: game.session.classId, difficulty: game.session.difficulty,
       economy: svc('economy').serialize(), forts: svc('forts').serialize(), player: svc('player').serialize(), stats: { ...stats },
     });
-    try { localStorage.setItem(H.saveKey, snapshot); } catch (_) { /* sin almacenamiento */ }
+    try { localStorage.setItem(saveKeyOf(mapId()), snapshot); } catch (_) { /* sin almacenamiento */ }
   }
-  function clearSave() { try { localStorage.removeItem(H.saveKey); } catch (_) { /* idem */ } }
+  function clearSave() { try { localStorage.removeItem(saveKeyOf(mapId())); } catch (_) { /* idem */ } }
 
   function startPrep(n) {
     wave = n;
@@ -75,7 +79,7 @@ export default function create() {
     }
     const doors = lvl.spawns.filter((s) => wave >= H.spawnFrom[s.id]);
     const door = T.boss ? lvl.spawns[0] : doors[Math.floor(game.rng.next() * doors.length)];
-    const [w, d] = door.id === 'north' ? [11, 3] : [2, 2.4];
+    const [w, d] = door.area || (door.id === 'north' ? [11, 3] : [2, 2.4]);
     const nav = en.nav;
     const c = nav.nearest(door.pos[0] + (game.rng.next() - 0.5) * w, door.pos[2] + (game.rng.next() - 0.5) * d, 10);
     const q = nav.center(c);
@@ -106,10 +110,10 @@ export default function create() {
     /** Debug/QA: salta a la preparación de la oleada n. */
     jump(n) { svc('enemies').clear(); queue = []; startPrep(n); },
     skipSpawns() { queue = []; },
-    /** Partida guardada (o null) para el menú: { wave, classId, difficulty, json }. */
-    saved() {
+    /** Partida guardada (o null) de un mapa (por defecto el cargado) para el menú: { wave, classId, difficulty, json }. */
+    saved(map = mapId()) {
       try {
-        const json = localStorage.getItem(H.saveKey);
+        const json = localStorage.getItem(saveKeyOf(map));
         const s = json && JSON.parse(json);
         const C = game.config;
         return s && s.v === 1 && s.wave > 1 && C.difficulties[s.difficulty] && C.classes[s.classId] ? { wave: s.wave, classId: s.classId, difficulty: s.difficulty, json } : null;

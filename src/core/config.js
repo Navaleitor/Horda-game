@@ -616,7 +616,7 @@ const config = {
     markLast: 4,              // con ≤ N enemigos vivos se marcan en pantalla
     saveKey: 'horda.save.v1',
     // Entradas activas desde la oleada N
-    spawnFrom: { north: 1, east: 3, west: 6 },
+    spawnFrom: { north: 1, east: 3, west: 6, south: 9 },   // 'south' solo existe en los mapas de 4 entradas
     // Los primeros jefes llegan debilitados: fracción de vida y daño en la oleada 5 → 1 en `rampTo`
     bossRamp: { hp: 0.4, damage: 0.5, rampFrom: 5, rampTo: 20 },
     bosses: { every: 5, order: ['coloso', 'matriarca'], final: ['coloso', 'matriarca'] },

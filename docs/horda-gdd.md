@@ -239,7 +239,10 @@ score(t) = base[tipoEnemigo][tipoObjetivo] × aggroWeight(t) × visibilidad(t)
 
 5. **Reparar en oleada**: mantener X junto a la pieza.
 
-## 13. Mapa fijo: "Puesto Avanzado" (~90×90 m)
+## 13. Mapas
+Se eligen en el menú y cada uno guarda su partida. Mapas nuevos y cómo añadirlos: [módulo 8](modulos/8-mapas/README.md).
+
+### Puesto Avanzado (~90×90 m)
 - Base central elevada con **fabricador**, 2 plataformas de torreta manual y 3 zonas de construcción.
 - **3 entradas** enemigas (Norte: patio abierto; Este: callejón estrecho; Oeste: rampa/puente) con rutas que convergen en 2 cuellos de botella → 6 slots de barrera.
 - Coberturas **medias (1 m)** y **altas (2.2 m)**, pilares, contenedores; una torre para Tiradores enemigos.
@@ -258,6 +261,7 @@ Escalado por oleada, además de la dificultad: **HP +5.5 %**, **daño +1.6 %**, 
 | 5 | **Coloso** |
 | 6–9 | + entrada Oeste; + Bruto (7), + Explosivo (8) |
 | 10 | **Matriarca** |
+| 9 | + cuarta entrada, solo en los mapas que la tienen |
 | 11–49 | Todos; jefe cada 5 |
 | 50 | **Coloso + Matriarca** → victoria |
 

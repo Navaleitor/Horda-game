@@ -1,6 +1,7 @@
 // Sistema 'level'. Dueño: level-designer.
-// Construye el mapa (maps/<config.level.map>.js), la iluminación y las dianas, y provee el servicio:
+// Construye el mapa elegido (core/mapChoice.js; por defecto config.level.map), la iluminación y las dianas, y provee:
 //   level.data          datos del mapa + coverEdges[] generados
+//   level.maps          [{ id, name, blurb }] mapas disponibles, para el menú
 //   level.playerStart   { pos:[x,y,z], yaw }
 //   level.targets       entidades diana (solo lectura)
 //   level.setMarkersVisible(bool)
@@ -10,9 +11,19 @@ import * as THREE from 'three';
 import { buildLevel } from './levelLoader.js';
 import { createLighting } from './lighting.js';
 import { createTargets } from './targets.js';
+import { chosenMap } from '../core/mapChoice.js';
 import outpost from './maps/outpost.js';
+import station from './maps/station.js';
 
-const MAPS = { outpost };
+const MAPS = { outpost, station };
+
+/** Copia los ajustes propios de un mapa (`settings`) sobre config.level. */
+function applySettings(dst, src) {
+  for (const k of Object.keys(src)) {
+    if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) applySettings(dst[k], src[k]);
+    else dst[k] = src[k];
+  }
+}
 
 export default function create() {
   let game = null;
@@ -24,6 +35,7 @@ export default function create() {
     data: null,
     playerStart: null,
     targets: null,
+    maps: Object.values(MAPS).map((m) => ({ id: m.id, name: m.name, blurb: m.blurb || '' })),
     setMarkersVisible(v) { if (built) built.setMarkersVisible(v); },
   };
 
@@ -68,7 +80,7 @@ export default function create() {
         boxes: api.data.boxes.length,
         levelMeshes: built.meshCount,
         coverEdges: api.data.coverEdges.length,
-        targets: targets.list.length,
+        targets: targets ? targets.list.length : 0,
         spawns: api.data.spawns.map((s) => s.id),
         barrierSlots: api.data.barrierSlots.length,
       }),
@@ -79,8 +91,9 @@ export default function create() {
     name: 'level',
     init(g) {
       game = g;
-      const src = MAPS[g.config.level.map];
+      const src = MAPS[chosenMap(Object.keys(MAPS), g.config.level.map)];
       if (!src) throw new Error(`[level] mapa desconocido: ${g.config.level.map}`);
+      if (src.settings) applySettings(g.config.level, src.settings);
       built = buildLevel(g, src);
       lighting = createLighting(g, src);
       api.data = { ...src, coverEdges: built.coverEdges, boxIds: built.boxIds };

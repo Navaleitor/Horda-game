@@ -272,6 +272,7 @@ const targets = [
 const outpost = {
   id: 'outpost',
   name: 'Puesto Avanzado',
+  blurb: 'Mediano · 1 piso · 3 entradas',
   size: 90,
   bounds: { min: [-45, 0, -45], max: [45, 0, 45] },
   boxes,

@@ -15,6 +15,7 @@
 //     div.hz-screen.hz-pause     panel de controles E-Day (pauseMenu.js → createControlsPanel)
 
 import { injectStyles, removeStyles } from './styles.js';
+import { reloadWithMap, takePendingStart } from '../core/mapChoice.js';
 import { NAV } from './nav.js';
 import { createStartMenu } from './startMenu.js';
 import { createPauseMenu, createControlsPanel } from './pauseMenu.js';
@@ -47,6 +48,7 @@ export default function create() {
   let device = 'gamepad';
   // Sub-pantalla: 'menu' | 'menuControls' | 'hud' | 'pause' | 'pauseControls' | 'loading'
   let screen = 'loading';
+  let pending = null;           // arranque pendiente tras cambiar de mapa
   let started = false;          // menu:start ya emitido (evita dobles)
 
   function setScreen(s) {
@@ -70,8 +72,10 @@ export default function create() {
     prompts.el.style.display = state === 'playing' ? '' : 'none';
   }
 
-  function emitStart(classId, difficulty, mode = 'horde', save = null) {
+  function emitStart(classId, difficulty, mode = 'horde', save = null, map = game.service('level').data.id) {
     if (started || game.state !== 'menu') return;
+    // Otro mapa: recarga con él y la partida arranca sola al volver (ver runPending).
+    if (map !== game.service('level').data.id) { started = true; setScreen('loading'); reloadWithMap(map, { classId, difficulty, mode, resume: !!save }); return; }
     started = true;
     gameHud.setClass(classId);
     const d = game.config.difficulties[difficulty];
@@ -79,6 +83,15 @@ export default function create() {
     pauseMenu.setInfo(`${c ? c.name : classId} · ${mode === 'horde' ? (d ? d.name : difficulty) : 'Campo de tiro'}`);
     lockPointer();
     game.events.emit('menu:start', { classId, difficulty, mode, save });
+  }
+
+  /** Arranque pedido antes de recargar para cambiar de mapa. */
+  function runPending() {
+    const p = pending;
+    pending = null;
+    const C = game.config;
+    if (p.resume) { const s = game.service('horde').saved(); if (s) emitStart(s.classId, s.difficulty, 'horde', s.json); return; }
+    if (C.classes[p.classId] && C.difficulties[p.difficulty]) emitStart(p.classId, p.difficulty, p.mode);
   }
 
   /** Con teclado, captura el ratón sin esperar al primer clic (que dispararía). */
@@ -163,6 +176,7 @@ export default function create() {
     get selection() {
       return {
         row: startMenu.rowName,
+        map: startMenu.mapId,
         classId: startMenu.classId,
         difficulty: startMenu.difficulty,
         pauseItem: pauseMenu.itemId,
@@ -238,6 +252,7 @@ export default function create() {
       document.addEventListener('pointerlockchange', onPointerLock);
       game.debug.register('hud', debugApi);
       onState({ state: game.state });
+      pending = takePendingStart();
     },
 
     fixedUpdate(dt) {
@@ -269,6 +284,7 @@ export default function create() {
         return;
       }
       if (st === 'menu') {
+        if (pending) { runPending(); return; }
         if (screen === 'menuControls') { if (controls.handle(nav)) setScreen('menu'); }
         else startMenu.handle(nav);
       }

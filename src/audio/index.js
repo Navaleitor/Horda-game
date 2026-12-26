@@ -7,7 +7,7 @@ const GUN = {   // [duración, corte del filtro (Hz), volumen, golpe grave (Hz)]
 };
 
 export default function create() {
-  let game = null, ac = null, master = null, noise = null;
+  let game = null, ac = null, master = null, noise = null, resumeT = 0;
   const offs = [];
   const last = {};
 
@@ -38,7 +38,13 @@ export default function create() {
   }
 
   function out(pos, vol, key) {
-    if (!ac || ac.state !== 'running') return null;
+    if (!ac) return null;
+    if (ac.state !== 'running') {
+      // Si la partida arrancó sola al cambiar de mapa, el navegador solo deja sonar tras la primera pulsación.
+      const t = performance.now();
+      if (game.state === 'playing' && t - resumeT > 1000) { resumeT = t; ac.resume(); }
+      return null;
+    }
     const now = ac.currentTime;
     if (key) { if (now - (last[key] || 0) < game.config.audio.minInterval) return null; last[key] = now; }
     const p = place(pos);
