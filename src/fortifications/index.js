@@ -144,8 +144,10 @@ export default function create() {
     endCarry();
   }
 
-  function slotTaken(x, z, r) {
-    for (const f of list) if (Math.hypot(f.pos.x - x, f.pos.z - z) < r) return true;
+  /** Dos alturas de pisos distintos. */
+  const otherFloor = (a, b) => Math.abs(a - b) > 2.6;
+  function slotTaken(x, y, z, r) {
+    for (const f of list) if (!otherFloor(f.pos.y, y) && Math.hypot(f.pos.x - x, f.pos.z - z) < r) return true;
     return false;
   }
 
@@ -157,7 +159,7 @@ export default function create() {
     let yaw = cam.yaw + c.rot;
     if (c.type === 'barrier') {
       for (const s of level.data.barrierSlots) {
-        if (Math.hypot(s.pos[0] - x, s.pos[2] - z) < F.snapDistance && !slotTaken(s.pos[0], s.pos[2], 1.2)) { x = s.pos[0]; z = s.pos[2]; yaw = s.yaw; break; }
+        if (!otherFloor(s.pos[1], p.pos.y) && Math.hypot(s.pos[0] - x, s.pos[2] - z) < F.snapDistance && !slotTaken(s.pos[0], s.pos[1], s.pos[2], 1.2)) { x = s.pos[0]; z = s.pos[2]; yaw = s.yaw; break; }
       }
     }
     let y = physics.supportTop(x, z, 0.1, p.pos.y - 0.7, p.pos.y + 0.7);
@@ -168,7 +170,7 @@ export default function create() {
       const pts = c.type === 'barrier' ? [-1, 0, 1] : [0];
       for (const k of pts) {
         const qx = x + Math.cos(yaw) * k * 1.0, qz = z - Math.sin(yaw) * k * 1.0;
-        const h = nav.heightAt(qx, qz);
+        const h = nav.heightAt(qx, qz, y);
         if (!(h === h) || Math.abs(h - y) > 0.15) ok = false;
       }
     }
@@ -177,8 +179,8 @@ export default function create() {
       if (Math.hypot(f.pos.x - x, f.pos.z - z) < rr && Math.abs(f.pos.y - y) < 1.5) { ok = false; break; }
     }
     const fb = level.data.fabricator.pos;
-    if (Math.hypot(fb[0] - x, fb[2] - z) < F.minFabDistance) ok = false;
-    for (const s of level.data.spawns) if (Math.hypot(s.pos[0] - x, s.pos[2] - z) < F.minSpawnDistance) ok = false;
+    if (!otherFloor(fb[1], y) && Math.hypot(fb[0] - x, fb[2] - z) < F.minFabDistance) ok = false;
+    for (const s of level.data.spawns) if (!otherFloor(s.pos[1], y) && Math.hypot(s.pos[0] - x, s.pos[2] - z) < F.minSpawnDistance) ok = false;
     if (ok !== c.ok) { c.ok = ok; overrideMaterial(c.ghost.root, ok ? fortMaterials().ghostOk : fortMaterials().ghostBad); }
     c.pos.set(x, y, z); c.yaw = wrap(yaw);
   }
@@ -339,7 +341,7 @@ export default function create() {
     f.pulseT -= dt;
     if (f.pulseT > 0) return;
     let any = false;
-    for (const e of enemies().list) if (e.alive && Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < L.pulseRadius) { enemies().stun(e, L.stun); any = true; }
+    for (const e of enemies().list) if (e.alive && !otherFloor(e.pos.y, f.pos.y) && Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < L.pulseRadius) { enemies().stun(e, L.stun); any = true; }
     f.pulseT = any ? L.pulse : 0.5;
     if (any) { _a.copy(f.pos); _a.y += 0.5; emitFx('ring', _a, 0x40b8ff, L.pulseRadius); }
   }

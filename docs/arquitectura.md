@@ -25,7 +25,7 @@ src/
   physics/   collision.js (cápsula cinemática vs AABB), spatialHash.js, raycast.js, projectiles.js, explosions.js
   anim/      core/ (characterRig.js: mixer + capas + máquina de estados, ik.js)   ← animation-engineer
              locomotion/ · cover/ · weapons/ · abilities/ · enemies/           ← animadores especialistas
-  ai/        navGrid.js (A* con costos), targeting.js (selección por utilidad), behaviors/ (grunt, runner, sniper, brute, exploder, boss),
+  ai/        navGrid.js (campos de flujo con costos, varios pisos), targeting.js (selección por utilidad), behaviors/ (grunt, runner, sniper, brute, exploder, boss),
              squad.js (bots espejo: arma de clase, comodines, revivir, seguir/defender)
   combat/    weapons.js (hitscan, recarga activa), grenades.js, damage.js, melee.js
   classes/   classes.js (4 clases), passives.js (P1–P4, rangos 1–5), mystics.js (comodines, cargas, cooldown), mirror.js (reflejo en bots)

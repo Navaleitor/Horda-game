@@ -630,6 +630,7 @@ const config = {
     maxPerType: 48,
     retarget: 0.5, hysteresis: 1.2, losInterval: 0.2, flinchFraction: 0.3, flinchTime: 0.35,
     corpseTime: 1.6, spawnTime: 0.6, turnRate: 9, coverSearch: 8, muzzleY: 1.35,
+    navBudget: 12000,         // nodos de navegación recalculados por paso fijo (reparte el coste en mapas grandes)
     elevatedReach: 2.4,       // m de altura extra que alcanza el cuerpo a cuerpo (nadie está a salvo subido a una caja)
     types: {
       grunt: { name: 'Rasero', ai: 'ranged', hp: 110, speed: 3.4, radius: 0.42, height: 1.8, points: 50, cost: 1, from: 1, weight: 10,

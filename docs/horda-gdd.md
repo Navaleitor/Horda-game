@@ -170,6 +170,7 @@ score(t) = base[tipoEnemigo][tipoObjetivo] × aggroWeight(t) × visibilidad(t)
 - **Señuelo**: dentro de su radio, `aggroWeight` alto (Nv1 ×3 … Nv4 ×6) → atrae a casi todos salvo Tirador (resiste) y quien recibió daño en los últimos 2 s.
 - **Barreras** no son objetivo preferente salvo para Bruto/Explosivo; son **obstáculos** con costo alto en el navGrid. Si la ruta más barata cruza la barrera, el enemigo se detiene y la ataca (y sufre su daño/ralentización).
 - Movimiento: rejilla de 0,5 m con campos de flujo (Dijkstra) por objetivo y separación local. Quien se atasca se recoloca en la celda más cercana **con camino al objetivo**: ninguna oleada puede quedarse sin terminar.
+- **Varios pisos**: la rejilla guarda un nodo por piso y las consultas llevan la altura (`y`). Los robots suben por escalones de ≤ 0,36 m, bajan hasta 2,6 m y persiguen al jugador arriba o abajo. Un paso bajo techo necesita ≥ 2,5 m libres (4,4 m si se quiere que un jefe quepa a la vista). Las defensas solo encarecen y ocupan su piso.
 
 ## 10. Economía
 - **Bolsa de equipo**: las bajas del jugador y de los bots suman a una bolsa común que gasta el jugador.
