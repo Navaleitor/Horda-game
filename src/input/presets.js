@@ -34,7 +34,7 @@ export const E_DAY_DEFAULT = Object.freeze({
     lb: [PAD.LB],            // granada · con pieza en manos: rotar −45° · futuro: mantener = Tac-Com
     reload: [PAD.RB],        // recargar (toque de nuevo = recarga activa) · con pieza en manos: rotar +45°
     aim: [PAD.LT],
-    fire: [PAD.RT],
+    fire: [PAD.RT],          // sin LT: disparo desde la cadera (config.hipfire)
     view: [PAD.View],        // mantener = marcador (Fase 4)
     pause: [PAD.Menu],
     shoulder: [PAD.R3],

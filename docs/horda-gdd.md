@@ -22,7 +22,7 @@
 | RB (5) | Recargar (toque de nuevo = recarga activa) | Rotar +45° | Pestaña → |
 | LB (4) | **Granada** de fragmentación al punto de mira · *(futuro)* mantener = Tac-Com | Rotar −45° | Pestaña ← |
 | LT (6) | Apuntar | — | — |
-| RT (7) | Disparar | **Colocar** (válido = fantasma verde) | — |
+| RT (7) | Disparar · **sin LT, dispara solo al enemigo más cercano dentro del círculo de la mira** ([ficha 2.1](modulos/2-combate/2.1-disparo.md)) | **Colocar** (válido = fantasma verde) | — |
 | D-pad ←/→ (14/15) | Armas principales: rifle de asalto / arma comprada (si la ranura está vacía, el arma **no cambia** y el HUD muestra "Vacía" un instante) | — | Navegar |
 | D-pad ↓ (13) | Pistola | — | Navegar |
 | D-pad ↑ (12) | En preparación, **mantener = empezar la oleada ya** · *(futuro)* en oleada, radial de comodines | — | Navegar |

@@ -105,7 +105,9 @@ export function createPlayerController(game, e) {
     if (key !== rigKey) { rigKey = key; rig.setState(state, rigParams); }
     const upper = e.aiming ? 'aim' : 'none';
     if (upper !== upperKey) { upperKey = upper; rig.setUpper(upper, rigParams); }
-    rig.setAim(wrapAngle(ctx.camYaw - e.yaw), ctx.camPitch);
+    // Desde la cadera, el torso apunta al objetivo elegido, no al centro de la pantalla.
+    const hip = ctx.fireDown && !e.aiming && e.hip && e.hip.target ? e.hip : null;
+    rig.setAim(wrapAngle((hip ? hip.yaw : ctx.camYaw) - e.yaw), hip ? hip.pitch : ctx.camPitch);
   }
 
   // ── Prompts ──────────────────────────────────────────────────────────────

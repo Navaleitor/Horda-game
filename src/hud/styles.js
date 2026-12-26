@@ -186,6 +186,7 @@ const CSS = `
 /* Retícula */
 .hz-xh { position:absolute; left:50%; top:50%; width:0; height:0; --gap:.9em; transition: opacity .1s; }
 .hz-xh.aim { --gap:.35em; }
+.hz-xh.lock i { background:#ff4a3d; }
 .hz-xh.hide { opacity:0; }
 .hz-xh i { position:absolute; background:#f4f1ea; box-shadow:0 0 2px rgba(0,0,0,.9); transition: transform .12s ease-out; }
 .hz-xh i.t, .hz-xh i.b { width:2px; height:.65em; left:-1px; }

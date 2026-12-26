@@ -5,8 +5,8 @@
 // (sistema #7). Los servicios 'physics' y 'camera' se resuelven de forma perezosa con
 // game.hasService (la cámara se registra después de combat; se toleran stubs/ausencias).
 
-import { initEntityWeapons, requestSwitch, stepWeapon, startReload, emitAmmo } from './weapons.js';
-import { stepMelee } from './melee.js';
+import { initEntityWeapons, requestSwitch, stepWeapon, startReload, emitAmmo, currentSpread } from './weapons.js';
+import { stepMelee, resolveVaultKick } from './melee.js';
 import { dealDamage } from './damage.js';
 import { createProjectiles } from './projectiles.js';
 
@@ -58,6 +58,8 @@ export default function create() {
       emitAmmo(game, e);
       return true;
     },
+    /** Dispersión actual (rad). */
+    spread(e) { e = who(e); return currentSpread(game, e, game.config.weapons[e.weapon.id]); },
     infiniteAmmo(on = true) { ctx.infiniteAmmo = !!on; return ctx.infiniteAmmo; },
     reload(e) { e = who(e); return !!(e && e.weapon && startReload(game, e)); },
     /** Bonus de recarga perfecta del arma (por defecto la equipada). */
@@ -81,6 +83,7 @@ export default function create() {
       offs.push(g.events.on('weapon:switchRequest', (p) => {
         if (p) requestSwitch(game, p.who, p.slot, p.weaponId);
       }));
+      offs.push(g.events.on('player:vaultKick', ({ who: e, pos }) => resolveVaultKick(game, e, pos)));
       projectiles = createProjectiles(g);
       ctx.launch = projectiles.launchWeapon;
       // Servicio para IA, fortificaciones y modos (docs/arquitectura.md §3.7).

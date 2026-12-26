@@ -52,6 +52,7 @@ export function createMovement(ctx) {
     lastFallSpeed: 0,
     crouched: false,  // L3: agachado fuera de cobertura
   };
+  const kickPayload = { who: e, pos: null, dir: null };
   const crouchPayload = { who: e, crouched: false };
 
   // Acción temporizada en curso.
@@ -60,7 +61,7 @@ export function createMovement(ctx) {
     mode: null,       // move.mode a mostrar
     t: 0, dur: 0, speed: 0,
     from: new THREE.Vector3(), to: new THREE.Vector3(), ctrl: new THREE.Vector3(), dir: new THREE.Vector3(),
-    topY: 0, yaw: 0, yaw0: 0,
+    topY: 0, yaw: 0, yaw0: 0, kicked: false,
     onDone: null,
   };
 
@@ -216,7 +217,7 @@ export function createMovement(ctx) {
 
   // ── Acciones ─────────────────────────────────────────────────────────────
   function begin(type, mode, dur) {
-    act.type = type; act.mode = mode; act.t = 0; act.dur = dur; act.onDone = null;
+    act.type = type; act.mode = mode; act.t = 0; act.dur = dur; act.onDone = null; act.kicked = false;
     ctx.setMode(mode);
   }
 
@@ -333,6 +334,11 @@ export function createMovement(ctx) {
         e.pos.x = act.from.x + (act.to.x - act.from.x) * s;
         e.pos.z = act.from.z + (act.to.z - act.from.z) * s;
         e.pos.y = base + peak * Math.sin(Math.PI * k);
+        if (!act.kicked && k >= ctx.game.config.vaultKick.at) {
+          act.kicked = true;
+          kickPayload.pos = act.to; kickPayload.dir = act.dir;
+          ctx.game.events.emit('player:vaultKick', kickPayload);   // combat resuelve a quién alcanza
+        }
         e.yaw = turnToward(e.yaw, act.yaw, P.actionTurnRate * dt);
         if (k >= 1) {
           e.pos.copy(act.to);

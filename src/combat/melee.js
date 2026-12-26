@@ -101,3 +101,21 @@ export function stepMelee(game, entity, dt, ctx) {
   pSwing.who = entity;
   game.events.emit('melee:swing', pSwing);
 }
+
+/** Patada al pasar por encima de una cobertura (player:vaultKick): alcanza al más cercano al punto de caída. */
+export function resolveVaultKick(game, entity, pos) {
+  const K = game.config.vaultKick;
+  let best = null, bestD = Infinity;
+  for (const e of game.entities) {
+    if (!canDamage(entity, e) || !e.pos || Math.abs(e.pos.y - pos.y) > K.heightTolerance) continue;
+    const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) - (e.radius || 0);
+    if (d <= K.reach && d < bestD) { best = e; bestD = d; }
+  }
+  if (!best) return null;
+  targetCenter(best, _point);
+  dealDamage(game, entity, best, K.damage * (entity.damageMult || 1), 'body', _point, 'kick', true);
+  if (best.alive && best.kind === 'enemy' && !K.noStun.includes(best.type) && game.hasService('enemies')) game.service('enemies').stun(best, K.stun);
+  pHit.who = entity; pHit.target = best; pHit.point = _point;
+  game.events.emit('melee:hit', pHit);
+  return best;
+}

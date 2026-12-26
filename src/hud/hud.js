@@ -291,6 +291,7 @@ export function createGameHud(parent, game) {
       renderSlots();
       setWeapon(weaponId);
     },
+    'weapon:hipTarget': ({ who, target }) => { if (isMe(who)) xh.classList.toggle('lock', !!target); },
     'weapon:ammo': ({ who, weaponId, mag, reserve, magSize }) => {
       if (!isMe(who)) return;
       let c = ammoCache[weaponId];

@@ -47,7 +47,7 @@ export function createTpsCamera(game) {
     pos: new THREE.Vector3(),
     pivot: new THREE.Vector3(),
   };
-  const ray = { origin: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1) };
+  const ray = { origin: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), eye: st.pos };   // eye: centro de la cámara (círculo de cadera)
 
   function physics() { return game.hasService('physics') ? game.service('physics') : null; }
 

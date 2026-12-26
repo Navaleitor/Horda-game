@@ -29,6 +29,8 @@ Fase de referencia: **1a** (base jugable: menú, movimiento, cobertura, armas, d
 | A (0) con cobertura a tiro | Entrar corriendo, sin slide | a ≤ `cover.snapDistance` + `press('A')` → `coverSlide` a 4,6 m/s → `cover` | auto | 1a.2 | ✅ |
 | LT (6) | Apuntar | `trigger('LT',1)` → `player.aiming=true`, zoom de cámara | auto+manual | 1a | pendiente |
 | LT (6) en cobertura | Asomarse / apuntar por encima | en `cover` + LT → `cover.peeking` o `cover.aimingOver` | auto | 1a | pendiente |
+| RT (7) sin LT | Disparo desde la cadera | elige al más cercano dentro del círculo y del alcance; nunca a través de muros | auto (suite 25) | módulo 2 | ✅ |
+| Y (3) sobre cobertura con enemigo detrás | Patada | 50 de daño y aturdido (Brutos y jefes, solo daño) | auto (suite 25) | módulo 1 | ✅ |
 | RT (7) | Disparar | LT+RT contra diana → `weapon.mag` baja y `hp` de la diana baja | auto | 1a | pendiente |
 | RB (5) | Recargar | `press('RB')` con cargador incompleto → `weapon:reloadStart`, luego `weapon:reloaded` | auto | 1a | pendiente |
 | RB (5) ×2 | Recarga activa | segundo RB dentro de `activeWindow` → `weapon:activeReload {result:'perfect'}`; fuera → `failed` (atasco) | auto (+caso failed TODO) | 1a | pendiente |

@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { dealDamage } from './damage.js';
+import { createHipState, updateHipTarget, hipSpread } from './hipfire.js';
 
 const EPS = 1e-6;
 
@@ -20,6 +21,7 @@ const _aimDir = new THREE.Vector3();
 const _rayOrigin = new THREE.Vector3();
 const _aimPoint = new THREE.Vector3();
 const _muzzle = new THREE.Vector3();
+const _hipMuzzle = new THREE.Vector3();
 const _shotDir = new THREE.Vector3();
 const _end = new THREE.Vector3();
 const _u = new THREE.Vector3();
@@ -292,9 +294,19 @@ export function computeMuzzle(game, entity, dir, out) {
 export function currentSpread(game, entity, c) {
   const wc = game.config.weapons;
   const aiming = !!((entity.intent && entity.intent.aim) || entity.aiming);
-  let s = aiming ? c.spreadAim : c.spread;
+  const hip = entity.hip;
+  let s = aiming ? c.spreadAim : hip && c.hip ? hipSpread(c, hip.target ? hip.dist : Infinity) : c.spread;   // sin objetivo: la peor del arma
   const cov = entity.cover;
   if (cov) s *= (cov.peeking || cov.aimingOver) ? wc.spreadCoverPeekMult : wc.spreadBlindFireMult;
+  // Moverse resta precisión; agachado y quieto la mejora (también apuntando).
+  const mv = entity.move;
+  if (mv) {
+    const M = wc.spreadMove;
+    if (mv.mode === 'air') s *= M.air;
+    else if (mv.mode === 'run') s *= M.run;
+    else if (mv.mode === 'jog') s *= M.jog;
+    else if (mv.mode === 'crouch' && !(mv.speed > 0.2)) s *= M.crouchStill;
+  }
   return s;
 }
 
@@ -414,7 +426,7 @@ function fire(game, entity, c, ctx) {
   if (w.fireT <= -game.config.core.fixedDt + 1e-9) w.fireT = 0;
   w.fireT += 1 / c.fireRate;
 
-  const aim = getAimRay(game, entity, ctx.camera);
+  const aim = entity.hip && entity.hip.target ? entity.hip.ray : getAimRay(game, entity, ctx.camera);
   const n = c.pellets || 1;
   let result = null;
   for (let i = 0; i < n; i++) result = castShot(game, entity, c, ctx, aim, i === 0) || result;
@@ -439,6 +451,11 @@ export function stepWeapon(game, entity, dt, ctx) {
   const w = entity.weapon;
   if (!w || !w.id) return;
   const intent = entity.intent;
+  if (entity === game.player && ctx.camera && w.id) {
+    if (!entity.hip) entity.hip = createHipState();
+    const aim = getAimRay(game, entity, ctx.camera);
+    updateHipTarget(game, entity, weaponCfg(game, w.id), aim, computeMuzzle(game, entity, aim.dir, _hipMuzzle), ctx.physics);
+  }
   // Bonus de recarga perfecta por arma: corre para todas, esté equipada o no.
   const ammo = entity.ammo;
   for (const id in ammo) {

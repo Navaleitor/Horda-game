@@ -192,6 +192,7 @@ const config = {
   // ── weapons (gameplay-programmer) — GDD §7 ───────────────────────────────
   weapons: {
     assaultRifle: {
+      hip: { range: 22, near: 1.6 * DEG, far: 4 * DEG },
       name: 'Rifle de asalto',
       damage: 20,
       fireRate: 10,           // disparos/s
@@ -208,6 +209,7 @@ const config = {
       swapTime: 0.45,
     },
     pistol: {
+      hip: { range: 16, near: 1.5 * DEG, far: 4.2 * DEG },
       name: 'Pistola',
       damage: 35,
       fireRate: 4,            // semi: tope de cadencia (prov.)
@@ -225,22 +227,26 @@ const config = {
     },
     // Armas de la tienda (ranura 1). pellets/falloff: escopeta; projectile: lanzacohetes; moveMult: peso.
     shotgun: {
+      hip: { range: 11, near: 5 * DEG, far: 7 * DEG },
       name: 'Escopeta', damage: 16, pellets: 9, falloffStart: 8, falloffEnd: 20, falloffMin: 0.25,
       fireRate: 1.3, auto: true, magSize: 8, reserve: 48, reloadTime: 2.4,
       activeWindow: [0.48, 0.6], goodWindow: [0.36, 0.74], range: 40,
       spread: 5 * DEG, spreadAim: 3.4 * DEG, headshotMult: 1.5, swapTime: 0.5,
     },
     sniper: {
+      hip: { range: 9, near: 2.5 * DEG, far: 6 * DEG },
       name: 'Francotirador', short: 'Franco', damage: 170, fireRate: 0.9, auto: false, magSize: 5, reserve: 35, reloadTime: 2.6,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 160, pierce: 2,
       spread: 4 * DEG, spreadAim: 0.02 * DEG, headshotMult: 2.5, swapTime: 0.6, fovAim: 24,
     },
     hmg: {
+      hip: { range: 18, near: 2.2 * DEG, far: 4.6 * DEG },
       name: 'Ametralladora pesada', short: 'Pesada', damage: 19, fireRate: 15, auto: true, magSize: 150, reserve: 450, reloadTime: 4.2,
       activeWindow: [0.5, 0.6], goodWindow: [0.4, 0.72], range: 110,
       spread: 2.6 * DEG, spreadAim: 1.1 * DEG, headshotMult: 1.7, swapTime: 0.8, moveMult: 0.7,
     },
     launcher: {
+      hip: { range: 16, near: 0.8 * DEG, far: 2.5 * DEG },
       name: 'Lanzacohetes', short: 'Cohetes', damage: 340, fireRate: 0.8, auto: false, magSize: 1, reserve: 8, reloadTime: 2.6,
       activeWindow: [0.5, 0.62], goodWindow: [0.38, 0.75], range: 160,
       spread: 0.6 * DEG, spreadAim: 0.1 * DEG, headshotMult: 1, swapTime: 0.8, moveMult: 0.85,
@@ -250,6 +256,7 @@ const config = {
     // Boca del cañón en la simulación (no se lee object3d): x lateral según hombro, y altura
     // desde los pies (yLow agachado / cobertura baja sin asomar), z hacia la mira. (prov.)
     muzzleOffset: { x: 0.22, y: 1.42, yLow: 1.0, z: 0.7 },
+    spreadMove: { jog: 1.25, run: 1.6, air: 2, crouchStill: 0.8 },   // × dispersión según movimiento
     spreadCoverPeekMult: 0.75,  // en cobertura asomado / apuntando por encima (prov.)
     spreadBlindFireMult: 2.5,   // disparo a ciegas desde cobertura (prov.)
     sameHitTolerance: 0.05,     // m: el rayo desde la boca "llega" al punto de la mira (técnico)
@@ -268,6 +275,20 @@ const config = {
   },
 
   // ── melee (gameplay-programmer) ──────────────────────────────────────────
+  // ── hipfire (gameplay-programmer) — disparo desde la cadera; alcance y dispersión por arma: weapons.<arma>.hip
+  hipfire: {
+    circleRadius: 0.235,      // radio del círculo, en fracción de la altura de la pantalla
+    stickiness: 1.5,          // m de ventaja del objetivo actual frente a otro más cercano
+  },
+
+  // ── vaultKick (gameplay-programmer) — patada al pasar por encima de una cobertura
+  vaultKick: {
+    damage: 50, stun: 1.5, noStun: ['brute'],   // los jefes nunca se aturden
+    at: 0.5,                  // fracción del salto en la que golpea
+    reach: 1.4,               // m alrededor del punto de caída
+    heightTolerance: 1.2,
+  },
+
   melee: {
     damage: 50,               // (prov.)
     range: 1.6,
