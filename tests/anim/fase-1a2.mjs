@@ -1,7 +1,9 @@
 // Captura visual y métricas de la Fase 1a.2 (animation-reviewer). Uso: node build.js --debug && node tests/anim/fase-1a2.mjs
 import { launch, openGame, waitFor } from '../e2e/lib.mjs';
-import { writeFileSync } from 'node:fs';
-const OUT = new URL('../../docs/qa/animacion/fase-1a2/', import.meta.url).pathname;
+import { writeFileSync, mkdirSync } from 'node:fs';
+// Sale en docs/qa/animacion/ultima/ (fuera de git) para no pisar las capturas de referencia de fase-1a2/.
+const OUT = new URL('../../docs/qa/animacion/ultima/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
 const b = await launch();
 const { page, logs } = await openGame(b);
 const E = (fn, a) => page.evaluate(fn, a);
@@ -11,8 +13,7 @@ const press = async (k, ms = 80) => { await E((k) => window.__pad.down(k), k); a
 const stick = (w, x, y) => E(([w, x, y]) => window.__pad.stick(w, x, y), [w, x, y]);
 const trigger = (w, v) => E(([w, v]) => window.__pad.trigger(w, v), [w, v]);
 const tp = async (x, z, yaw) => { await E(() => window.__pad.reset()); await E(([x, z, y]) => window.__game.teleport(x, z, y), [x, z, yaw]); await adv(200); };
-await E(() => window.__pad.press('A', 300)); await new Promise(r => setTimeout(r, 2500));
-if ((await E(() => window.__game.state)) !== 'playing') await E(() => window.__game.events.emit('menu:start', { classId: 'medic', difficulty: 'normal' }));
+await E(() => window.__game.events.emit('menu:start', { classId: 'medic', difficulty: 'normal', mode: 'range' }));
 await waitFor(page, () => window.__game.player && window.__game.state === 'playing', { timeout: 15000 });
 await E(() => {
   const g = window.__game; g.loop.stop(); const dt = g.loop.fixedDt;

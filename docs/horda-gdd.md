@@ -4,6 +4,8 @@
 
 > **Estado (rama `horda-50-oleadas`)**: la Horda de 50 oleadas es jugable en solitario. Hecho: §1, §2, §5 (Defensas, Niveles, Armas, Equipo), §7–§14. Pendiente, con el diseño conservado: pasivas por rangos (§3), comodines (§4), bots espejo y derribado (§6), Tac-Com, pistola de reparación, granadas incendiaria y aturdidora. Las cifras vigentes son las de `src/core/config.js`.
 
+> **Detalle por mecánica**: las fichas de [`docs/modulos/`](modulos/README.md) mandan sobre este documento cuando un módulo ya tiene ficha.
+
 ## 1. Controles (E-Day Default adaptado, 3ª persona fija)
 Índices de la API Gamepad (standard mapping) entre paréntesis.
 

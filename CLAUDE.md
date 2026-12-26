@@ -4,6 +4,7 @@ Modo Horda inspirado en Gears of War, en un solo HTML autocontenido. Responde y 
 
 ## Documentos de referencia
 - `docs/arquitectura.md` — módulos, contratos entre sistemas, eventos. Dueño: `game-architect`.
+- `docs/modulos/` — fichas por módulo (reglas, contrato y encargos visuales) y reparto Claude / ChatGPT. Al cambiar una mecánica, actualiza su ficha.
 - `docs/horda-gdd.md` — controles, enemigos, IA, economía, fortificaciones, mapa, oleadas.
 - `docs/qa/horda.md` — estado, pruebas y balance de la Horda de 50 oleadas.
 - `docs/plan-fases.md` — fases, agentes por fase, dudas abiertas, verificación.

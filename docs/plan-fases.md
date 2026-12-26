@@ -28,6 +28,8 @@ Formato: frontmatter `name`, `description`, `tools`, `model: inherit`; cuerpo co
 **Modelos**: `game-architect` y `controls-camera-engineer` usan el modelo de la sesión (Opus); los otros 17 usan `sonnet`. Reglas de ahorro de tokens en `CLAUDE.md`.
 
 ## Estado actual
+Trabajo por módulos y reparto Claude (mecánicas) / ChatGPT (visual): [`docs/modulos/`](modulos/README.md). Lo visual ya no lo llevan los subagentes de animación y arte.
+
 **Horda de 50 oleadas jugable en solitario** (rama `horda-50-oleadas`): junta lo esencial de las fases 1b–4 (oleadas, 5 enemigos + 2 jefes, defensas Nv1–4 con desbloqueos, tienda, 4 armas, granadas, 4 dificultades, guardado, audio). Reporte: `docs/qa/horda.md`.
 **Falta de esas fases**: bots espejo y derribado, comodines, pasivas por rangos, Tac-Com, pistola de reparación, marcador, granadas incendiaria y aturdidora, poses propias para cargar piezas y montar torreta.
 
