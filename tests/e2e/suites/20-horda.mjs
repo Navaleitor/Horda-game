@@ -297,7 +297,9 @@ export default {
           o.warn = warn * 0.05; o.hurt = hp - p.hp; o.up = !e.buried; o.dazed = e.mode;
           c.damage(p, e, 50, 'body', e.pos, 'x'); o.vuln = e.hp < h0;
           // Corriendo de lado al ver el aviso se esquiva
-          reset(); e = mk(); until(e, 'rise'); const hp2 = p.hp; g.teleport(P[0] + 0.95 * 3.7, P[2] + 3, 0); while (e.mode === 'rise') window.__adv(50); o.dodge = hp2 - p.hp;
+          reset(); e = mk(); until(e, 'rise'); g.teleport(P[0] + 0.95 * 3.7, P[2] + 3, 0);
+          o.dodge = 0; const hit = p.applyDamage; p.applyDamage = (a, i) => { if (i.source === e) o.dodge += a; return hit.call(p, a, i); };   // solo lo del Topo: puede haber otros disparando
+          while (e.mode === 'rise') window.__adv(50); p.applyDamage = hit;
           // Una explosión lo saca
           reset(); e = mk(); until(e, 'tunnel'); window.__adv(200); c.explode(e.pos.clone(), 4, 20, p, {}); o.out = !e.buried; o.stun = e.stunT;
           // Ciclo: vuelve a hundirse y a salir; aturdirlo cavando lo corta
@@ -480,9 +482,9 @@ export default {
           const g = window.__game, en = g.enemies, p = g.player, c = g.service('combat'), T = g.config.enemies, o = {}; en.clear(); g.horde.jump(9); g.horde.ready(); g.horde.skipSpawns(); en.clear();
           const P = window.__flat(3.5), ph = g.service('physics'); g.teleport(-5, 16.8, 0); p.damageTaken = 0;
           const put = (type, n) => { en.clear(); const s = g.level.data.spawns, L = []; for (let i = 0; i < n; i++) { const d = s[i % s.length], q = en.nav.center(en.nav.nearest(d.pos[0] + i * 0.5, d.pos[2], 10)); const e = en.spawn(type, [q.x, q.y, q.z], {}); e.hp = e.maxHp = 1e6; L.push(e); } return L; };
-          // Fusileros: 50 s
+          // Fusileros: 100 s
           let L = put('rifleman', 10), low = 0, peek = 0, both = 0, max = 0, still = 0, hidShot = 0; const seen = new Map();
-          for (let i = 0; i < 500; i++) {
+          for (let i = 0; i < 1000; i++) {
             g.loop.stepN(6); let f = 0;
             for (const e of L) { const m = seen.get(e) || [0, 0]; if (e.mode === 'hold') { if (e.low) { low++; m[0] = 1; if (e.burst > 0) hidShot++; } if (e.peek) { peek++; m[1] = 1; } } seen.set(e, m); if (e.burst > 0 && e.target && e.target.kind === 'player') f++; }
             max = Math.max(max, f);
