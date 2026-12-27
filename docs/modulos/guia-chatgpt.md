@@ -8,7 +8,7 @@ Eres responsable de cómo se ve y se mueve el juego. Claude programa las mecáni
 - La mecánica decide el estado (`run`, `climb`, `vault`…). Un *proveedor* dibuja ese estado.
 
 ## Tandas
-Una tanda por conversación, en este orden. Dentro de cada una, los encargos por orden de lista.
+**Ahora toca: entornos (tandas 3 y 6) y personajes (tandas 7 y 5).** Son dos conversaciones independientes: no comparten archivos. Dentro de cada una, los encargos por orden de lista.
 
 | Tanda | Fichas y encargos | Cuándo |
 |---|---|---|
@@ -18,14 +18,26 @@ Una tanda por conversación, en este orden. Dentro de cada una, los encargos por
 | **4. Gestos y armas** | 1.2 A3 · 1.5 A1–A3 · 1.6 A1 y A2 · 2.1 A1 · 2.4 A1 | Ya |
 | **5. Enemigos** | Todas las fichas 4.x, salvo sonido | Ya |
 | **6. Mapas** | 8.2 A1–A4 · 8.3 A1–A4 | Ya |
+| **7. Jugador y clases** | [6.1](6-escuadron/6.1-aspecto-jugador.md) A1–A3 | Ya |
 
 Las ramas `desarrollo`, `enemigos` y `mapas` ya están unidas en `horda-50-oleadas` y en `claude/project-thread-qwyeal`. Si al empezar no encuentras la ficha, para y dilo.
 
+### Primero propuestas, luego código
+En las tandas 3, 5, 6 y 7 (y la segunda vuelta de la 1), enseña **antes de programar** tres propuestas en imagen, claramente distintas, y espera a que Edu elija. Un cambio de color no es otra propuesta. El cambio tiene que notarse a primera vista en una captura de antes y después.
+
+### Límites para tableta
+El juego irá a una tableta Android. Son metas de partida: aún no se ha medido en una.
+- Escena completa con 48 enemigos: 180.000 triángulos y 120 draw calls como mucho. Hoy, en Puesto Avanzado con 48 enemigos: 83.000 y 44, de los que unos 49.000 triángulos son el jugador. El contador no incluye las sombras, que vuelven a dibujar casi todo.
+- Decorado de un mapa: 30.000 triángulos y 20 draw calls como mucho, sumando las fichas 8.0 y la del mapa.
+- Enemigos: 1.500 triángulos cada robot normal, 1.800 cada soldado, 800 el dron y 6.000 cada jefe. Mismas piezas instanciadas: no se añaden mallas por enemigo.
+- Texturas de 512 px como mucho. Sin efectos de pantalla completa (bloom, SSAO…), sin más luces con sombra y con el mínimo de transparencias.
+- Da siempre `drawCalls` y `triangles` de antes y después, medidos con `__game.stats()`.
+
 ## Qué puedes editar
 - **Siempre:** `src/anim/` · `src/fx/` · `src/hud/styles.js` · secciones `anim` y `fx` de `src/core/config.js`.
-- **Desde la tanda 3:** `src/level/lighting.js`, `src/level/decor/` y las partes de `src/level/levelLoader.js` y `config.level` que nombra la ficha 8.0.
-- **Desde la tanda 4:** `src/assets/` y, solo el dibujo, `src/combat/grenadeArc.js` y `config.grenades.preview`.
-- **Tanda 5:** además, solo el dibujo de `src/ai/enemyRender.js`.
+- **Tandas 3 y 6 (entornos):** `src/level/lighting.js`, `src/level/decor/` y las partes de `src/level/levelLoader.js` y `config.level` que nombra la ficha 8.0.
+- **Tandas 4, 5 y 7:** `src/assets/`. En la 4, además y solo el dibujo, `src/combat/grenadeArc.js` y `config.grenades.preview`.
+- **Tanda 5:** además, solo el dibujo de `src/ai/enemyRender.js`. No toques `humanRig.js` ni `rigBatch.js`.
 
 Si necesitas algo fuera de ahí (un dato nuevo, otro momento de aviso, otra duración), **no lo cambies**: escríbelo en tu entrega, en «Peticiones a Claude».
 
@@ -33,7 +45,7 @@ Si necesitas algo fuera de ahí (un dato nuevo, otro momento de aviso, otra dura
 1. **La animación nunca mueve al personaje.** La posición y el giro los pone la mecánica; tú solo mueves huesos, cadera y arma.
 2. **La duración la manda la mecánica.** Usa `rig.phase(duración)` con el valor que llega en los datos o en `config.player`; no escribas la tuya.
 3. **Nada de crear objetos en cada fotograma** (`new`, arrays, funciones) dentro de `update`.
-4. **Modelos ligeros:** geometría por código o archivos pequeños con licencia libre. Indica la fuente y la licencia. El HTML ocupa 4,5 MB; avisa antes de sumar más de 1 MB.
+4. **Modelos ligeros:** geometría por código o archivos pequeños con licencia libre. Un modelo de terceros se propone primero, con enlace, licencia y peso, y no entra sin el sí de Edu. El HTML ocupa casi 5 MB; avisa antes de sumar más de 1 MB.
 5. **Animaciones por código**, sobre el esqueleto de `Xbot.glb`. No entregues clips GLB nuevos salvo que se acuerde antes: habría que validar esqueleto y exportación.
 6. Nada de nombres de modelos de IA en código ni en commits.
 
