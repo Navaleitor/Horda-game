@@ -424,6 +424,25 @@ const CSS = `
 .hz-gren::after { content:''; display:block; margin:.25em auto 0; height:.6em;
   width:calc(var(--capacity,0) * 1em); background:linear-gradient(90deg,var(--mint) var(--stock,0%),#fff6 0);
   mask:radial-gradient(circle,#000 0 .25em,transparent .28em) 0 0/1em .6em; }
+/* Vector · lectura central compacta y puntuación sin recorte. */
+.hz-wave, .hz-pts, .hz-boss { border:0; clip-path:none; background:#07131599; padding:.33em .82em;
+  box-shadow:0 0 .7em .23em #07131599; border-radius:.56em; text-shadow:var(--shade); }
+.hz-wave { min-width:11em; }
+.hz-wave-n { font-size:1.08em; font-weight:700; }
+.hz-wave-n b { color:var(--mint); font-size:1.25em; }
+.hz-wave-n small, .hz-wave-s { font-size:.9em; color:white; }
+.hz-ready { margin:.32em auto .12em; background:#193538; border-radius:.25em; }
+.hz-pts > b { font-size:1.22em; color:white; }
+.hz-pts > small { display:inline; margin-left:.42em; text-transform:none; font-size:.95em; letter-spacing:0; }
+.hz-floats { position:absolute; right:0; top:100%; margin-top:.38em; }
+.hz-floats div { width:max-content; margin:.14em 0 .14em auto; padding:.12em .42em; background:#071315e6; border-radius:.26em; }
+.hz-boss { top:6.12em; font-size:.95em; min-width:17em; width:max-content; max-width:42vw; font-weight:750; }
+.hz-horde:has(.hz-ready.on) .hz-boss { top:8.3em; }
+.hz-boss div { height:.42em; margin:.3em 0 .08em; background:#060d11; border:0; }
+.hz-boss:not(.shield) i { background:linear-gradient(#ff8c89,#f23446); }
+.hz-banner { top:25%; padding:.32em 0; background:linear-gradient(90deg,transparent 14%,#081315ed 38% 62%,transparent 86%); }
+.hz-banner h2 { font-size:1.86em; letter-spacing:.08em; }
+.hz-banner p { color:var(--mint); font-size:1em; }
 `;
 
 // Se leen las escalas y el contador existentes sin sondeo en update.
