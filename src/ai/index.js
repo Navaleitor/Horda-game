@@ -48,10 +48,10 @@ export default function create() {
   /** Ruta para el que entra: grupos pequeños seguidos comparten la suya. */
   function pickLane(c) {
     if (c.sway === 0) return 0;
-    if (laneLeft-- > 0) return lane;
-    const L = cfg.lanes;
     // Los que flanquean nunca van por la ruta corta
     if (c.flank && nav.lanes > 1) return 1 + Math.floor(rnd() * (nav.lanes - 1));
+    if (laneLeft-- > 0) return lane;
+    const L = cfg.lanes;
     let r = rnd();
     lane = 0;
     while (lane < nav.lanes - 1 && (r -= L.weights[lane]) > 0) lane++;
@@ -162,7 +162,7 @@ export default function create() {
     if (e.buried) { for (const b of e.hitboxes) { b.min.set(x, -99, z); b.max.set(x, -99, z); } return; }
     if (e.cfg.flying) { placeDrone(e); return; }
     const c = e.cfg;
-    const r = c.radius, h = e.low ? c.height * 0.62 : c.height;
+    const r = c.radius, h = !e.low ? c.height : c.human ? c.height - cfg.human.kneelDrop : c.height * 0.62;
     const hs = c.boss ? 0.42 : e.type === 'brute' ? 0.24 : 0.17;
     const fx_ = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
     const off = e.type === 'runner' ? 0.45 : e.type === 'brute' ? 0.36 : e.type === 'ariete' ? 0.7 : e.type === 'mole' ? 0.5 : e.type === 'coloso' ? 0.4 : 0;
@@ -284,7 +284,10 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
     e.wayT -= dt;
     if (e.wayT <= 0) {
       e.wayT = 0.12 + rnd() * 0.06;
-      const f = targetField(t, Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) > cfg.lanes.near ? e.lane : 0);
+      // Cerca deja su ruta por la corta; con margen, para no dudar entre las dos en el límite
+      const far = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      if (far < cfg.lanes.near) e.direct = true; else if (far > cfg.lanes.near + cfg.lanes.margin) e.direct = false;
+      const f = targetField(t, e.direct ? 0 : e.lane);
       const n = f && nav.next(f, e.pos.x, e.pos.z, e.pos.y);
       if (n && n.ok) {
         e.wayX = n.x; e.wayZ = n.z; e.pathD = n.dist; e.hasWay = true;
@@ -304,7 +307,6 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
         && nav.walkableAt(e.pos.x + tx * 0.6, e.pos.z + tz * 0.6, e.pos.y) && nav.walkableAt(t.pos.x, t.pos.z, e.pos.y)) { e.wayX = t.pos.x; e.wayZ = t.pos.z; }
     }
     if (e.dodgeT > 0) {                        // quiebro lateral al recibir un disparo
-      e.dodgeT -= dt;
       const dx = e.wayX - e.pos.x, dz = e.wayZ - e.pos.z, d = Math.hypot(dx, dz) || 1, sx = (-dz / d) * e.dodgeDir, sz = (dx / d) * e.dodgeDir;
       if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) { walk(e, e.pos.x + sx * 2 + dx / d, e.pos.z + sz * 2 + dz / d, speedOf(e) * cfg.dodge.speed, dt, false); return; }
       e.dodgeT = 0;
@@ -339,6 +341,7 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
       if (c.height !== 'high' || c.len < 1) continue;
       const ux = (c.b[0] - c.a[0]) / c.len, uz = (c.b[1] - c.a[1]) / c.len;
       for (const [ex, ez, o] of [[c.a[0], c.a[1], 1], [c.b[0], c.b[1], -1]]) {
+        if (o < 0 && c.len < 1.7) break;                    // pared estrecha: solo cabe uno escondido
         const bx = ex + c.normal[0] * 0.55, bz = ez + c.normal[1] * 0.55;
         const x = bx + ux * o * 0.45, z = bz + uz * o * 0.45, px = bx - ux * o * 0.55, pz = bz - uz * o * 0.55;
         const y = nav.heightAt(x, z, c.baseY), py = nav.heightAt(px, pz, c.baseY);
@@ -348,6 +351,11 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
     }
   }
   function releaseCover(e) { if (e.cover) { e.cover.by = null; e.cover = null; } }
+  /** ¿Se llega andando en línea recta? (van a la cobertura sin buscar camino) */
+  function clearWalk(e, s) {
+    for (let k = 1; k <= 3; k++) if (!nav.walkableAt(e.pos.x + (s.x - e.pos.x) * k / 4, e.pos.z + (s.z - e.pos.z) * k / 4, e.pos.y)) return false;
+    return true;
+  }
   /** Cobertura libre cercana que lo separe del objetivo. `gain`: metros que debe acercarlo. */
   function findCover(e, gain = 0) {
     const t = e.target, now = gain ? Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) : 0;
@@ -358,6 +366,7 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
       if (d >= bd || Math.abs(s.y - e.pos.y) > 0.5) continue;
       const tx = t.pos.x - s.x, tz = t.pos.z - s.z, td = Math.hypot(tx, tz);
       if (td < 6 || td > (gain ? now - gain : 26) || (tx * s.nx + tz * s.nz) / td > -0.45) continue;   // la caja queda entre ambos
+      if (!clearWalk(e, s)) continue;
       best = s; bd = d;
     }
     return best;
@@ -440,13 +449,13 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
       }
       if (e.mode === 'toCover') {
         walk(e, e.cover.x, e.cover.z, speedOf(e) * 1.25, dt);
-        if (Math.hypot(e.cover.x - e.pos.x, e.cover.z - e.pos.z) < 0.3) { setMode(e, 'fight', e.bounding ? range(cfg.bound.hold) : 6 + rnd() * 5); e.bounding = false; }
+        if (Math.hypot(e.cover.x - e.pos.x, e.cover.z - e.pos.z) < 0.3) { setMode(e, 'fight', e.bounding ? range(cfg.bound.hold) : 6 + rnd() * 5); }
         else if (e.modeT <= 0) { releaseCover(e); e.bounding = false; setMode(e, 'fight', 3); }
         return;
       }
       // fight
       faceTarget(e, dt);
-      const firing = stepBurst(e, dt);
+      const firing = e.los && stepBurst(e, dt);   // sin tiro no gasta un turno
       e.low = !!e.cover && !firing;
       if (!e.cover) {
         // Desplazamiento lateral corto entre ráfagas
@@ -454,11 +463,12 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
         if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e) * (firing ? cfg.strafeFire : 0.55), dt, false);
         else { e.strafe = -e.strafe; halt(e, dt); }
       } else halt(e, dt);
-      e.noLosT = e.los || e.low ? 0 : e.noLosT + dt;
+      e.noLosT = e.los ? 0 : e.noLosT + dt;
       if (e.modeT <= 0 || e.noLosT > 1.2 || dist > Math.max(e.prefer * 1.8, e.cover ? cfg.bound.maxDist : 0) || (e.cover && dist < 4)) {
         releaseCover(e); e.low = false; e.noLosT = 0; e.strafe = rnd() < 0.5 ? -1 : 1;
         // Presiona: cada vez pelea más cerca
-        e.prefer = Math.max(5, e.prefer * 0.75);
+        if (!e.bounding) e.prefer = Math.max(5, e.prefer * 0.75);
+        e.bounding = false;
         setMode(e, 'advance');
       }
     },
@@ -675,6 +685,7 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
     if (e.slowT > 0) e.slowT -= dt;
     if (e.freezeCd > 0) e.freezeCd -= dt;
     if (e.dodgeCd > 0) e.dodgeCd -= dt;
+    if (e.dodgeT > 0) e.dodgeT -= dt;
     if (e.burnT > 0) {
       e.burnT -= dt;
       e.burnAcc = (e.burnAcc || 0) + dt;
@@ -753,7 +764,7 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
       const seeds = [...d.spawns.slice().reverse().map((s) => s.pos), d.playerStart.pos];
       soldier = createSoldier({ cfg, rnd, range, nav: () => nav, coverSpots, isHunting: () => hunt,
         canSee: (x, y, z, t) => physics.lineOfSight(_a.set(x, y + cfg.muzzleY, z), targetCenter(t, _b)),
-        helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover } });
+        helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover, clearWalk } });
       drone = createDrone({ rnd, range, nav: () => nav, speedOf, helpers: { walk, halt, faceTarget, advance, stepBurst, setMode } });
       ram = createRam({ game: g, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } });
       nav = createNavGrid(physics, d.bounds, seeds);
@@ -781,7 +792,7 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
     fixedUpdate(dt) {
       nav.update(cfg.navBudget);
       shooters = 0;
-      for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.turnT > 0) e.turnT -= dt; if (e.alive && e.burst > 0 && e.turnT > 0 && !e.cfg.boss && e.target && e.target.kind === 'player') shooters++; }
+      for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.turnT > 0) e.turnT -= dt; else if (e.burst > 0 && !e.cfg.boss) e.burst = 0;   /* ráfaga interrumpida: pierde el turno */ if (e.alive && e.burst > 0 && e.turnT > 0 && !e.cfg.boss && e.target && e.target.kind === 'player') shooters++; }
       for (let i = 0; i < list.length; i++) stepEnemy(list[i], dt);
       physics.separateAgents(list.filter(isAlive));
       for (let i = list.length - 1; i >= 0; i--) {

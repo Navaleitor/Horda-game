@@ -46,6 +46,15 @@ test('la infantería es la parte principal desde la primera oleada y los robots 
   }
 });
 
+test('los grupos entran enteros: `left` cuenta hacia atrás y ningún jefe los parte', () => {
+  for (let n = 1; n <= 50; n++) for (let seed = 0; seed < 6; seed++) {
+    const w = W.composeWave(n, H, T, createRng(n * 13 + seed));
+    assert.equal(w.left.length, w.length);
+    w.forEach((t, i) => { if (w.left[i] > 1) { assert.equal(w.left[i + 1], w.left[i] - 1, `oleada ${n}`); assert.ok(!T[w[i + 1]].boss, 'jefe en medio'); } });
+    assert.ok(w.left.some((x) => x >= 3), `hay escuadras en la ${n}`);
+  }
+});
+
 test('volumen: más enemigos y más vivos a la vez en cada tramo, sin pasar del tope', () => {
   assert.equal(H.maxAliveCap, 48);
   assert.ok(H.maxAliveCap + 8 <= config.enemies.maxPerType, 'caben en un lote de dibujo aunque sean todos iguales');

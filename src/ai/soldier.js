@@ -9,7 +9,7 @@
 
 const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
-export function createSoldier({ cfg, rnd, range, nav, coverSpots, canSee, isHunting, helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover } }) {
+export function createSoldier({ cfg, rnd, range, nav, coverSpots, canSee, isHunting, helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover, clearWalk } }) {
   /** Mejor sitio donde cubrirse: cerca, que tape, que deje tiro al asomarse y que lo acerque. */
   function findSpot(e, dist) {
     const c = e.cfg, t = e.target;
@@ -27,8 +27,7 @@ export function createSoldier({ cfg, rnd, range, nav, coverSpots, canSee, isHunt
     }
     if (!best) return null;
     // Camino recto despejado y tiro al asomarse; si no, otro día (se reintenta con otro azar)
-    for (let k = 1; k <= 3; k++) if (!nav().walkableAt(e.pos.x + (best.x - e.pos.x) * k / 4, e.pos.z + (best.z - e.pos.z) * k / 4, e.pos.y)) return null;
-    return canSee(best.px, best.y, best.pz, t) ? best : null;
+    return clearWalk(e, best) && canSee(best.px, best.y, best.pz, t) ? best : null;
   }
 
   function leave(e) {
@@ -45,11 +44,12 @@ export function createSoldier({ cfg, rnd, range, nav, coverSpots, canSee, isHunt
     const c = e.cfg;
     faceTarget(e, dt);
     e.strafeT = (e.strafeT || 0) - dt;
+    if (e.dodgeT > 0) { e.strafe = e.dodgeDir; e.strafeT = Math.max(e.strafeT, 0.2); }   // le han dado: quiebro
     if (e.strafeT <= 0) { e.strafeT = range(c.strafeEvery); if (rnd() < 0.55) e.strafe = -e.strafe; }
     const firing = facing(e) < 0.4 && stepBurst(e, dt);
     const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), k = Math.max(-1, Math.min(1, (dist - e.prefer * 0.8) / 2.5));
     const dx = -fz * e.strafe + fx * k, dz = fx * e.strafe + fz * k, l = Math.hypot(dx, dz) || 1;
-    if (nav().walkableAt(e.pos.x + dx / l, e.pos.z + dz / l, e.pos.y)) walk(e, e.pos.x + (dx / l) * 2, e.pos.z + (dz / l) * 2, speedOf(e) * (firing ? c.fireMove : c.openMove), dt, false);
+    if (nav().walkableAt(e.pos.x + dx / l, e.pos.z + dz / l, e.pos.y)) walk(e, e.pos.x + (dx / l) * 2, e.pos.z + (dz / l) * 2, speedOf(e) * (e.dodgeT > 0 ? cfg.dodge.speed : firing ? c.fireMove : c.openMove), dt, false);
     else { e.strafe = -e.strafe; halt(e, dt); }
   }
 

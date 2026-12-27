@@ -415,9 +415,9 @@ export default {
             o.boxes++; o.climb = Math.max(o.climb, t);
           }
           en.clear();
-          // Grupos: con el cupo casi lleno, los 4 entran juntos y por la misma puerta
+          // Grupos (en la 28 salen 120: justo grupos de 4): con el cupo casi lleno, los 4 entran juntos y por la misma puerta
           const keep = {}; for (const k in T) { keep[k] = T[k].weight; if (!T[k].boss) T[k].weight = k === 'drone' ? 1 : 0; }
-          const sq = g.config.horde.squads; g.config.horde.squads = []; g.horde.jump(21); g.horde.ready(); g.config.horde.squads = sq; for (const k in keep) T[k].weight = keep[k];
+          const sq = g.config.horde.squads; g.config.horde.squads = []; g.horde.jump(28); g.horde.ready(); g.config.horde.squads = sq; for (const k in keep) T[k].weight = keep[k];
           const born = [], known = new Set(); let time = 0;
           for (let i = 0; i < 1500 && g.horde.phase === 'wave'; i++) { window.__adv(50); time += 0.05; for (const q of en.list) if (!known.has(q.id)) { known.add(q.id); born.push([time, q.pos.x, q.pos.z]); } if (i % 25 === 0) { const q = en.list.find((z) => z.alive); if (q) c.damage(p, q, 1e6, 'body', q.pos, 'x'); } }
           let split = 0; for (let i = 0; i + 3 < born.length; i += 4) if (born[i + 3][0] - born[i][0] > 1) split++;
@@ -505,6 +505,30 @@ export default {
         assert.gt(r.low, 20, `se agachan ${j}`); assert.gt(r.peek, 20, `se asoman ${j}`); assert.gt(r.both, 3, `cubrirse y asomarse ${j}`); assert.eq(r.hidShot, 0, 'agachados no disparan');
         assert.lt(r.max, r.turns + 1, `turnos ${j}`); assert.gt(r.max, 1, 'pero disparan varios'); assert.lt(r.far, 45, `todos avanzan ${j}`); assert.eq(r.hide, true, `herido se esconde ${j}`);
         assert.ok(r.lanes, 'el Asaltante no usa la ruta corta'); assert.gt(r.moving, 0.7, `no se para ${j}`); assert.gt(r.close, 6, `llega ${j}`);
+      },
+    },
+    {
+      name: 'oleada real: las escuadras entran juntas por la misma puerta, el Asaltante siempre flanquea y nadie dispara sin turno',
+      async run() {
+        const r = await E(() => {
+          const g = window.__game, en = g.enemies, p = g.player, T = g.config.enemies, o = { bad: 0, squads: 0, short: 0, assaults: 0, over: 0 }; en.clear(); g.teleport(-5, 16.8, 0); p.damageTaken = 0;
+          for (const f of g.forts.list) f.hp = f.maxHp;
+          g.horde.jump(12); g.horde.ready(); const doors = g.level.data.spawns, seen = new Map(), order = []; let t = 0;
+          const turns = Math.min(T.turns.max, Math.round(T.turns.base + T.turns.perWave * 12)); let shot = [];
+          const off = g.events.on('enemy:fired', (e) => { if (!e.boss && e.type !== 'sniper' && e.type !== 'brute' && e.target && e.target.kind === 'player') shot.push(e.id); });
+          for (let i = 0; i < 900 && g.horde.phase === 'wave'; i++) {
+            shot = []; g.loop.stepN(3); t += 0.05;
+            for (const e of en.list) if (!seen.has(e.id)) { seen.set(e.id, 1); let best = null, bd = 1e9; for (const d of doors) { const q = Math.hypot(d.pos[0] - e.pos.x, d.pos[2] - e.pos.z); if (q < bd) { bd = q; best = d.id; } } order.push([t, best, e.type]); if (e.type === 'assault') { o.assaults++; if (e.lane === 0) o.short++; } }
+            if (new Set(shot).size > turns) o.over++;
+            if (i % 8 === 0) { const e = en.list.find((q) => q.alive && q.bornT > 6); if (e) g.service('combat').damage(p, e, 1e6, 'body', e.pos, 'x'); }
+          }
+          if (off) off();
+          // Entran seguidos (menos de packInterval + margen) = mismo grupo: misma puerta
+          for (let i = 1; i < order.length; i++) if (order[i][0] - order[i - 1][0] < g.config.horde.packInterval + 0.08) { o.squads++; if (order[i][1] !== order[i - 1][1]) o.bad++; }
+          o.total = order.length; en.clear(); g.horde.jump(9); return o;
+        });
+        const j = JSON.stringify(r);
+        assert.gt(r.squads, 15, `escuadras ${j}`); assert.eq(r.bad, 0, `misma puerta ${j}`); assert.gt(r.assaults, 5); assert.eq(r.short, 0, `flanquea ${j}`); assert.eq(r.over, 0, `turnos ${j}`);
       },
     },
     {

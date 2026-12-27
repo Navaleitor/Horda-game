@@ -152,7 +152,7 @@ Solo puedes comprar el exclusivo de tu clase.
 Cifras base en Normal, oleada 1; §14 las escala.
 | Tipo | Desde | HP | Vel. | Daño | Rol / IA | Puntos |
 |---|---|---|---|---|---|---|
-| Fusilero (humano) | 1 | 60 | 3.9 | 3.5 por bala, ráfagas de 4 | Avanza de cobertura en cobertura, se asoma y dispara (ficha 4.7) | 28 |
+| Fusilero (humano) | 1 | 60 | 3.9 | 3 por bala, ráfagas de 4 | Avanza de cobertura en cobertura, se asoma y dispara (ficha 4.7) | 28 |
 | Asaltante (humano) | 1 | 46 | 4.9 | 2.5 por bala, ráfagas de 6 | Flanquea por otra ruta y pelea a 7–10 m sin parar de moverse (ficha 4.7) | 28 |
 | Rasero | 1 | 110 | 3.4 m/s | 5 por bala, ráfagas de 5 | Avanza y se cubre tras cajas bajas | 50 |
 | Corredor | 1 | 55 | 6.2 | 12 melee | Va directo; muy frenado por barreras | 30 |
