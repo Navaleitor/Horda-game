@@ -21,6 +21,38 @@ Medido el 26-12-2026 en la rama `enemigos` (Difícil ×1,5, más enemigos en las
 
 Límite conocido: si el bot gasta el rifle y la pistola, la oleada no acaba. No es un atasco: el enemigo está a la vista y a unos 10 m; un jugador puede rematarlo a golpes.
 
+## Movimiento, infantería y volumen: antes y después (27-12-2026)
+Antes = `19809ad`. Después = con los tres cambios y la revisión de código. Bot, 2 partidas por mapa y dificultad; % de intentos ganados por tramo:
+
+| | 1–8 | 9–14 | 15–25 | 26–35 | 36–50 |
+|---|---|---|---|---|---|
+| Normal, Puesto Avanzado | 100 → 100 | 85 → 100 | 77 → 91 | 100 → 100 | 100 → 100 |
+| Normal, Estación Terminal | 94 → 100 | 92 → 100 | 88 → 100 | 100 → 100 | 100 → 100 |
+| Normal, Plaza Sitiada | 100 → 94 | 64 → 55 | 67 → 29 | 18 → 18 | 76 → 100 |
+| Difícil, Puesto Avanzado | 94 → 100 | 63 → 47 | 25 → 74 | 35 → 75 | 83 → 80 |
+| Difícil, Estación Terminal | 94 → 83 | 32 → 55 | 10 → 81 | 79 → 100 | 82 → 64 |
+| Difícil, Plaza Sitiada | 94 → 60 | 20 → 17 | 8 → 0 | 0 (5) → 0 (1) | sin datos |
+
+**Plaza Sitiada** es la que más aprieta: es abierta por los cuatro lados y el bot no se mueve, así que lo rodean. Es lo primero que hay que probar con un jugador.
+
+| | Antes | Después |
+|---|---|---|
+| Enemigos en las oleadas 1 / 10 / 30 / 49 | 13 / 36 / 84 / 129 | 20 / 54 / 128 / 197 |
+| Vivos a la vez, máximo (con lo que invoca la Matriarca) | 32 (35) | 48 (51) |
+| Duración media en Normal, oleadas 1–5 / 11–20 / 41–50 | 32 / 69 / 71 s | 35 / 66 / 69 s |
+| Daño recibido por segundo en Normal, 11–20 / 41–50 | 1,25 / 1,35 | 1,34 / 1,05 |
+| Vida total por oleada | — | +2 a +21 % (antes del último ajuste de armas, que no la cambia) |
+
+Ninguna oleada sin terminar. **Rendimiento** con el máximo de vivos (32 antes, 48 después), sombras activas, en este equipo sin GPU:
+
+| Mapa | Draw calls | Triángulos | Simulación, ms por paso (mediana / p99) |
+|---|---|---|---|
+| Puesto Avanzado | 165 → 80 | 128 k → 181 k | 0,1 / 1,6 → 0,1 / 1,8 |
+| Estación Terminal | 159 → 77 | 132 k → 184 k | 0,1 / 1,9 → 0,3 / 3,1 |
+| Plaza Sitiada | 163 → 80 | 133 k → 186 k | 0,1 / 1,7 → 0,2 / 2,1 |
+
+Falta medir en una tableta Android real: FPS y que las figuras se vean bien (el dibujo usa texturas de coma flotante, parte de WebGL2).
+
 ## Topo, Ariete y Enjambre: antes y después (bot, 26-12-2026)
 Mismo bot, 2 partidas por casilla, antes (`5e22876`) y después (los tres). Porcentaje de intentos ganados por tramo:
 

@@ -7,6 +7,8 @@
 // - field(id, x, z, y): distancias hasta el objetivo, en caché por id. La primera vez se calcula al
 //   momento; si luego cambia el objetivo o los costes, se recalcula por partes en update() y mientras
 //   tanto sirve el anterior (en mapas grandes, hacerlo de golpe daría tirones).
+// - buildLanes() prepara rutas alternativas del mapa: cada una encarece los pasillos de las anteriores. Un campo
+//   por ruta y objetivo, nunca por enemigo.
 
 export const CELL = 0.5;
 const UP = 0.36, DOWN = 2.6;
@@ -75,6 +77,7 @@ export function createNavGrid(physics, bounds, seeds) {
   const h = Float32Array.from(hs);
   const wall = new Uint8Array(N);              // coste extra junto a paredes y bordes de un piso alto
   const extra = new Uint8Array(N);             // coste extra de fortificaciones
+  const lanes = [new Uint8Array(N)];           // coste extra por ruta alternativa (la 0 es la más corta)
   const fwd = new Int32Array(N * 8).fill(-1);  // paso desde cada nodo en las 8 direcciones
   for (let n = 0; n < N; n++) {
     let open = 0;
@@ -146,7 +149,7 @@ export function createNavGrid(physics, bounds, seeds) {
   }
   /** Avanza el trabajo en curso hasta `budget` nodos; al acabar entrega el campo. */
   function run(budget) {
-    const { dist } = job;
+    const { dist } = job, lane = lanes[job.f.lane];
     while (job.pending > 0) {
       const b = buckets[job.d % BUCKETS];
       while (b.length) {
@@ -156,7 +159,7 @@ export function createNavGrid(physics, bounds, seeds) {
         if (dist[c] !== job.d) continue;
         for (let i = revAt[c]; i < revAt[c + 1]; i++) {      // se camina de n hacia c
           const n = rev[i] >> 3;
-          const nd = job.d + NB[rev[i] & 7][2] + wall[n] + extra[n];
+          const nd = job.d + NB[rev[i] & 7][2] + wall[n] + extra[n] + lane[n];
           if (nd < dist[n] && nd < INF) { dist[n] = nd; buckets[nd % BUCKETS].push(n); job.pending++; }
         }
       }
@@ -170,12 +173,12 @@ export function createNavGrid(physics, bounds, seeds) {
   }
   function abort() { for (const b of buckets) b.length = 0; spare = job.dist; job = null; }
 
-  function field(id, x, z, y) {
+  function field(id, x, z, y, lane = 0) {
     const goal = nearest(x, z, 14, null, y);
     if (goal < 0) return null;
     let f = fields.get(id);
     if (!f) {
-      f = { goal: -1, want: goal, version: -1, dist: null, queued: false };
+      f = { goal: -1, want: goal, version: -1, dist: null, queued: false, lane: lane < lanes.length ? lane : 0 };
       fields.set(id, f);
       if (job) { const g = job.f; abort(); if (fields.has(g.id)) { g.queued = true; jobs.unshift(g); } }
       f.id = id;
@@ -198,6 +201,36 @@ export function createNavGrid(physics, bounds, seeds) {
         begin(f);
       }
       budget = run(budget);
+    }
+  }
+
+  /**
+   * Rutas alternativas desde `starts` hasta `goal`: la ruta k evita los pasillos de las 0..k-1. Solo cambia el
+   * coste, así que siempre hay camino. { count, radius (m), cost (por paso; un paso recto son 10), free (m) }.
+   */
+  function buildLanes(starts, goal, { count, radius, cost, free }) {
+    const m = Math.ceil(radius / CELL);
+    for (let k = 1; k < count; k++) {
+      const f = field('lane', goal[0], goal[2], goal[1], k - 1), pen = lanes[k - 1].slice(), hit = new Uint8Array(N);
+      for (const s of starts) {
+        let n = nearest(s[0], s[2], 10, f, s[1]);
+        for (let step = 0; n >= 0 && step < 2000 && f.dist[n] > 0; step++) {
+          const x = cxOf(cell[n]), z = czOf(cell[n]);
+          if (Math.hypot(x - goal[0], z - goal[2]) > free && Math.hypot(x - s[0], z - s[2]) > free * 0.6) {
+            for (let dz = -m; dz <= m; dz++) for (let dx = -m; dx <= m; dx++) {
+              const c = idx(x + dx * CELL, z + dz * CELL);
+              if (c >= 0 && dx * dx + dz * dz <= m * m) for (let q = first[c]; q >= 0; q = sib[q]) if (Math.abs(h[q] - h[n]) < 1.5) hit[q] = 1;
+            }
+          }
+          let best = n;
+          for (let j = 0; j < 8; j++) { const q = fwd[n * 8 + j]; if (q >= 0 && f.dist[q] < f.dist[best]) best = q; }
+          if (best === n) break;
+          n = best;
+        }
+      }
+      for (let n = 0; n < N; n++) if (hit[n]) pen[n] = Math.min(120, pen[n] + cost);
+      lanes.push(pen);
+      fields.delete('lane');
     }
   }
 
@@ -239,7 +272,8 @@ export function createNavGrid(physics, bounds, seeds) {
   }
 
   return {
-    field, next, nearest, setObstacles, update,
+    field, next, nearest, setObstacles, update, buildLanes,
+    get lanes() { return lanes.length; },
     drop(id) { fields.delete(id); },
     /** ¿Hay camino desde (x, y, z) hasta el objetivo del campo? */
     reaches(f, x, z, y) { const n = nodeIn(idx(x, z), y); return n >= 0 && f.dist[n] !== INF; },

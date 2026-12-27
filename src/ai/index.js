@@ -11,6 +11,7 @@ import { createShield, placeShield } from './shield.js';
 import { createMole } from './mole.js';
 import { createRam } from './ram.js';
 import { createDrone, placeDrone } from './drone.js';
+import { createSoldier, stepGait } from './soldier.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -23,7 +24,7 @@ const RES = [Object.freeze({ killed: false }), Object.freeze({ killed: true })];
 
 export default function create() {
   let game = null, cfg = null, physics = null, combat = null, render = null, nav = null;
-  let level = null, mole = null, ram = null, drone = null;
+  let level = null, mole = null, ram = null, drone = null, soldier = null;
   const list = [];
   const booms = [];           // explosiones pendientes (Explosivos abatidos), fuera de la cadena de daño
   const offs = [];
@@ -31,6 +32,8 @@ export default function create() {
   const dmgOf = (e) => scale.damage * (e.cfg.boss ? scale.bossDamage : 1);
   const coverSpots = [];
   let nextId = 1;
+  let lane = 0, laneLeft = 0;   // ruta del grupo que está entrando y cuántos quedan por asignarle
+  let turns = 3, shooters = 0;   // turnos de ataque: máximo y ocupados en este paso
   let hunt = false;           // quedan los últimos de la oleada: los Tiradores van a por el jugador
   const fx = { type: null, pos: null, dir: null, end: null, color: undefined, decal: true, size: 1 };
   const muzzleColor = 0xff6040;
@@ -40,6 +43,20 @@ export default function create() {
   function emitFx(type, pos, dir, color, size = 1) {
     fx.type = type; fx.pos = pos; fx.dir = dir; fx.end = null; fx.color = color; fx.size = size; fx.decal = false;
     game.events.emit('fx:spawn', fx);
+  }
+
+  /** Ruta para el que entra: grupos pequeños seguidos comparten la suya. */
+  function pickLane(c) {
+    if (c.sway === 0) return 0;
+    // Los que flanquean nunca van por la ruta corta
+    if (c.flank && nav.lanes > 1) return 1 + Math.floor(rnd() * (nav.lanes - 1));
+    if (laneLeft-- > 0) return lane;
+    const L = cfg.lanes;
+    let r = rnd();
+    lane = 0;
+    while (lane < nav.lanes - 1 && (r -= L.weights[lane]) > 0) lane++;
+    laneLeft = Math.round(range(L.group)) - 1;
+    return lane;
   }
 
   // ── Alta y baja ─────────────────────────────────────────────────────────
@@ -61,6 +78,9 @@ export default function create() {
       mode: 'advance', modeT: 0, prefer: c.prefer ? range(c.prefer) : 0, cover: null,
       cdT: 0.5 + rnd(), windT: 0, burst: 0, shotT: 0, cd2: 2 + rnd() * 2, cd3: 6 + rnd() * 3, strafe: rnd() < 0.5 ? -1 : 1,
       wayT: 0, wayX: pos[0], wayZ: pos[2], hasWay: false, stuckT: 0, stuckX: pos[0], stuckZ: pos[2], stuckN: 0,
+      lane: opts.lane === undefined ? pickLane(c) : opts.lane, sway: range(cfg.sway.amp) * (c.sway === undefined ? 1 : c.sway), swayW: (Math.PI * 2) / range(cfg.sway.period), swayP: rnd() * 6.3,
+      turnT: 0, gait: rnd(), gaitK: 0, legYaw: 0, lowK: 0, kickT: 0, peek: false, peekT: 0, peeks: 0, blind: 0, fired: false, lastSpot: null, thinkT: undefined, strafeT: 0,
+      pace: 1, paceT: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: 1, boundT: range(cfg.bound.every),
       fixed: !!opts.fixed, hurtBy: null, hurtT: 0,
       // Estados
       slowT: 0, slowK: 0, frozenT: 0, freezeCd: 0, stunT: 0, burnT: 0, burnDps: 0, burnSrc: null, shielded: type === 'matriarca',
@@ -103,7 +123,10 @@ export default function create() {
     }
     e.hp -= dmg;
     e.flash = 0.08;
-    if (info.source && info.source.pos && info.source.team === 'player') { e.hurtBy = info.source; e.hurtT = 2; }
+    if (info.source && info.source.pos && info.source.team === 'player') {
+      e.hurtBy = info.source; e.hurtT = 2;
+      if (c.dodge && e.dodgeCd <= 0 && !e.low) { e.dodgeT = cfg.dodge.time; e.dodgeCd = range(cfg.dodge.cooldown); e.dodgeDir = rnd() < 0.5 ? -1 : 1; e.swayP += 2; }
+    }
     if (e.guard) {
       // Bajan el escudo: las explosiones y castigarle las piernas (la patada ya aturde).
       if (info.weaponId === 'explosion') e.stunT = Math.max(e.stunT, c.blastOpen);
@@ -139,7 +162,7 @@ export default function create() {
     if (e.buried) { for (const b of e.hitboxes) { b.min.set(x, -99, z); b.max.set(x, -99, z); } return; }
     if (e.cfg.flying) { placeDrone(e); return; }
     const c = e.cfg;
-    const r = c.radius, h = e.low ? c.height * 0.62 : c.height;
+    const r = c.radius, h = !e.low ? c.height : c.human ? c.height - cfg.human.kneelDrop : c.height * 0.62;
     const hs = c.boss ? 0.42 : e.type === 'brute' ? 0.24 : 0.17;
     const fx_ = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
     const off = e.type === 'runner' ? 0.45 : e.type === 'brute' ? 0.36 : e.type === 'ariete' ? 0.7 : e.type === 'mole' ? 0.5 : e.type === 'coloso' ? 0.4 : 0;
@@ -239,7 +262,16 @@ export default function create() {
   /** Ángulo (rad) entre hacia dónde mira y su objetivo. */
   const facing = (e) => Math.abs(wrap(Math.atan2(-(e.target.pos.x - e.pos.x), -(e.target.pos.z - e.pos.z)) - e.yaw));
 
-  const targetField = (t) => nav.field(t.kind === 'player' ? 'player' : t.id, t.pos.x, t.pos.z, t.pos.y);
+  const PLAYER_FIELDS = ['player', 'player1', 'player2', 'player3', 'player4', 'player5'];
+const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
+  /** Campo hacia el objetivo. Las rutas alternativas son para lejos: solo siguen al jugador a saltos de `lanes.follow` m. */
+  function targetField(t, lane = 0) {
+    if (t.kind !== 'player') return nav.field(t.id, t.pos.x, t.pos.z, t.pos.y);
+    if (lane <= 0) return nav.field(PLAYER_FIELDS[0], t.pos.x, t.pos.z, t.pos.y);
+    const g = laneGoal[lane];
+    if (g.distanceTo(t.pos) > cfg.lanes.follow) g.copy(t.pos);
+    return nav.field(PLAYER_FIELDS[lane], g.x, g.z, g.y, lane);
+  }
   /** Recoloca en la celda más cercana desde la que SÍ hay camino al objetivo (hay islas: torre, tejados). */
   function relocate(e, x, z) {
     const n = nav.nearest(x, z, 24, targetField(e.target), e.pos.y);
@@ -252,12 +284,36 @@ export default function create() {
     e.wayT -= dt;
     if (e.wayT <= 0) {
       e.wayT = 0.12 + rnd() * 0.06;
-      const f = targetField(t);
+      // Cerca deja su ruta por la corta; con margen, para no dudar entre las dos en el límite
+      const far = Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z);
+      if (far < cfg.lanes.near) e.direct = true; else if (far > cfg.lanes.near + cfg.lanes.margin) e.direct = false;
+      const f = targetField(t, e.direct ? 0 : e.lane);
       const n = f && nav.next(f, e.pos.x, e.pos.z, e.pos.y);
-      if (n && n.ok) { e.wayX = n.x; e.wayZ = n.z; e.pathD = n.dist; e.hasWay = true; }
+      if (n && n.ok) {
+        e.wayX = n.x; e.wayZ = n.z; e.pathD = n.dist; e.hasWay = true;
+        // Vaivén: apunta a un lado del camino, más cuanto más lejos del objetivo; nunca fuera de lo transitable
+        const S = cfg.sway, k = Math.min(1, Math.max(0, (Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) - S.fade[0]) / (S.fade[1] - S.fade[0])));
+        const o = e.stuckN ? 0 : e.sway * k * Math.sin(e.bornT * e.swayW + e.swayP);
+        const dx = n.x - e.pos.x, dz = n.z - e.pos.z, d = Math.hypot(dx, dz);
+        if (o && d > 0.3) {
+          const ox = (-dz / d) * o, oz = (dx / d) * o;
+          if (nav.walkableAt(n.x + ox, n.z + oz, e.pos.y) && nav.walkableAt(e.pos.x + dx * 0.5 + ox, e.pos.z + dz * 0.5 + oz, e.pos.y)) { e.wayX += ox; e.wayZ += oz; }
+        }
+      }
       else { e.wayX = t.pos.x; e.wayZ = t.pos.z; e.pathD = 99; }
+      // De cerca y sin nada en medio, directo a él: el campo puede ir medio segundo por detrás
+      const tx = t.pos.x - e.pos.x, tz = t.pos.z - e.pos.z;
+      if (e.los && !e.stuckN && Math.hypot(tx, tz) < cfg.direct && Math.abs(t.pos.y - e.pos.y) < 0.5 && nav.walkableAt(e.pos.x + tx * 0.3, e.pos.z + tz * 0.3, e.pos.y)
+        && nav.walkableAt(e.pos.x + tx * 0.6, e.pos.z + tz * 0.6, e.pos.y) && nav.walkableAt(t.pos.x, t.pos.z, e.pos.y)) { e.wayX = t.pos.x; e.wayZ = t.pos.z; }
     }
-    walk(e, e.wayX, e.wayZ, speedOf(e) * mult, dt, face);
+    if (e.dodgeT > 0) {                        // quiebro lateral al recibir un disparo
+      const dx = e.wayX - e.pos.x, dz = e.wayZ - e.pos.z, d = Math.hypot(dx, dz) || 1, sx = (-dz / d) * e.dodgeDir, sz = (dx / d) * e.dodgeDir;
+      if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) { walk(e, e.pos.x + sx * 2 + dx / d, e.pos.z + sz * 2 + dz / d, speedOf(e) * cfg.dodge.speed, dt, false); return; }
+      e.dodgeT = 0;
+    }
+    e.paceT -= dt;
+    if (e.paceT <= 0) { e.paceT = range(cfg.pace.every); e.pace = e.sway ? range(cfg.pace.range) : 1; }
+    walk(e, e.wayX, e.wayZ, speedOf(e) * mult * e.pace, dt, face);
     // Atascado: recolocar en la celda transitable más cercana tras varios intentos.
     e.stuckT += dt;
     if (e.stuckT > 1.6) {
@@ -278,19 +334,39 @@ export default function create() {
       const x = (c.a[0] + c.b[0]) / 2 + c.normal[0] * 0.55, z = (c.a[1] + c.b[1]) / 2 + c.normal[1] * 0.55;
       const y = nav.heightAt(x, z, c.baseY);
       if (!(y === y) || Math.abs(y - c.baseY) > 0.4) continue;
-      coverSpots.push({ x, y, z, nx: c.normal[0], nz: c.normal[1], by: null });
+      coverSpots.push({ x, y, z, nx: c.normal[0], nz: c.normal[1], px: x, pz: z, low: true, by: null });
+    }
+    // Coberturas altas: en cada esquina, escondido tras la pared y asomado por fuera
+    for (const c of level.data.coverEdges) {
+      if (c.height !== 'high' || c.len < 1) continue;
+      const ux = (c.b[0] - c.a[0]) / c.len, uz = (c.b[1] - c.a[1]) / c.len;
+      for (const [ex, ez, o] of [[c.a[0], c.a[1], 1], [c.b[0], c.b[1], -1]]) {
+        if (o < 0 && c.len < 1.7) break;                    // pared estrecha: solo cabe uno escondido
+        const bx = ex + c.normal[0] * 0.55, bz = ez + c.normal[1] * 0.55;
+        const x = bx + ux * o * 0.45, z = bz + uz * o * 0.45, px = bx - ux * o * 0.55, pz = bz - uz * o * 0.55;
+        const y = nav.heightAt(x, z, c.baseY), py = nav.heightAt(px, pz, c.baseY);
+        if (!(Math.abs(y - c.baseY) <= 0.4) || !(Math.abs(py - y) <= 0.2)) continue;
+        coverSpots.push({ x, y, z, nx: c.normal[0], nz: c.normal[1], px, pz, low: false, by: null });
+      }
     }
   }
   function releaseCover(e) { if (e.cover) { e.cover.by = null; e.cover = null; } }
-  function findCover(e) {
-    const t = e.target;
-    let best = null, bd = cfg.coverSearch;
+  /** ¿Se llega andando en línea recta? (van a la cobertura sin buscar camino) */
+  function clearWalk(e, s) {
+    for (let k = 1; k <= 3; k++) if (!nav.walkableAt(e.pos.x + (s.x - e.pos.x) * k / 4, e.pos.z + (s.z - e.pos.z) * k / 4, e.pos.y)) return false;
+    return true;
+  }
+  /** Cobertura libre cercana que lo separe del objetivo. `gain`: metros que debe acercarlo. */
+  function findCover(e, gain = 0) {
+    const t = e.target, now = gain ? Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) : 0;
+    let best = null, bd = gain ? cfg.coverSearch * 1.5 : cfg.coverSearch;
     for (const s of coverSpots) {
-      if (s.by) continue;
+      if (s.by || !s.low) continue;
       const d = Math.hypot(s.x - e.pos.x, s.z - e.pos.z);
       if (d >= bd || Math.abs(s.y - e.pos.y) > 0.5) continue;
       const tx = t.pos.x - s.x, tz = t.pos.z - s.z, td = Math.hypot(tx, tz);
-      if (td < 6 || td > 26 || (tx * s.nx + tz * s.nz) / td > -0.45) continue;   // la caja queda entre ambos
+      if (td < 6 || td > (gain ? now - gain : 26) || (tx * s.nx + tz * s.nz) / td > -0.45) continue;   // la caja queda entre ambos
+      if (!clearWalk(e, s)) continue;
       best = s; bd = d;
     }
     return best;
@@ -305,6 +381,7 @@ export default function create() {
     e.aimPitch = Math.atan2(_dir.y, Math.hypot(_dir.x, _dir.z));
     // Objetivo en movimiento = más dispersión (premia moverse).
     const mv = t.move ? Math.min(1.6, (t.move.speed || 0) / 3.5) : 0;
+    e.kickT = cfg.human.kickTime;
     emitFx('muzzle', _muzzle, null, color);
     combat.hitscan(e, _muzzle, _dir, rangeM, damage * scale.damage, spread * (1 + mv), color, fortMult);
     game.events.emit('enemy:fired', e);
@@ -321,6 +398,7 @@ export default function create() {
   /** Ráfagas con pausa. Devuelve true mientras apunta o dispara. */
   function stepBurst(e, dt) {
     const c = e.cfg;
+    e.turnT = 0.25;                            // conserva su turno mientras siga apuntando o disparando
     if (e.burst > 0) {
       e.aimK = Math.min(1, e.aimK + dt * 6);
       e.windT -= dt;
@@ -334,7 +412,9 @@ export default function create() {
       return true;
     }
     e.cdT -= dt;
-    if (e.cdT <= 0) { e.burst = c.burst; e.windT = c.windup; e.shotT = 0; return true; }
+    if (e.cdT <= 0) {
+      if (e.target.kind === 'player' && !c.boss) { if (shooters >= turns) { e.cdT = range(cfg.turns.wait); return false; } shooters++; }
+      e.burst = c.burst; e.windT = c.windup; e.shotT = 0; return true; }
     return false;
   }
 
@@ -342,6 +422,7 @@ export default function create() {
   const behaviors = {
     mole(e, dt, dist) { mole.step(e, dt, dist); },
     drone(e, dt, dist) { drone(e, dt, dist); },
+    soldier(e, dt, dist) { soldier(e, dt, dist); },
     ariete(e, dt, dist) { ram.step(e, dt, dist); },
 
     ranged(e, dt, dist) {
@@ -355,31 +436,39 @@ export default function create() {
           else setMode(e, 'fight', 3 + rnd() * 4);
           return;
         }
+        // De lejos avanza a saltos entre coberturas
+        e.boundT -= dt;
+        if (e.boundT <= 0) {
+          e.boundT = range(cfg.bound.every);
+          const s = c.useCover && e.los && e.target.kind === 'player' && dist < cfg.bound.maxDist ? findCover(e, cfg.bound.gain) : null;
+          if (s) { s.by = e; e.cover = s; e.bounding = true; setMode(e, 'toCover', 4); return; }
+        }
         if (e.los && dist < e.prefer * 1.5 && stepBurst(e, dt)) { halt(e, dt); faceTarget(e, dt); return; }
         advance(e, dt);
         return;
       }
       if (e.mode === 'toCover') {
         walk(e, e.cover.x, e.cover.z, speedOf(e) * 1.25, dt);
-        if (Math.hypot(e.cover.x - e.pos.x, e.cover.z - e.pos.z) < 0.3) setMode(e, 'fight', 6 + rnd() * 5);
-        else if (e.modeT <= 0) { releaseCover(e); setMode(e, 'fight', 3); }
+        if (Math.hypot(e.cover.x - e.pos.x, e.cover.z - e.pos.z) < 0.3) { setMode(e, 'fight', e.bounding ? range(cfg.bound.hold) : 6 + rnd() * 5); }
+        else if (e.modeT <= 0) { releaseCover(e); e.bounding = false; setMode(e, 'fight', 3); }
         return;
       }
       // fight
       faceTarget(e, dt);
-      const firing = stepBurst(e, dt);
+      const firing = e.los && stepBurst(e, dt);   // sin tiro no gasta un turno
       e.low = !!e.cover && !firing;
-      if (!e.cover && !firing) {
+      if (!e.cover) {
         // Desplazamiento lateral corto entre ráfagas
         const sx = Math.cos(e.yaw) * e.strafe, sz = -Math.sin(e.yaw) * e.strafe;
-        if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e) * 0.5, dt, false);
+        if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e) * (firing ? cfg.strafeFire : 0.55), dt, false);
         else { e.strafe = -e.strafe; halt(e, dt); }
       } else halt(e, dt);
-      e.noLosT = e.los || e.low ? 0 : e.noLosT + dt;
-      if (e.modeT <= 0 || e.noLosT > 1.2 || dist > e.prefer * 1.8 || (e.cover && dist < 4)) {
+      e.noLosT = e.los ? 0 : e.noLosT + dt;
+      if (e.modeT <= 0 || e.noLosT > 1.2 || dist > Math.max(e.prefer * 1.8, e.cover ? cfg.bound.maxDist : 0) || (e.cover && dist < 4)) {
         releaseCover(e); e.low = false; e.noLosT = 0; e.strafe = rnd() < 0.5 ? -1 : 1;
         // Presiona: cada vez pelea más cerca
-        e.prefer = Math.max(5, e.prefer * 0.75);
+        if (!e.bounding) e.prefer = Math.max(5, e.prefer * 0.75);
+        e.bounding = false;
         setMode(e, 'advance');
       }
     },
@@ -595,6 +684,8 @@ export default function create() {
     if (e.hurtT > 0) e.hurtT -= dt;
     if (e.slowT > 0) e.slowT -= dt;
     if (e.freezeCd > 0) e.freezeCd -= dt;
+    if (e.dodgeCd > 0) e.dodgeCd -= dt;
+    if (e.dodgeT > 0) e.dodgeT -= dt;
     if (e.burnT > 0) {
       e.burnT -= dt;
       e.burnAcc = (e.burnAcc || 0) + dt;
@@ -635,6 +726,7 @@ export default function create() {
     const sp = Math.hypot(e.vel.x, e.vel.z);
     e.moveK += (Math.min(1, sp / 2) - e.moveK) * Math.min(1, dt * 10);
     e.animPhase += sp * dt * (e.cfg.boss ? 1.4 : 2.6);
+    if (e.cfg.human) stepGait(e, dt, sp, cfg.human);
     if (!(e.burst > 0) && e.cfg.ai === 'ranged') e.aimK += ((e.mode === 'fight' && !e.low ? 0.8 : 0.3) - e.aimK) * Math.min(1, dt * 6);
     if (e.type === 'mole') {
       const k = e.buried ? 1 : e.mode === 'dig' ? 1 - e.windT / e.cfg.digTime : 0;
@@ -670,9 +762,14 @@ export default function create() {
       physics = g.service('physics'); combat = g.service('combat'); level = g.service('level');
       const d = level.data;
       const seeds = [...d.spawns.slice().reverse().map((s) => s.pos), d.playerStart.pos];
+      soldier = createSoldier({ cfg, rnd, range, nav: () => nav, coverSpots, isHunting: () => hunt,
+        canSee: (x, y, z, t) => physics.lineOfSight(_a.set(x, y + cfg.muzzleY, z), targetCenter(t, _b)),
+        helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover, clearWalk } });
       drone = createDrone({ rnd, range, nav: () => nav, speedOf, helpers: { walk, halt, faceTarget, advance, stepBurst, setMode } });
       ram = createRam({ game: g, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } });
       nav = createNavGrid(physics, d.bounds, seeds);
+      nav.buildLanes(d.spawns.map((s) => s.pos), (d.hordeStart || d.playerStart).pos, cfg.lanes);
+      for (let k = 0; k < nav.lanes; k++) nav.field(PLAYER_FIELDS[k], ...(d.hordeStart || d.playerStart).pos.filter((_, i) => i !== 1), d.playerStart.pos[1], k);   // sin tirón en la primera oleada
       buildCoverSpots();
       mole = createMole({ game: g, combat, physics, scale, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, melee: behaviors.melee } });
       render = createEnemyRender(g);
@@ -687,13 +784,15 @@ export default function create() {
       offs.push(g.events.on('combat:explosion', ({ pos, radius, source }) => {
         if (source && source.team === 'player') for (const e of list) if (e.buried) mole.blastOut(e, pos, radius);
       }));
-      offs.push(g.events.on('wave:started', () => { hunt = false; }));
+      offs.push(g.events.on('wave:started', ({ n }) => { hunt = false; turns = Math.min(cfg.turns.max, Math.round(cfg.turns.base + cfg.turns.perWave * n)); }));
       offs.push(g.events.on('wave:last', () => { hunt = true; }));
       offs.push(g.events.on('game:state', ({ state }) => { if (state === 'menu') api.clear(); }));
       if (g.debug.enabled) g.debug.register('enemies', api);
     },
     fixedUpdate(dt) {
       nav.update(cfg.navBudget);
+      shooters = 0;
+      for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.turnT > 0) e.turnT -= dt; else if (e.burst > 0 && !e.cfg.boss) e.burst = 0;   /* ráfaga interrumpida: pierde el turno */ if (e.alive && e.burst > 0 && e.turnT > 0 && !e.cfg.boss && e.target && e.target.kind === 'player') shooters++; }
       for (let i = 0; i < list.length; i++) stepEnemy(list[i], dt);
       physics.separateAgents(list.filter(isAlive));
       for (let i = list.length - 1; i >= 0; i--) {

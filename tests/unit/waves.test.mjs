@@ -37,6 +37,31 @@ test('jefes cada 5 oleadas y doble jefe en la 50', () => {
   }
 });
 
+test('la infantería es la parte principal desde la primera oleada y los robots siguen', () => {
+  for (let n = 1; n <= 50; n++) {
+    const m = {}; let total = 0, inf = 0;
+    for (let i = 0; i < 40; i++) for (const t of W.composeWave(n, H, T, createRng(i * 53 + n))) { if (T[t].boss) continue; total++; m[t] = 1; if (T[t].human) inf++; }
+    assert.ok(inf / total > 0.45 && inf / total < 0.8, `oleada ${n}: ${(inf / total).toFixed(2)}`);
+    for (const t in T) if (!T[t].boss && T[t].from <= n && (n % 5 || T[t].cost <= H.bossEscortMaxCost)) assert.ok(m[t], `${t} no sale en la ${n}`);
+  }
+});
+
+test('los grupos entran enteros: `left` cuenta hacia atrás y ningún jefe los parte', () => {
+  for (let n = 1; n <= 50; n++) for (let seed = 0; seed < 6; seed++) {
+    const w = W.composeWave(n, H, T, createRng(n * 13 + seed));
+    assert.equal(w.left.length, w.length);
+    w.forEach((t, i) => { if (w.left[i] > 1) { assert.equal(w.left[i + 1], w.left[i] - 1, `oleada ${n}`); assert.ok(!T[w[i + 1]].boss, 'jefe en medio'); } });
+    assert.ok(w.left.some((x) => x >= 3), `hay escuadras en la ${n}`);
+  }
+});
+
+test('volumen: más enemigos y más vivos a la vez en cada tramo, sin pasar del tope', () => {
+  assert.equal(H.maxAliveCap, 48);
+  assert.ok(H.maxAliveCap + 8 <= config.enemies.maxPerType, 'caben en un lote de dibujo aunque sean todos iguales');
+  for (let n = 2; n <= 50; n++) { assert.ok(W.sizeOf(n, H) > W.sizeOf(n - 1, H)); assert.ok(W.maxAliveOf(n, H) >= W.maxAliveOf(n - 1, H)); }
+  assert.ok(W.sizeOf(1, H) >= 18 && W.sizeOf(50, H) >= 190);
+});
+
 test('los 3 jefes se turnan y ninguno sale antes de su oleada', () => {
   const seen = new Set();
   for (let n = 5; n < 50; n += 5) for (const b of W.bossesOf(n, H)) { seen.add(b); assert.ok(T[b].from <= n, `${b} en la ${n}`); }

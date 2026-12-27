@@ -632,10 +632,16 @@ const config = {
     recapTime: 4,             // s de aviso «oleada superada» antes de la preparación
     startPoints: 1000,
     // Enemigos de la oleada N: base + perWave·N (siempre más que en la anterior); los jefes van aparte
-    sizeBase: 11, sizePerWave: 2.4,
+    sizeBase: 16, sizePerWave: 3.7,
+    // Escuadras: entran juntas y por la misma puerta; ocupan tantos huecos como miembros
+    squads: [
+      { from: 1, weight: 4, members: ['rifleman', 'rifleman', 'assault'] },
+      { from: 3, weight: 3.4, members: ['rifleman', 'assault', 'rifleman', 'assault'] },
+      { from: 6, weight: 2.4, members: ['assault', 'assault', 'assault'] },
+    ],
     bossEscortMaxCost: 1.2,   // la escolta de un jefe es numerosa pero ligera: solo tipos con cost ≤ esto
-    maxAliveBase: 9, maxAlivePerWave: 0.6, maxAliveCap: 32,
-    spawnIntervalStart: 1.3, spawnIntervalMin: 0.35, spawnIntervalPerWave: 0.03, packInterval: 0.15,
+    maxAliveBase: 13, maxAlivePerWave: 0.9, maxAliveCap: 48,
+    spawnIntervalStart: 1, spawnIntervalMin: 0.22, spawnIntervalPerWave: 0.03, packInterval: 0.15,
     // Escalado por oleada (se multiplica por la dificultad)
     hpPerWave: 0.055, damagePerWave: 0.016, speedPerWave: 0.004,
     bonusBase: 300, bonusPerWave: 50, bonusNoLoss: 0.25,
@@ -654,16 +660,30 @@ const config = {
 
   // ── enemies (ai-engineer) — GDD §8. targets: peso base por tipo de objetivo (§9) ─
   enemies: {
-    maxPerType: 48,
+    maxPerType: 60,
     retarget: 0.5, hysteresis: 1.2, losInterval: 0.2, flinchFraction: 0.3, flinchTime: 0.35,
     corpseTime: 1.6, spawnTime: 0.6, turnRate: 9, coverSearch: 8, muzzleY: 1.35,
     navBudget: 12000,         // nodos de navegación recalculados por paso fijo (reparte el coste en mapas grandes)
+    // Turnos de ataque: cuántos pueden disparar a la vez AL JUGADOR (los demás se mueven, se cubren o esperan)
+    turns: { base: 3, perWave: 0.05, max: 5, wait: [0.15, 0.4] },
+    // Cuerpo de los soldados (src/ai/humanRig.js): zancadas (m por ciclo), inclinación al correr y arma respecto al pecho
+    human: { walkSpeed: 1.7, runSpeed: 4.4, walkStride: 1.5, runStride: 3.1, lean: 0.2, kneelDrop: 0.54, kick: 0.05, kickTime: 0.08,
+      gun: { ready: [0.1, 0.0, -0.24], readyRot: [-0.55, 0.5, 0.1], aim: [0.13, 0.2, -0.28], aimRot: [0, 0, 0], grip: [0, -0.04, 0.05], support: [-0.01, 0.0, -0.3] } },
+    // Rutas alternativas por mapa: cada grupo sigue una. cost = recargo por paso en los pasillos ya usados (recto = 10)
+    lanes: { count: 4, radius: 3, cost: 9, free: 9, near: 9, margin: 5, follow: 3, weights: [0.31, 0.25, 0.23, 0.21], group: [2, 4] },
+    // Avance irregular: vaivén lateral (m, s), cambios de ritmo y quiebro al recibir un disparo
+    sway: { amp: [0.5, 1.7], period: [3.5, 7], fade: [3, 9] },
+    pace: { range: [0.8, 1.2], every: [1.2, 3] },
+    dodge: { time: 0.42, speed: 1.25, cooldown: [1.6, 3] },
+    direct: 4.5,              // m: a esta distancia, y sin obstáculos, va directo al objetivo
+    strafeFire: 0.35,         // fracción de la velocidad al andar de lado mientras dispara
+    bound: { every: [2.5, 6], maxDist: 38, gain: 3, hold: [1.6, 3.4] },   // salto de cobertura en cobertura: s, m, m que debe ganar, s
     elevatedReach: 2.4,       // m de altura extra que alcanza el cuerpo a cuerpo (nadie está a salvo subido a una caja)
     types: {
-      grunt: { name: 'Rasero', ai: 'ranged', hp: 110, speed: 3.4, radius: 0.42, height: 1.8, points: 50, cost: 1, from: 1, weight: 10,
+      grunt: { name: 'Rasero', ai: 'ranged', dodge: true, hp: 110, speed: 3.4, radius: 0.42, height: 1.8, points: 50, cost: 1, from: 1, weight: 5.5,
         prefer: [8, 17], damage: 5, burst: 5, fireRate: 7, pause: [1.2, 2.2], windup: 0.35, spread: 2.4 * DEG, range: 45, useCover: true,
         targets: { player: 1, turret: 0.7, sentry: 0.7, decoy: 0.7, barrier: 0 } },
-      runner: { name: 'Corredor', ai: 'melee', hp: 55, speed: 6.2, radius: 0.36, height: 1.5, points: 30, cost: 0.6, from: 1, weight: 7,
+      runner: { name: 'Corredor', ai: 'melee', dodge: true, hp: 55, speed: 6.2, radius: 0.36, height: 1.5, points: 30, cost: 0.6, from: 1, weight: 6,
         damage: 12, reach: 1.5, windup: 0.28, attackCd: 0.9,
         targets: { player: 1, turret: 0.45, sentry: 0.45, decoy: 0.7, barrier: 0 } },
       sniper: { name: 'Tirador', ai: 'sniper', hp: 95, speed: 3, radius: 0.38, height: 1.9, points: 80, cost: 2, from: 3, weight: 1.6, max: 3,
@@ -671,12 +691,12 @@ const config = {
         // Tras disparar cambia de sitio (s) y se acerca (×closeIn, mín. minRange); al final de la oleada va a por ti (huntRange)
         reposition: [0.9, 1.6], closeIn: 0.85, minRange: 14, huntRange: 11, pause: [2.6, 4], spread: 0.25 * DEG, range: 90,
         targets: { player: 1.4, turret: 0.6, sentry: 0.8, decoy: 0.25, barrier: 0 } },
-      brute: { name: 'Bruto', ai: 'brute', hp: 620, speed: 2.6, radius: 0.62, height: 2.4, points: 200, cost: 4, from: 7, weight: 1.5, armor: 0.15,
+      brute: { name: 'Bruto', ai: 'brute', sway: 0.4, hp: 620, speed: 2.6, radius: 0.62, height: 2.4, points: 200, cost: 4, from: 7, weight: 1.5, armor: 0.15,
         damage: 30, reach: 2.2, windup: 0.5, attackCd: 1.4, fortMult: 3,
         shotDamage: 7, pellets: 6, shotSpread: 5 * DEG, shotRange: 13, shotCd: 2.6,
         targets: { player: 0.8, turret: 1.3, sentry: 1.3, decoy: 1, barrier: 1 } },
       // Escudo: para las balas de frente; quedan al aire las piernas (bajo `gap`), los costados y la espalda.
-      shielder: { name: 'Escudero', ai: 'shield', hp: 170, speed: 2.3, radius: 0.45, height: 1.9, points: 120, cost: 2.5, from: 6, weight: 1.1, max: 3,
+      shielder: { name: 'Escudero', ai: 'shield', sway: 0.4, hp: 170, speed: 2.3, radius: 0.45, height: 1.9, points: 120, cost: 2.5, from: 6, weight: 1.1, max: 3,
         turn: 0.9,             // rad/s: gira despacio, se le puede rodear de cerca
         shield: { width: 1.04, thick: 0.12, gap: 0.72, top: 1.98, forward: 0.52, segments: 4 },
         legBreak: 0.35,        // fracción de su vida en daño a las piernas que lo hace tropezar
@@ -685,7 +705,7 @@ const config = {
         bash: 18, reach: 1.7, bashWindup: 0.5, attackCd: 1.8, fortMult: 1.5,
         targets: { player: 1, turret: 0.9, sentry: 1, decoy: 0.8, barrier: 0 } },
       // Topo: bajo tierra es invulnerable pero deja rastro; sale con aviso, golpea alrededor y se queda aturdido.
-      mole: { name: 'Topo', ai: 'mole', hp: 150, speed: 3.2, radius: 0.42, height: 1.5, points: 100, cost: 2.2, from: 9, weight: 1, max: 3,
+      mole: { name: 'Topo', ai: 'mole', sway: 0, hp: 150, speed: 3.2, radius: 0.42, height: 1.5, points: 100, cost: 2.2, from: 9, weight: 1, max: 3,
         tunnelSpeed: 5, tunnelMin: 1.5, tunnelMax: 20, trail: 0.12,   // m/s, s, s y s entre nubes de polvo
         riseDist: 1.5, riseTime: 0.95, riseDamage: 26, blast: 2.3, blastHeight: 2.4,
         daze: 1.3, fightTime: 5, digTime: 1, blastOut: 2,             // s aturdido al salir / arriba / hundiéndose / si lo saca una explosión
@@ -696,19 +716,32 @@ const config = {
         flying: true, alt: 1.55, bodyHalf: 0.2, orbitSpeed: 0.6, turnEvery: [1, 2.4],
         prefer: [6, 10], damage: 4, burst: 1, fireRate: 4, pause: [1.7, 2.8], windup: 0.3, spread: 2.2 * DEG, range: 30,
         targets: { player: 1.2, turret: 0.6, sentry: 0.6, decoy: 0.8, barrier: 0 } },
+      // Infantería «Guardia Férrea»: humanos con arma. Entran en escuadras (config.horde.squads).
+      rifleman: { name: 'Fusilero', ai: 'soldier', human: true, hp: 60, speed: 3.9, radius: 0.36, height: 1.8, points: 28, cost: 0.9, from: 1, weight: 0,
+        prefer: [14, 21], preferMin: 10, push: 0.88, engage: 40, coverChance: 0.95, think: [0.6, 1.4],
+        spotRange: 13, spotMin: 5.5, spotGain: 2, hide: [0.9, 1.9], peekMax: 1.8, peeks: 3, holdMax: 11,
+        openTime: [2, 3.5], openMove: 0.6, fireMove: 0.45, strafeEvery: [0.9, 1.8],
+        damage: 3, burst: 4, fireRate: 8, pause: [1, 1.8], windup: 0.32, spread: 2.6 * DEG, range: 50, dodge: true,
+        targets: { player: 1.1, turret: 0.7, sentry: 0.7, decoy: 0.7, barrier: 0 } },
+      assault: { name: 'Asaltante', ai: 'soldier', human: true, flank: true, hp: 46, speed: 4.9, radius: 0.36, height: 1.8, points: 28, cost: 0.9, from: 1, weight: 0,
+        prefer: [7, 10], preferMin: 5.5, push: 0.9, engage: 26, coverChance: 0.45, think: [0.8, 1.8],
+        spotRange: 10, spotMin: 4.5, spotGain: 4, hide: [0.4, 0.9], peekMax: 1.3, peeks: 1, holdMax: 5,
+        openTime: [3, 5], openMove: 0.85, fireMove: 0.7, strafeEvery: [0.6, 1.4],
+        damage: 2.5, burst: 6, fireRate: 12, pause: [1.1, 1.9], windup: 0.25, spread: 4.5 * DEG, range: 26, dodge: true,
+        targets: { player: 1.3, turret: 0.5, sentry: 0.6, decoy: 0.7, barrier: 0 } },
       exploder: { name: 'Explosivo', ai: 'exploder', hp: 45, speed: 5.2, radius: 0.42, height: 1.4, points: 40, cost: 1.2, from: 8, weight: 3,
         damage: 65, reach: 1.7, windup: 0.4, blast: 3.6, fortMult: 2,
         targets: { player: 0.9, turret: 1.4, sentry: 1.4, decoy: 1.2, barrier: 1 } },
-      coloso: { name: 'Coloso', ai: 'coloso', boss: true, hp: 4600, speed: 2.1, radius: 0.9, height: 4.2, points: 1000, cost: 0, from: 5,
+      coloso: { name: 'Coloso', ai: 'coloso', boss: true, sway: 0,  hp: 4600, speed: 2.1, radius: 0.9, height: 4.2, points: 1000, cost: 0, from: 5,
         damage: 38, reach: 4.2, windup: 0.8, attackCd: 3.2, blast: 5.5, fortMult: 4, weakBack: 2,
         cannonCd: 4.5, cannonDamage: 28, cannonRadius: 3.6, cannonSpeed: 22, cannonRange: 45,
         targets: { player: 1.2, turret: 1, sentry: 1, decoy: 0.8, barrier: 0.4 } },
-      matriarca: { name: 'Matriarca', ai: 'matriarca', boss: true, hp: 3400, speed: 2.5, radius: 0.8, height: 3.4, points: 1000, cost: 0, from: 10,
+      matriarca: { name: 'Matriarca', ai: 'matriarca', boss: true, sway: 0,  hp: 3400, speed: 2.5, radius: 0.8, height: 3.4, points: 1000, cost: 0, from: 10,
         damage: 15, prefer: [12, 20], shotCd: 2.6, volley: 3, boltSpeed: 20, boltRadius: 2, range: 45,
         summonCd: 11, summonTime: 3, summonCount: 3, shieldFactor: 0.45,
         targets: { player: 1.2, turret: 0.8, sentry: 0.8, decoy: 0.8, barrier: 0 } },
       // Ariete: marca un carril, embiste sin girar y, si choca, abre el núcleo (openMult) durante openTime.
-      ariete: { name: 'Ariete', ai: 'ariete', boss: true, hp: 4000, speed: 2.7, radius: 0.85, height: 3.2, points: 1000, cost: 0, from: 15, armor: 0.3,
+      ariete: { name: 'Ariete', ai: 'ariete', boss: true, sway: 0,  hp: 4000, speed: 2.7, radius: 0.85, height: 3.2, points: 1000, cost: 0, from: 15, armor: 0.3,
         damage: 28, reach: 2.4, windup: 0.6, attackCd: 1.8, fortMult: 3,
         chargeRange: [6, 26], aimTime: 1.3, lockTime: 0.35, chargeSpeed: 13, chargeMax: 2.4, chargeCd: 4, chargeDamage: 42, chargeMargin: 0.3,
         crashDot: 0.55, openTime: 4, openMult: 2, core: { y: 2.92, back: 0.1, r: 0.46 }, recover: 1,

@@ -11,7 +11,7 @@ export default function create() {
   let phase = 'idle', wave = 0, timer = 0, queue = [], spawnT = 0, readyT = 0;
   let snapshot = null;             // estado al empezar la preparación (reintento / guardado)
   let fortsLost = 0;
-  let packDoor = null, packLeft = 0;   // puerta por la que está entrando un grupo y cuántos le faltan
+  let packDoor = null;             // puerta por la que está entrando un grupo
   let lastSent = false;            // ya se avisó de que quedan los últimos
   let pendingRetry = false;
   const stats = { kills: 0, headshots: 0, time: 0, retries: 0 };
@@ -49,7 +49,8 @@ export default function create() {
     packDoor = null;
     const d = game.config.difficulties[game.session.difficulty];
     svc('enemies').setScale(scalingOf(wave, H, d));
-    queue = composeWave(wave, H, game.config.enemies.types, game.rng);
+    const list = composeWave(wave, H, game.config.enemies.types, game.rng);
+    queue = list.map((type, i) => ({ type, left: list.left[i] }));
     spawnT = 1;
     game.events.emit('wave:started', { n: wave, boss: bossesOf(wave, H).length > 0, total: queue.length });
     emitPhase();
@@ -72,16 +73,14 @@ export default function create() {
     const en = svc('enemies');
     if (en.count() >= maxAliveOf(wave, H)) return;
     spawnT = spawnIntervalOf(wave, H);
-    const type = queue[0];
+    const { type, left } = queue[0];
     const lvl = svc('level').data;
     const T = game.config.enemies.types[type];
-    if (T.max && !packDoor) {
-      let n = 0, run = 1;
+    if (!packDoor && T.max) {
+      let n = 0;
       for (const e of en.list) if (e.alive && e.type === type) n++;
-      if (T.pack) while (run < T.pack && queue[run] === type) run++;
       // Sin sitio: un grupo espera entero al final de la cola; los demás se cambian por un Rasero
-      if (n + run > T.max) { const g = queue.splice(0, run); if (T.pack) queue.push(...g); else queue.push('grunt'); return; }
-      packLeft = run;
+      if (n + left > T.max) { const g = queue.splice(0, left); if (left > 1) queue.push(...g); else queue.push({ type: T.pack ? type : 'grunt', left: 1 }); return; }
     }
     queue.shift();
     if (type === 'sniper') {
@@ -90,9 +89,9 @@ export default function create() {
       if (s && wave >= 5) { en.spawn(type, s.pos, { yaw: s.yaw, fixed: true }); return; }
     }
     const doors = lvl.spawns.filter((s) => wave >= H.spawnFrom[s.id]);
-    const door = T.boss ? lvl.spawns[0] : (T.pack && packDoor) || doors[Math.floor(game.rng.next() * doors.length)];
+    const door = T.boss ? lvl.spawns[0] : packDoor || doors[Math.floor(game.rng.next() * doors.length)];
     // Un grupo entra junto y por la misma puerta
-    packDoor = T.pack && --packLeft > 0 ? door : null;
+    packDoor = left > 1 ? door : null;
     if (packDoor) spawnT = H.packInterval;
     const [w, d] = door.area || (door.id === 'north' ? [11, 3] : [2, 2.4]);
     const nav = en.nav;

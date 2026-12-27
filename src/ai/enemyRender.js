@@ -1,8 +1,11 @@
-// Dibuja a los robots con InstancedMesh (una por pieza y tipo) y los anima por código. Dueño: enemy-animator.
+// Dibuja a los enemigos por lotes (rigBatch.js: una llamada por tipo) y los anima por código; los soldados, con humanRig.js. Dueño: enemy-animator.
 // La simulación solo expone: pos/prevPos/yaw/prevYaw, animPhase, moveK (0..1), aimK, attackT, low, deadT, bornT, flash.
 
 import * as THREE from 'three';
 import { ENEMY_MODELS } from '../assets/props/enemies.js';
+import { SOLDIER_MODELS } from '../assets/props/soldiers.js';
+import { createRigBatch } from './rigBatch.js';
+import { createHumanRig } from './humanRig.js';
 import { interpPos, interpYaw } from '../core/loop.js';
 
 const _root = new THREE.Matrix4();
@@ -21,33 +24,20 @@ export function createEnemyRender(game) {
   const group = new THREE.Group();
   group.name = 'enemies';
   game.scene.add(group);
-  const solid = new THREE.MeshStandardMaterial({ name: 'enemy.body', vertexColors: true, roughness: 0.55, metalness: 0.35 });
-  const glow = new THREE.MeshBasicMaterial({ name: 'enemy.glow', vertexColors: true, toneMapped: false });
-
+  const human = createHumanRig(game);
   const types = {};
-  function build(type) {
-    const model = ENEMY_MODELS[type]();
-    const cap = cfg.types[type].boss ? 4 : cfg.maxPerType;
-    const parts = [];
-    for (const name in model) {
-      const d = model[name];
-      const add = (geo, mat, shadow) => {
-        const im = new THREE.InstancedMesh(geo, mat, cap);
-        im.name = `enemy.${type}.${name}`;
-        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        im.frustumCulled = false;
-        im.castShadow = shadow; im.receiveShadow = shadow;
-        im.count = 0; im.visible = false;
-        for (let i = 0; i < cap; i++) im.setColorAt(i, _col.set(0xffffff));
-        group.add(im);
-        return im;
-      };
-      parts.push({ name, joint: d.joint, swing: d.swing, mesh: add(d.geo, solid, true), glow: d.glow ? add(d.glow, glow, false) : null });
+  for (const type in cfg.types) {
+    const c = cfg.types[type], cap = c.boss ? 4 : cfg.maxPerType;
+    if (c.human) {
+      const model = SOLDIER_MODELS[type](human.rest);
+      types[type] = { batch: createRigBatch(type, human.segments.map((s) => model[s]), cap, group), parts: null, n: 0, cap };
+    } else {
+      const model = ENEMY_MODELS[type](), names = Object.keys(model);
+      types[type] = { batch: createRigBatch(type, names.map((k) => model[k]), cap, group), parts: names.map((k) => ({ joint: model[k].joint, swing: model[k].swing })), n: 0, cap };
     }
-    types[type] = { parts, n: 0, cap };
-    return types[type];
   }
-  for (const t in cfg.types) build(t);
+  let batch = null, slot = 0;
+  const writePart = (i, m) => batch.setPart(slot, i, m);
 
   // Láseres de aviso de los Tiradores
   const laserGeo = new THREE.BufferGeometry();
@@ -102,14 +92,16 @@ export function createEnemyRender(game) {
         const f = Math.min(1, e.deadT / 0.45);
         _e.x = (Math.PI / 2) * f * f * e.fallDir;
         _p.y += 0.25 * f - Math.max(0, e.deadT - cfg.corpseTime + 0.5) * 1.5;
-      } else if (e.low) _p.y -= 0.42;
+      } else if (e.low && !e.cfg.human) _p.y -= 0.42;
       else if (e.cfg.ai === 'matriarca') _p.y += 0.15 + Math.sin(now * 2 + i) * 0.12;
       if (e.cfg.flying && e.alive) { _p.y += Math.sin(now * 3.1 + e.animPhase * 0.2 + i) * 0.07; _e.x -= 0.18 * e.moveK; }
       if (e.type === 'exploder' && e.windT > 0) scale *= 1 + 0.18 * Math.abs(Math.sin(now * 30));
       _q.setFromEuler(_e);
       _root.compose(_p, _q, _s.setScalar(scale));
       if (e.frozenT > 0) _col.setRGB(0.5, 1.6, 3); else if (e.flash > 0) _col.setRGB(4, 2.6, 2.2); else if (e.burnT > 0) _col.setRGB(2.4, 1, 0.5); else _col.setRGB(1, 1, 1);
-      for (let p = 0; p < T.parts.length; p++) {
+      T.batch.setColor(k, _col);
+      if (!T.parts) { batch = T.batch; slot = k; human.pose(e, now, _root, writePart); }
+      else for (let p = 0; p < T.parts.length; p++) {
         const part = T.parts[p];
         swingFor(part, e, now);
         _e.order = 'XYZ';
@@ -123,9 +115,7 @@ export function createEnemyRender(game) {
         else if (e.digK > 0.97 && e.alive) ps = _s.setScalar(1e-3);   // enterrado: que no asome en el piso de abajo
         _j.compose(_p, _q, ps);
         _m.multiplyMatrices(_root, _j);
-        part.mesh.setMatrixAt(k, _m);
-        part.mesh.setColorAt(k, _col);
-        if (part.glow) part.glow.setMatrixAt(k, _m);
+        T.batch.setPart(k, p, _m);
       }
       if (e.laserOn && nl < MAX_LASERS && e.alive) {
         const o = nl++ * 6;
@@ -133,24 +123,15 @@ export function createEnemyRender(game) {
         laserPos[o + 3] = e.laserTo.x; laserPos[o + 4] = e.laserTo.y; laserPos[o + 5] = e.laserTo.z;
       }
     }
-    for (const t in types) {
-      const T = types[t];
-      for (const part of T.parts) {
-        for (const m of [part.mesh, part.glow]) {
-          if (!m) continue;
-          m.count = T.n; m.visible = T.n > 0;
-          if (T.n) { m.instanceMatrix.needsUpdate = true; if (m === part.mesh) m.instanceColor.needsUpdate = true; }
-        }
-      }
-    }
+    for (const t in types) types[t].batch.commit(types[t].n);
     lasers.visible = nl > 0;
     if (nl) { laserGeo.setDrawRange(0, nl * 2); laserGeo.attributes.position.needsUpdate = true; }
   }
 
   function dispose() {
+    for (const t in types) types[t].batch.dispose();
+    laserGeo.dispose(); lasers.material.dispose();
     game.scene.remove(group);
-    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.dispose) o.dispose(); });
-    solid.dispose(); glow.dispose();
   }
   return { update, dispose };
 }
