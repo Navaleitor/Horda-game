@@ -25,6 +25,11 @@ Las ramas `desarrollo`, `enemigos` y `mapas` ya están unidas en `horda-50-olead
 ### Primero propuestas, luego código
 En las tandas 3, 5, 6 y 7 (y la segunda vuelta de la 1), enseña **antes de programar** tres propuestas en imagen, claramente distintas, y espera a que Edu elija. Un cambio de color no es otra propuesta. El cambio tiene que notarse a primera vista en una captura de antes y después.
 
+**Ya elegido por Edu (en estas tandas no hacen falta más propuestas):**
+- Entornos (3 y 6): «Último turno», con **coberturas discretas**, sin naranja ni turquesa vivos. Detalle en la ficha 8.0.
+- Personajes (7 y 5): «Bastión» para el jugador y la infantería enemiga, «Avispa» para los robots. Detalle en la 6.1 y en el [índice de enemigos](4-enemigos/README.md).
+- Orden: primero las tandas 3 y 7; cuando estén vistas, la 6 y la 5.
+
 ### Límites para tableta
 El juego irá a una tableta Android. Son metas de partida: aún no se ha medido en una.
 - Escena completa con 48 enemigos: 180.000 triángulos y 120 draw calls como mucho. Hoy, en Puesto Avanzado con 48 enemigos: 83.000 y 44, de los que unos 49.000 triángulos son el jugador. El contador no incluye las sombras, que vuelven a dibujar casi todo.

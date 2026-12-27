@@ -12,4 +12,10 @@
 
 Las figuras son geometría por código en `src/assets/props/enemies.js`; las dibuja y anima `src/ai/enemyRender.js`. Hasta 48 enemigos vivos: un solo dibujo por tipo (`rigBatch.js`) y nada de crear objetos en cada fotograma.
 
+## Estilo elegido por Edu
+- **Infantería (4.7): «Bastión»**, la misma familia de armadura que el jugador, en oscuro y morado.
+- **Robots (4.2 y 4.3): «Avispa»**, angulosos y afilados ([propuesta](referencia/avispa.jpg); de esa imagen valen los robots, no los soldados).
+- Puntas y cuernos caben en el volumen actual de cada figura: las zonas de impacto no cambian. El núcleo y los puntos débiles quedan a la vista.
+- El Ariete lleva más metal oscuro y luces propias, para que su naranja no se confunda con el escenario.
+
 Captura de hoy, con todos los tipos: [referencia/todos.jpg](referencia/todos.jpg).
