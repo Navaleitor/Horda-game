@@ -444,8 +444,7 @@ const CSS = `
 }
 .hz-vit:not(.low) { width:auto; max-width:30vw; }
 .hz-vit:not(.low) .hz-vit-head { margin:0; gap:.65em; }
-.hz-vit:not(.low) .hz-classdot { background:var(--mint); box-shadow:none; transform:none;
-  width:1.1em; height:1.1em; clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%); }
+.hz-vit:not(.low) .hz-classdot { margin-left:.2em; }   /* rombo del color de la clase: una cruz solo vale para el Médico */
 .hz-vit:not(.low) .hz-cname { font-size:.98em; letter-spacing:.065em; }
 .hz-vit:not(.low) .hz-hpnum { position:relative; display:grid; place-items:center; margin-left:0;
   width:2.7em; height:2.7em; font-size:1.08em; }
