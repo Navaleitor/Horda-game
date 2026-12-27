@@ -378,7 +378,87 @@ const CSS = `
 }
 .hz-ready .hz-g-dpad i { background:#91aeba; }
 .hz-ready .hz-g-dpad b { background:white; outline:1px solid #06121d; }
+/* Pulso · las barras originales siguen recibiendo los valores del HUD. */
+.hz { --mint:#9dffc6; --shade:0 1px 2px #000,0 0 .32em #000; }
+.hz-vit:not(.low), .hz-wbox, .hz-gren {
+  background:#07131599; border:none; clip-path:none; border-radius:.65em;
+  padding:.38em .7em; text-shadow:var(--shade); box-shadow:0 0 .7em .23em #07131599;
+}
+.hz-vit:not(.low) { width:auto; max-width:30vw; }
+.hz-vit:not(.low) .hz-vit-head { margin:0; gap:.65em; }
+.hz-vit:not(.low) .hz-classdot { background:var(--mint); box-shadow:none; transform:none;
+  width:1.1em; height:1.1em; clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%); }
+.hz-vit:not(.low) .hz-cname { font-size:.98em; letter-spacing:.065em; }
+.hz-vit:not(.low) .hz-hpnum { position:relative; display:grid; place-items:center; margin-left:0;
+  width:2.7em; height:2.7em; font-size:1.08em; }
+.hz-vit:not(.low) .hz-hpnum::before { content:''; position:absolute; inset:0; border-radius:50%;
+  background:conic-gradient(var(--mint) var(--life,100%),#ffffff44 0);
+  mask:radial-gradient(closest-side,transparent 82%,black 85%); }
+.hz-vit:not(.low) .hz-hpbar, .hz-wbox .hz-magbar { display:none; }
+.hz-wpn { flex-direction:column-reverse; align-items:center; gap:0; max-width:30vw;
+  border-radius:.7em; background:#07131599; box-shadow:0 0 .75em .26em #07131599; padding:.25em; }
+.hz-wbox { min-width:12em; background:none; box-shadow:none; padding:.3em .55em 0; }
+.hz-wbox .hz-wname { text-align:center; letter-spacing:.07em; font-size:.92em; }
+.hz-ammo { justify-content:center; position:relative; padding-top:1.38em; }
+.hz-ammo::before { content:''; position:absolute; top:.26em; width:8em; height:1.8em;
+  background:linear-gradient(90deg,var(--meter,var(--mint)) var(--rounds,100%),#ffffff50 0);
+  mask:radial-gradient(ellipse 5.5em 4em at 50% 4.06em,transparent 82%,#000 84% 98%,transparent 100%),
+    repeating-linear-gradient(90deg,#000 0 .13em,transparent .13em .26em); mask-composite:intersect; }
+.hz-ammo .hz-mag { font-size:2em; font-weight:800; }
+.hz-ammo .hz-res { font-size:1em; color:white; }
+.hz-wbox.low, .hz-wbox.empty { --meter:var(--red); }
+.hz-wbox.empty .hz-ammo::before { background:var(--red); animation:hz-pulse .7s infinite; }
+.hz-wbox.buff { box-shadow:inset 0 0 0 .12em var(--mint),inset 0 0 .65em #65eaff77; }
+.hz-wbox .hz-buff { text-align:center; }
+.hz-slots { display:flex; justify-content:center; align-items:center; width:auto; height:auto; gap:.12em; margin:.22em 0; }
+.hz-slots .hz-slot { position:static; width:auto; padding:0 .38em; border:none; border-radius:.24em; background:none; color:white; }
+.hz-slots .hz-slot.cur { color:#071315; background:var(--mint); }
+.hz-slots .s1 { order:2; }
+.hz-slots .s2 { order:1; }
+.hz-slots .hz-g-dpad { display:none; }
+.hz-gren { padding:.42em .8em; font-size:.97em; }
+.hz-gren b { font-size:1.18em; color:var(--mint); }
+.hz-gren::before { content:''; display:inline-block; width:.64em; height:.86em; vertical-align:middle;
+  border:.12em solid white; border-radius:45%; box-shadow:0 -.47em 0 -.27em white; margin-right:.5em; }
+.hz-gren .hz-g { background:var(--mint); text-shadow:none; box-shadow:none; }
+.hz-gren::after { content:''; display:block; margin:.25em auto 0; height:.6em;
+  width:calc(var(--capacity,0) * 1em); background:linear-gradient(90deg,var(--mint) var(--stock,0%),#fff6 0);
+  mask:radial-gradient(circle,#000 0 .25em,transparent .28em) 0 0/1em .6em; }
 `;
+
+// Se leen las escalas y el contador existentes sin sondeo en update.
+let gauges;
+function connectGauges() {
+  function read(bar) {
+    const scale = /^scaleX\(([\d.]+)\)$/.exec(bar.style.transform);
+    if (!scale) return;
+    const value = Math.max(0, Math.min(1, Number(scale[1])));
+    if (bar.matches('.hz-hpfill')) bar.closest('.hz-vit').style.setProperty('--life', value * 100 + '%');
+    else bar.closest('.hz-wbox').style.setProperty('--rounds', value * 100 + '%');
+  }
+  const gren = document.querySelector('#ui-root .hz-gren');
+  function dots() {
+    const count = Number(gren.querySelector('b')?.textContent);
+    const max = Number(gren.querySelector('small')?.textContent.match(/\d+/)?.[0]);
+    if (!max || !Number.isFinite(count)) return;
+    gren.style.setProperty('--capacity', max);
+    gren.style.setProperty('--stock', count / max * 100 + '%');
+  }
+  gauges = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.target === gren) dots();
+      else read(record.target);
+    }
+  });
+  if (gren) {
+    dots();
+    gauges.observe(gren, { childList:true });
+  }
+  for (const bar of document.querySelectorAll('#ui-root .hz-hpfill, #ui-root .hz-magfill')) {
+    read(bar);
+    gauges.observe(bar, { attributes:true, attributeFilter:['style'] });
+  }
+}
 
 let injected = null;
 
@@ -388,9 +468,12 @@ export function injectStyles() {
   injected.id = 'hz-styles';
   injected.textContent = CSS;
   document.head.appendChild(injected);
+  queueMicrotask(() => { if (injected && !gauges) connectGauges(); });
   return injected;
 }
 
 export function removeStyles() {
+  gauges?.disconnect();
+  gauges = null;
   if (injected) { injected.remove(); injected = null; }
 }
