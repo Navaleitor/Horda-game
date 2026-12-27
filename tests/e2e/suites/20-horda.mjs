@@ -492,6 +492,9 @@ export default {
           o.far = Math.max(...L.map((e) => Math.hypot(e.pos.x - e.target.pos.x, e.pos.z - e.target.pos.z)));
           const h = L.find((e) => e.mode === 'hold') || (() => { for (let i = 0; i < 600; i++) { g.loop.stepN(6); const e = L.find((q) => q.mode === 'hold'); if (e) return e; } })();
           if (h) { for (let i = 0; i < 100 && !h.peek && h.mode === 'hold'; i++) g.loop.stepN(3); h.burst = 0; h.cdT = 9; if (h.peek) { c.damage(p, h, 1, 'body', h.pos, 'x'); g.loop.stepN(3); o.hide = !h.peek; } else o.hide = 'no se asomó'; }
+          // Con una bala de verdad: se encoge (aturdido) y al volver en sí se esconde; muerto no se tambalea
+          const v = h && (() => { for (let i = 0; i < 900; i++) { g.loop.stepN(3); const e = L.find((q) => q.mode === 'hold' && q.peek && !(q.burst > 0) && q.stunT <= 0); if (e) return e; } })();
+          if (v) { v.maxHp = 60; v.cdT = 9; v.hp = 1e6; c.damage(p, v, 20, 'body', v.pos, 'x'); o.stun = v.stunT > 0; g.loop.stepN(27); o.duck = !v.peek; v.hp = 1; c.damage(p, v, 30, 'body', v.pos, 'x'); o.corpse = !v.alive && v.stunT === 0; }
           // Asaltantes
           L = put('assault', 8); o.lanes = L.every((e) => e.lane > 0); let moved = 0, n = 0;
           for (let i = 0; i < 300; i++) { const q = L.map((e) => [e.pos.x, e.pos.z]); g.loop.stepN(6); if (i > 200) L.forEach((e, k) => { n++; if (Math.hypot(e.pos.x - q[k][0], e.pos.z - q[k][1]) > 0.05) moved++; }); }
@@ -504,6 +507,7 @@ export default {
         const j = JSON.stringify(r);
         assert.gt(r.low, 20, `se agachan ${j}`); assert.gt(r.peek, 20, `se asoman ${j}`); assert.gt(r.both, 3, `cubrirse y asomarse ${j}`); assert.eq(r.hidShot, 0, 'agachados no disparan');
         assert.lt(r.max, r.turns + 1, `turnos ${j}`); assert.gt(r.max, 1, 'pero disparan varios'); assert.lt(r.far, 45, `todos avanzan ${j}`); assert.eq(r.hide, true, `herido se esconde ${j}`);
+        assert.ok(r.stun && r.duck, `aturdido por una bala, se esconde ${j}`); assert.ok(r.corpse, `el cadáver no se tambalea ${j}`);
         assert.ok(r.lanes, 'el Asaltante no usa la ruta corta'); assert.gt(r.moving, 0.7, `no se para ${j}`); assert.gt(r.close, 6, `llega ${j}`);
       },
     },

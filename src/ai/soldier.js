@@ -9,7 +9,7 @@
 
 const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
-export function createSoldier({ cfg, rnd, range, nav, coverSpots, canSee, isHunting, helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover, clearWalk } }) {
+export function createSoldier({ cfg, rnd, range, coverSpots, canSee, isHunting, helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover, clearWalk, sameFloor } }) {
   /** Mejor sitio donde cubrirse: cerca, que tape, que deje tiro al asomarse y que lo acerque. */
   function findSpot(e, dist) {
     const c = e.cfg, t = e.target;
@@ -46,10 +46,10 @@ export function createSoldier({ cfg, rnd, range, nav, coverSpots, canSee, isHunt
     e.strafeT = (e.strafeT || 0) - dt;
     if (e.dodgeT > 0) { e.strafe = e.dodgeDir; e.strafeT = Math.max(e.strafeT, 0.2); }   // le han dado: quiebro
     if (e.strafeT <= 0) { e.strafeT = range(c.strafeEvery); if (rnd() < 0.55) e.strafe = -e.strafe; }
-    const firing = facing(e) < 0.4 && stepBurst(e, dt);
+    const firing = e.los && facing(e) < 0.4 && stepBurst(e, dt);   // sin tiro no gasta un turno
     const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), k = Math.max(-1, Math.min(1, (dist - e.prefer * 0.8) / 2.5));
     const dx = -fz * e.strafe + fx * k, dz = fx * e.strafe + fz * k, l = Math.hypot(dx, dz) || 1;
-    if (nav().walkableAt(e.pos.x + dx / l, e.pos.z + dz / l, e.pos.y)) walk(e, e.pos.x + (dx / l) * 2, e.pos.z + (dz / l) * 2, speedOf(e) * (e.dodgeT > 0 ? cfg.dodge.speed : firing ? c.fireMove : c.openMove), dt, false);
+    if (sameFloor(e.pos.x + dx / l, e.pos.z + dz / l, e.pos.y)) walk(e, e.pos.x + (dx / l) * 2, e.pos.z + (dz / l) * 2, speedOf(e) * (e.dodgeT > 0 ? cfg.dodge.speed : firing ? c.fireMove : c.openMove), dt, false);
     else { e.strafe = -e.strafe; halt(e, dt); }
   }
 
@@ -97,13 +97,13 @@ export function createSoldier({ cfg, rnd, range, nav, coverSpots, canSee, isHunt
     if (!e.peek) {
       e.low = s.low;
       e.aimK = Math.max(0.25, e.aimK - dt * 4);
-      if (e.peekT <= 0) { e.peek = true; e.low = false; e.peekT = c.peekMax; e.fired = false; e.cdT = Math.min(e.cdT, 0.15); }
+      if (e.peekT <= 0) { e.peek = true; e.low = false; e.peekT = c.peekMax; e.fired = false; e.wasHit = false; e.cdT = Math.min(e.cdT, 0.15); }
       return;
     }
     e.low = false;
     const firing = e.los && facing(e) < 0.35 && stepBurst(e, dt);
     if (firing) e.fired = true; else e.aimK = Math.min(1, e.aimK + dt * 5);
-    const hit = e.hurtT > 1.85 && !(e.burst > 0 && e.windT <= 0);          // recién herido: a esconderse
+    const hit = e.wasHit && !(e.burst > 0 && e.windT <= 0);          // recién herido: a esconderse
     if ((e.fired && !firing) || e.peekT <= 0 || hit) {
       e.blind = e.fired ? 0 : e.blind + 1;
       e.peek = false; e.burst = 0; e.peekT = range(c.hide) * (hit ? 1.4 : 1);

@@ -124,7 +124,7 @@ export default function create() {
     e.hp -= dmg;
     e.flash = 0.08;
     if (info.source && info.source.pos && info.source.team === 'player') {
-      e.hurtBy = info.source; e.hurtT = 2;
+      e.hurtBy = info.source; e.hurtT = 2; e.wasHit = true;
       if (c.dodge && e.dodgeCd <= 0 && !e.low) { e.dodgeT = cfg.dodge.time; e.dodgeCd = range(cfg.dodge.cooldown); e.dodgeDir = rnd() < 0.5 ? -1 : 1; e.swayP += 2; }
     }
     if (e.guard) {
@@ -135,6 +135,7 @@ export default function create() {
     if (e.hp > 0) return RES[0];
     e.hp = 0;
     e.alive = false;
+    e.stunT = 0; e.kickT = 0;                  // el cadáver no se tambalea
     e.deadT = 1e-3;
     e.laserOn = false;
     if (e.guard) e.guard.alive = false;
@@ -263,7 +264,7 @@ export default function create() {
   const facing = (e) => Math.abs(wrap(Math.atan2(-(e.target.pos.x - e.pos.x), -(e.target.pos.z - e.pos.z)) - e.yaw));
 
   const PLAYER_FIELDS = ['player', 'player1', 'player2', 'player3', 'player4', 'player5'];
-const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
+  const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
   /** Campo hacia el objetivo. Las rutas alternativas son para lejos: solo siguen al jugador a saltos de `lanes.follow` m. */
   function targetField(t, lane = 0) {
     if (t.kind !== 'player') return nav.field(t.id, t.pos.x, t.pos.z, t.pos.y);
@@ -297,18 +298,17 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
         const dx = n.x - e.pos.x, dz = n.z - e.pos.z, d = Math.hypot(dx, dz);
         if (o && d > 0.3) {
           const ox = (-dz / d) * o, oz = (dx / d) * o;
-          if (nav.walkableAt(n.x + ox, n.z + oz, e.pos.y) && nav.walkableAt(e.pos.x + dx * 0.5 + ox, e.pos.z + dz * 0.5 + oz, e.pos.y)) { e.wayX += ox; e.wayZ += oz; }
+          if (sameFloor(n.x + ox, n.z + oz, e.pos.y) && sameFloor(e.pos.x + dx * 0.5 + ox, e.pos.z + dz * 0.5 + oz, e.pos.y)) { e.wayX += ox; e.wayZ += oz; }
         }
       }
       else { e.wayX = t.pos.x; e.wayZ = t.pos.z; e.pathD = 99; }
       // De cerca y sin nada en medio, directo a él: el campo puede ir medio segundo por detrás
       const tx = t.pos.x - e.pos.x, tz = t.pos.z - e.pos.z;
-      if (e.los && !e.stuckN && Math.hypot(tx, tz) < cfg.direct && Math.abs(t.pos.y - e.pos.y) < 0.5 && nav.walkableAt(e.pos.x + tx * 0.3, e.pos.z + tz * 0.3, e.pos.y)
-        && nav.walkableAt(e.pos.x + tx * 0.6, e.pos.z + tz * 0.6, e.pos.y) && nav.walkableAt(t.pos.x, t.pos.z, e.pos.y)) { e.wayX = t.pos.x; e.wayZ = t.pos.z; }
+      if (e.los && !e.stuckN && Math.hypot(tx, tz) < cfg.direct && Math.abs(t.pos.y - e.pos.y) < 0.5 && clearWalk(e, t.pos, 0)) { e.wayX = t.pos.x; e.wayZ = t.pos.z; }
     }
     if (e.dodgeT > 0) {                        // quiebro lateral al recibir un disparo
       const dx = e.wayX - e.pos.x, dz = e.wayZ - e.pos.z, d = Math.hypot(dx, dz) || 1, sx = (-dz / d) * e.dodgeDir, sz = (dx / d) * e.dodgeDir;
-      if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) { walk(e, e.pos.x + sx * 2 + dx / d, e.pos.z + sz * 2 + dz / d, speedOf(e) * cfg.dodge.speed, dt, false); return; }
+      if (sameFloor(e.pos.x + sx, e.pos.z + sz, e.pos.y)) { walk(e, e.pos.x + sx * 2 + dx / d, e.pos.z + sz * 2 + dz / d, speedOf(e) * cfg.dodge.speed, dt, false); return; }
       e.dodgeT = 0;
     }
     e.paceT -= dt;
@@ -351,9 +351,16 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
     }
   }
   function releaseCover(e) { if (e.cover) { e.cover.by = null; e.cover = null; } }
-  /** ¿Se llega andando en línea recta? (van a la cobertura sin buscar camino) */
-  function clearWalk(e, s) {
-    for (let k = 1; k <= 3; k++) if (!nav.walkableAt(e.pos.x + (s.x - e.pos.x) * k / 4, e.pos.z + (s.z - e.pos.z) * k / 4, e.pos.y)) return false;
+  /** ¿Transitable y a la misma altura? (walkableAt también vale para el piso de abajo: por el borde se caerían) */
+  function sameFloor(x, z, y) { return Math.abs(nav.heightAt(x, z, y) - y) < 0.5; }
+  /** ¿Se llega andando en línea recta, sin cajas ni bordes? Mira cada media celda; `end`: m finales que no cuentan (pegado a la cobertura). */
+  function clearWalk(e, s, end = 0.6) {
+    const dx = s.x - e.pos.x, dz = s.z - e.pos.z, d = Math.hypot(dx, dz);
+    for (let k = 0.25, y = e.pos.y; k < d - end; k += 0.25) {
+      const h = nav.heightAt(e.pos.x + dx * k / d, e.pos.z + dz * k / d, y);
+      if (!(Math.abs(h - y) < 0.5)) return false;
+      y = h;
+    }
     return true;
   }
   /** Cobertura libre cercana que lo separe del objetivo. `gain`: metros que debe acercarlo. */
@@ -460,7 +467,7 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
       if (!e.cover) {
         // Desplazamiento lateral corto entre ráfagas
         const sx = Math.cos(e.yaw) * e.strafe, sz = -Math.sin(e.yaw) * e.strafe;
-        if (nav.walkableAt(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e) * (firing ? cfg.strafeFire : 0.55), dt, false);
+        if (sameFloor(e.pos.x + sx, e.pos.z + sz, e.pos.y)) walk(e, e.pos.x + sx * 2, e.pos.z + sz * 2, speedOf(e) * (firing ? cfg.strafeFire : 0.55), dt, false);
         else { e.strafe = -e.strafe; halt(e, dt); }
       } else halt(e, dt);
       e.noLosT = e.los ? 0 : e.noLosT + dt;
@@ -762,9 +769,9 @@ const laneGoal = PLAYER_FIELDS.map(() => new THREE.Vector3(1e6, 0, 0));
       physics = g.service('physics'); combat = g.service('combat'); level = g.service('level');
       const d = level.data;
       const seeds = [...d.spawns.slice().reverse().map((s) => s.pos), d.playerStart.pos];
-      soldier = createSoldier({ cfg, rnd, range, nav: () => nav, coverSpots, isHunting: () => hunt,
+      soldier = createSoldier({ cfg, rnd, range, coverSpots, isHunting: () => hunt,
         canSee: (x, y, z, t) => physics.lineOfSight(_a.set(x, y + cfg.muzzleY, z), targetCenter(t, _b)),
-        helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover, clearWalk } });
+        helpers: { walk, halt, turn, faceTarget, facing, advance, stepBurst, setMode, speedOf, releaseCover, clearWalk, sameFloor } });
       drone = createDrone({ rnd, range, nav: () => nav, speedOf, helpers: { walk, halt, faceTarget, advance, stepBurst, setMode } });
       ram = createRam({ game: g, combat, physics, dmgOf, helpers: { halt, faceTarget, advance, inReach, setMode, emitFx, facing } });
       nav = createNavGrid(physics, d.bounds, seeds);
